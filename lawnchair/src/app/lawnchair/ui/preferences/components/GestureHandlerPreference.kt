@@ -6,13 +6,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +21,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,8 +33,8 @@ import app.lawnchair.gestures.ui.LawnchairShortcutActivity
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.ui.BottomSheetOptionItem
 import app.lawnchair.ui.ModalBottomSheetContent
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.util.LocalBottomSheetHandler
 import com.android.launcher3.util.ComponentKey
@@ -72,10 +72,11 @@ fun GestureHandlerPreference(
         description = { Text(text = currentConfig.getLabel(context)) },
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-            bottomSheetHandler.show {
+            bottomSheetHandler.show(allowPartialExpand = newOptions.size > 6) {
+                val activeConfig = adapter.state.value
                 ModalBottomSheetContent(
                     title = { Text(label) },
-                    buttons = {
+                    dismissButton = {
                         OutlinedButton(
                             onClick = { bottomSheetHandler.hide() },
                             shapes = ButtonDefaults.shapes(),
@@ -84,26 +85,22 @@ fun GestureHandlerPreference(
                         }
                     },
                 ) {
-                    LazyColumn {
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
                         itemsIndexed(newOptions) { index, option ->
-                            if (index > 0) {
-                                PreferenceDivider(startIndent = 40.dp)
-                            }
-                            val selected = currentConfig::class.java == option.configClass
-                            PreferenceTemplate(
-                                title = { Text(option.getLabel(context)) },
+                            val selected = activeConfig::class.java == option.configClass
+                            BottomSheetOptionItem(
+                                label = option.getLabel(context),
+                                selected = selected,
+                                index = index,
+                                count = newOptions.size,
                                 onClick = {
-                                    bottomSheetHandler.hide()
                                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
                                     onSelect(option)
+                                    bottomSheetHandler.hide()
                                 },
-                                startWidget = {
-                                    RadioButton(
-                                        selected = selected,
-                                        onClick = null,
-                                    )
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
                     }

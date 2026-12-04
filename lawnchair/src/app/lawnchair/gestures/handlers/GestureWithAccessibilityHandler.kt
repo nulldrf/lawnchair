@@ -5,8 +5,6 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -52,7 +50,7 @@ fun ServiceWarningDialog(
 ) {
     val context = LocalContext.current
     ModalBottomSheetContent(
-        modifier = modifier.padding(top = 16.dp),
+        modifier = modifier,
         title = { Text(text = stringResource(id = title)) },
         text = {
             Column {
@@ -66,14 +64,15 @@ fun ServiceWarningDialog(
                 Text(text = stringResource(R.string.generic_a11y_disclaimer))
             }
         },
-        buttons = {
+        dismissButton = {
             OutlinedButton(
                 onClick = handleClose,
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(text = stringResource(id = android.R.string.cancel))
             }
-            Spacer(modifier = Modifier.requiredWidth(8.dp))
+        },
+        confirmButton = {
             Button(
                 onClick = {
                     context.startActivity(settingsIntent)

@@ -18,16 +18,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -160,7 +157,6 @@ private fun createItemPreviewDrawable(
     else -> null
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomizeFolderContent(
     title: String,
@@ -176,90 +172,85 @@ fun CustomizeFolderContent(
     val canEnableCoverMode = previewData.coverDrawable != null
     val isCoverPreview = coverMode && canEnableCoverMode
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        BottomSheetDefaults.DragHandle()
-
-        ModalBottomSheetContent(
-            title = {
-                Text(text = stringResource(R.string.customize_folder_title))
-            },
-            content = {
-                Column(
+    ModalBottomSheetContent(
+        modifier = modifier,
+        title = {
+            Text(text = stringResource(R.string.customize_folder_title))
+        },
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                FolderPreviewCard(
+                    title = title,
+                    isCoverPreview = isCoverPreview,
+                    previewData = previewData,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
+                        .padding(horizontal = 16.dp),
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = onTitleChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    trailingIcon = {
+                        if (title != initialTitle) {
+                            ClickableIcon(
+                                painter = painterResource(id = R.drawable.ic_undo),
+                                onClick = { onTitleChange(initialTitle) },
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    shape = MaterialTheme.shapes.large,
+                    label = { Text(text = stringResource(id = R.string.label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.folder_hint_text)) },
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                PreferenceGroup(
+                    description = stringResource(R.string.folder_cover_mode_reorder_hint),
+                    showDescription = isCoverPreview,
                 ) {
-                    FolderPreviewCard(
-                        title = title,
-                        isCoverPreview = isCoverPreview,
-                        previewData = previewData,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                    SwitchPreference(
+                        checked = coverMode,
+                        onCheckedChange = onCoverModeChange,
+                        label = stringResource(R.string.folder_cover_mode_label),
+                        description = stringResource(R.string.folder_cover_mode_description),
+                        enabled = canEnableCoverMode,
                     )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = onTitleChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        trailingIcon = {
-                            if (title != initialTitle) {
-                                ClickableIcon(
-                                    painter = painterResource(id = R.drawable.ic_undo),
-                                    onClick = { onTitleChange(initialTitle) },
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        shape = MaterialTheme.shapes.large,
-                        label = { Text(text = stringResource(id = R.string.label)) },
-                        placeholder = { Text(text = stringResource(id = R.string.folder_hint_text)) },
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    PreferenceGroup(
-                        description = stringResource(R.string.folder_cover_mode_reorder_hint),
-                        showDescription = isCoverPreview,
-                    ) {
-                        SwitchPreference(
-                            checked = coverMode,
-                            onCheckedChange = onCoverModeChange,
-                            label = stringResource(R.string.folder_cover_mode_label),
-                            description = stringResource(R.string.folder_cover_mode_description),
-                            enabled = canEnableCoverMode,
-                        )
-                    }
                 }
-            },
-            buttons = {
-                OutlinedButton(
-                    onClick = onCancel,
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-                Spacer(modifier = Modifier.requiredWidth(8.dp))
-                Button(
-                    onClick = onSave,
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(text = stringResource(R.string.apply_label))
-                }
-            },
-        )
-    }
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onCancel,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(android.R.string.cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSave,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(R.string.apply_label))
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

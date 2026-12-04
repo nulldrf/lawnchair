@@ -23,18 +23,14 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -524,7 +520,6 @@ private fun ProviderIconAvatar(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SponsorDisclaimer(
     sponsor: String,
@@ -532,7 +527,15 @@ private fun SponsorDisclaimer(
     onAcknowledge: () -> Unit,
 ) {
     ModalBottomSheetContent(
-        buttons = {
+        modifier = modifier,
+        text = {
+            Text(
+                text = stringResource(id = R.string.search_provider_sponsored_description, sponsor),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        confirmButton = {
             OutlinedButton(
                 onClick = onAcknowledge,
                 shapes = ButtonDefaults.shapes(),
@@ -540,18 +543,5 @@ private fun SponsorDisclaimer(
                 Text(text = stringResource(id = android.R.string.ok))
             }
         },
-        modifier = modifier,
-    ) {
-        CompositionLocalProvider(
-            LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-            LocalTextStyle provides MaterialTheme.typography.bodyLarge,
-        ) {
-            Text(
-                text = stringResource(id = R.string.search_provider_sponsored_description, sponsor),
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp),
-            )
-        }
-    }
+    )
 }

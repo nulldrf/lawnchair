@@ -1,24 +1,23 @@
 package app.lawnchair.ui.preferences.components
 
 import android.R as AndroidR
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
+import app.lawnchair.ui.BottomSheetOptionItem
 import app.lawnchair.ui.ModalBottomSheetContent
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.util.LocalBottomSheetHandler
 import app.lawnchair.views.overlay.AppOpenAnimationType
@@ -58,9 +57,10 @@ fun OverlayHandlerPreference(
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
             bottomSheetHandler.show {
+                val activeConfig = adapter.state.value
                 ModalBottomSheetContent(
                     title = { Text(label) },
-                    buttons = {
+                    dismissButton = {
                         OutlinedButton(
                             onClick = { bottomSheetHandler.hide() },
                             shapes = ButtonDefaults.shapes(),
@@ -69,26 +69,21 @@ fun OverlayHandlerPreference(
                         }
                     },
                 ) {
-                    LazyColumn {
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
                         itemsIndexed(overlayOptions) { index, option ->
-                            if (index > 0) {
-                                PreferenceDivider(startIndent = 40.dp)
-                            }
-                            val selected = currentConfig == option
-                            PreferenceTemplate(
-                                title = { Text(text = stringResource(option.labelRes)) },
+                            BottomSheetOptionItem(
+                                label = stringResource(option.labelRes),
+                                selected = activeConfig == option,
+                                index = index,
+                                count = overlayOptions.size,
                                 onClick = {
                                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                                    bottomSheetHandler.hide()
                                     onSelect(option)
+                                    bottomSheetHandler.hide()
                                 },
-                                startWidget = {
-                                    RadioButton(
-                                        selected = selected,
-                                        onClick = null,
-                                    )
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
                     }
@@ -134,10 +129,11 @@ fun AppOpenAnimationPreference(
         description = { Text(text = stringResource(currentConfig.labelRes)) },
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-            bottomSheetHandler.show {
+            bottomSheetHandler.show(allowPartialExpand = appOpenAnimationOptions.size > 6) {
+                val activeConfig = adapter.state.value
                 ModalBottomSheetContent(
                     title = { Text(label) },
-                    buttons = {
+                    dismissButton = {
                         OutlinedButton(
                             onClick = { bottomSheetHandler.hide() },
                             shapes = ButtonDefaults.shapes(),
@@ -146,26 +142,21 @@ fun AppOpenAnimationPreference(
                         }
                     },
                 ) {
-                    LazyColumn {
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
                         itemsIndexed(appOpenAnimationOptions) { index, option ->
-                            if (index > 0) {
-                                PreferenceDivider(startIndent = 40.dp)
-                            }
-                            val selected = currentConfig == option
-                            PreferenceTemplate(
-                                title = { Text(text = stringResource(option.labelRes)) },
+                            BottomSheetOptionItem(
+                                label = stringResource(option.labelRes),
+                                selected = activeConfig == option,
+                                index = index,
+                                count = appOpenAnimationOptions.size,
                                 onClick = {
                                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                                    bottomSheetHandler.hide()
                                     onSelect(option)
+                                    bottomSheetHandler.hide()
                                 },
-                                startWidget = {
-                                    RadioButton(
-                                        selected = selected,
-                                        onClick = null,
-                                    )
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
                     }

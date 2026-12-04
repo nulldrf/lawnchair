@@ -167,7 +167,7 @@ fun showWidgetStackEditSheet(
                         isEditing = isEditing,
                     ),
                 )
-                close(true)
+                close(false)
                 openWidgetPickerForStack(launcher, draft)
             },
             onAutoRotateChange = { checked ->

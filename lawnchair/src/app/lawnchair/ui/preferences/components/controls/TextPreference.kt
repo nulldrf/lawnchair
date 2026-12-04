@@ -1,10 +1,10 @@
 package app.lawnchair.ui.preferences.components.controls
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -92,22 +92,26 @@ fun TextPreferenceDialog(
     ModalBottomSheetContent(
         modifier = modifier,
         title = { Text(text = title) },
-        text = {
+        content = {
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                shape = MaterialTheme.shapes.large,
                 singleLine = true,
             )
         },
-        buttons = {
+        dismissButton = {
             OutlinedButton(
                 onClick = onDismissRequest,
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(text = stringResource(id = android.R.string.cancel))
             }
-            Spacer(modifier = Modifier.requiredWidth(8.dp))
+        },
+        confirmButton = {
             Button(
                 onClick = {
                     onDismissRequest()

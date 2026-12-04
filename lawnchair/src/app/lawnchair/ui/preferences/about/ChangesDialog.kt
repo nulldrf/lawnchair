@@ -2,128 +2,148 @@ package app.lawnchair.ui.preferences.about
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.util.rememberSheetState
 import com.android.launcher3.R
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangesDialog(
     changelogState: ChangelogState?,
-    sheetState: SheetState,
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val commits = changelogState?.commits
     val currentBuild = changelogState?.currentBuildNumber ?: 0
     val latestBuild = changelogState?.latestBuildNumber ?: 0
+    val sheetState = rememberSheetState(
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.PartiallyExpanded,
+            SheetValue.Expanded,
+        ),
+    )
+    val coroutineScope = rememberCoroutineScope()
+    var isDismissing by remember { mutableStateOf(false) }
+
+    fun dismissWithAnimation(afterHide: () -> Unit = onDismiss) {
+        if (isDismissing) return
+        isDismissing = true
+        coroutineScope.launch {
+            try {
+                sheetState.hide()
+            } finally {
+                afterHide()
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 600.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.changes_dialog_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
+        ModalBottomSheetContent(
+            title = {
+                Text(text = stringResource(R.string.changes_dialog_title))
+            },
+            text = {
                 Text(
                     text = stringResource(
                         R.string.changes_dialog_build_format,
                         currentBuild,
                         latestBuild,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
                 )
-            }
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .fillMaxWidth(),
-            ) {
-                if (commits != null) {
-                    itemsIndexed(commits) { index, commit ->
-                        PreferenceGroupItem(
-                            cutTop = index != 0,
-                            cutBottom = index != commits.lastIndex,
-                        ) {
-                            CommitItem(commit = commit)
+            },
+            content = {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 480.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                ) {
+                    if (commits != null) {
+                        itemsIndexed(commits) { index, commit ->
+                            PreferenceGroupItem(
+                                cutTop = index != 0,
+                                cutBottom = index != commits.lastIndex,
+                            ) {
+                                CommitItem(commit = commit)
+                            }
+                            if (index < commits.lastIndex) {
+                                Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
+                            }
                         }
-                        Spacer(Modifier.height(3.dp))
-                    }
-                } else {
-                    item {
-                        Text(
-                            text = stringResource(R.string.changes_dialog_error),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                    } else {
+                        item {
+                            Text(
+                                text = stringResource(R.string.changes_dialog_error),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
+                        }
                     }
                 }
-            }
-            Row(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .fillMaxWidth(),
-            ) {
+            },
+            dismissButton = {
                 OutlinedButton(
-                    onClick = onDismiss,
+                    onClick = { dismissWithAnimation() },
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
-                Spacer(Modifier.width(8.dp))
+            },
+            confirmButton = {
                 Button(
                     onClick = {
-                        onDownload()
-                        onDismiss()
+                        dismissWithAnimation {
+                            onDownload()
+                            onDismiss()
+                        }
                     },
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(R.string.download_update))
                 }
-            }
-        }
+            },
+        )
     }
 }
 

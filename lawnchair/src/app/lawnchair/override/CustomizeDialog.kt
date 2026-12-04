@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
@@ -46,7 +48,6 @@ import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.navigation.SelectIcon
 import app.lawnchair.ui.util.addIfNotNull
-import app.lawnchair.util.navigationBarsOrDisplayCutoutPadding
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
@@ -67,14 +68,15 @@ fun CustomizeDialog(
 ) {
     Column(
         modifier = modifier
-            .navigationBarsOrDisplayCutoutPadding()
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 16.dp),
     ) {
         val iconPainter = rememberDrawablePainter(drawable = icon)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(vertical = 24.dp)
+                .padding(top = 8.dp, bottom = 16.dp)
                 .clip(MaterialTheme.shapes.small)
                 .addIfNotNull(launchSelectIcon) {
                     clickable(onClick = it)
@@ -158,7 +160,7 @@ fun CustomizeAppDialog(
     val openIconPicker = {
         val intent = PreferenceActivity.createIntent(context, route)
         scope.launch {
-            val result = BlankActivity.startBlankActivityForResult(context as Activity, intent)
+            val result = BlankActivity.startBlankActivityForResult(context.launcher, intent)
             if (result.resultCode == Activity.RESULT_OK) {
                 onClose()
             }

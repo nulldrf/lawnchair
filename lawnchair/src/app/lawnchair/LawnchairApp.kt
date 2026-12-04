@@ -31,17 +31,11 @@ import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.profileinstaller.ProfileInstaller
 import app.lawnchair.backup.LawnchairBackup
@@ -351,7 +345,6 @@ class LawnchairApp : LauncherApplication() {
         @JvmStatic
         val launcher: LawnchairLauncher? get() = instance.activityHandler.launcher
 
-        @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
         fun Launcher.showQuickstepWarningIfNecessary() {
             val launcher = this
             if (!lawnchairApp.isRecentsComponent || isRecentsEnabled) return
@@ -366,7 +359,7 @@ class LawnchairApp : LauncherApplication() {
                         )
                         Text(text = description)
                     },
-                    buttons = {
+                    dismissButton = {
                         OutlinedButton(
                             onClick = {
                                 openAppInfo(launcher)
@@ -376,7 +369,8 @@ class LawnchairApp : LauncherApplication() {
                         ) {
                             Text(text = stringResource(id = R.string.app_info_drop_target_label))
                         }
-                        Spacer(modifier = Modifier.requiredWidth(8.dp))
+                    },
+                    confirmButton = {
                         Button(
                             onClick = { close(true) },
                             shapes = ButtonDefaults.shapes(),

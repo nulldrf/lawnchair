@@ -1,13 +1,10 @@
 package app.lawnchair.ui.preferences.destinations
 
-import android.util.Log
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
@@ -230,14 +227,16 @@ fun FolderEditSheet(
     var textFieldValue by remember { mutableStateOf(TextFieldValue(initialTitle)) }
 
     ModalBottomSheetContent(
-        buttons = {
+        modifier = modifier,
+        dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(android.R.string.cancel))
             }
-            Spacer(Modifier.width(8.dp))
+        },
+        confirmButton = {
             Button(
                 onClick = {
                     onRename(folderId, textFieldValue.text)
@@ -248,7 +247,6 @@ fun FolderEditSheet(
                 Text(stringResource(android.R.string.ok))
             }
         },
-        modifier = modifier,
     ) {
         Column {
             OutlinedTextField(
@@ -258,8 +256,9 @@ fun FolderEditSheet(
                 },
                 label = { Text(text = stringResource(id = R.string.label)) },
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 24.dp)
                     .fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
                 singleLine = true,
                 isError = textFieldValue.text.isEmpty(),
             )

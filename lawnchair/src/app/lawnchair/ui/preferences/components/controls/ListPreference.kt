@@ -17,22 +17,22 @@
 package app.lawnchair.ui.preferences.components.controls
 
 import android.R as AndroidR
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
+import app.lawnchair.ui.BottomSheetOptionItem
 import app.lawnchair.ui.ModalBottomSheetContent
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.bottomSheetHandler
@@ -90,10 +90,10 @@ fun <T> ListPreference(
         onClick = if (enabled) {
             {
                 mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                bottomSheetHandler.show {
+                bottomSheetHandler.show(allowPartialExpand = entries.size > 6) {
                     ModalBottomSheetContent(
                         title = { Text(label) },
-                        buttons = {
+                        dismissButton = {
                             OutlinedButton(
                                 onClick = { bottomSheetHandler.hide() },
                                 shapes = ButtonDefaults.shapes(),
@@ -102,14 +102,18 @@ fun <T> ListPreference(
                             }
                         },
                     ) {
-                        LazyColumn {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                        ) {
                             itemsIndexed(entries) { index, item ->
-                                if (index > 0) {
-                                    PreferenceDivider(startIndent = 40.dp)
-                                }
-                                PreferenceTemplate(
+                                BottomSheetOptionItem(
+                                    label = item.label(),
+                                    selected = item.value == value,
+                                    index = index,
+                                    count = entries.size,
                                     enabled = item.enabled,
-                                    title = { Text(item.label()) },
+                                    trailingContent = item.endWidget,
                                     onClick = {
                                         mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
                                         if (item.enabled) {
@@ -117,18 +121,6 @@ fun <T> ListPreference(
                                             bottomSheetHandler.hide()
                                         }
                                     },
-                                    startWidget = {
-                                        RadioButton(
-                                            selected = item.value == value,
-                                            onClick = null,
-                                            enabled = item.enabled,
-                                        )
-                                    },
-                                    endWidget = item.endWidget,
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = Color.Transparent,
-                                        disabledContainerColor = Color.Transparent,
-                                    ),
                                 )
                             }
                         }

@@ -16,38 +16,29 @@
 
 package app.lawnchair.ui.util
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.unit.dp
-import com.android.launcher3.R
-import com.android.systemui.shared.system.BlurUtils
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 internal val LocalBottomSheetHandler = staticCompositionLocalOf { BottomSheetHandler() }
 
 val bottomSheetHandler: BottomSheetHandler
@@ -55,8 +46,16 @@ val bottomSheetHandler: BottomSheetHandler
     @ReadOnlyComposable
     get() = LocalBottomSheetHandler.current
 
+@OptIn(ExperimentalMaterial3Api::class)
+private data class BottomSheetSession(
+    val id: Long,
+    val enabledValues: Set<SheetValue>,
+    val onDismiss: () -> Unit,
+    val content: @Composable () -> Unit,
+)
+
 /**
- * Provides the handler for managing the bottom sheets in preferences.
+ * Provides the handler for managing Material 3 Expressive modal bottom sheets in preferences.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,92 +64,135 @@ fun ProvideBottomSheetHandler(
     content: @Composable () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    var onDismiss by remember { mutableStateOf({}) }
-    val bottomSheetState = rememberModalBottomSheetState(
-        confirmValueChange = {
-            if (it == SheetValue.Hidden) onDismiss()
-            true
-        },
-    )
-    var bottomSheetContent by remember { mutableStateOf(emptyBottomSheetContent) }
-    var showBottomSheet by remember { mutableStateOf(false) }
-    val bottomSheetHandler = remember {
-        BottomSheetHandler(
-            show = { sheetContent ->
-                showBottomSheet = true
-                bottomSheetContent = BottomSheetContent(content = sheetContent)
-            },
-            hide = {
-                coroutineScope.launch { bottomSheetState.hide() }.invokeOnCompletion {
-                    if (!bottomSheetState.isVisible) {
-                        showBottomSheet = false
-                    }
-                }
-            },
-        ) {
-            onDismiss = it
+    var nextSessionId by remember { mutableLongStateOf(0L) }
+    var currentSession by remember { mutableStateOf<BottomSheetSession?>(null) }
+    var activeSheetState by remember { mutableStateOf<SheetState?>(null) }
+    var legacyOnDismiss by remember { mutableStateOf({}) }
+    var isHiding by remember { mutableStateOf(false) }
+
+    val finishDismiss: (BottomSheetSession) -> Unit = remember {
+        { session ->
+            if (currentSession?.id == session.id) {
+                currentSession = null
+                activeSheetState = null
+                isHiding = false
+                val dismissCallback = legacyOnDismiss
+                legacyOnDismiss = {}
+                session.onDismiss()
+                dismissCallback()
+            }
         }
     }
 
-    CompositionLocalProvider(LocalBottomSheetHandler provides bottomSheetHandler) {
-        val windowInsets = if (bottomSheetState.isVisible) WindowInsets.navigationBars else WindowInsets(0.dp)
-
-        val animatedFraction by animateFloatAsState(
-            targetValue = if (
-                bottomSheetState.targetValue == SheetValue.PartiallyExpanded ||
-                bottomSheetState.targetValue == SheetValue.Expanded
-            ) {
-                1f
-            } else {
-                0f
+    val bottomSheetHandler = remember(coroutineScope) {
+        BottomSheetHandler(
+            onShow = { enabledValues, onDismiss, sheetContent ->
+                legacyOnDismiss = {}
+                isHiding = false
+                currentSession = BottomSheetSession(
+                    id = ++nextSessionId,
+                    enabledValues = enabledValues,
+                    onDismiss = onDismiss,
+                    content = sheetContent,
+                )
             },
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            label = "BottomSheetBlurFraction",
-        )
-
-        val supportsBlur = BlurUtils.supportsBlursOnWindows()
-        val blur = dimensionResource(R.dimen.max_depth_blur_radius_enhanced) * animatedFraction
-        val scrimAlpha = 0.32f * animatedFraction
-
-        Box(modifier = modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .addIf(supportsBlur) {
-                        blur(blur)
-                    },
-            ) {
-                content()
-            }
-
-            if (showBottomSheet) {
-                if (supportsBlur) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = scrimAlpha)),
-                    )
+            hide = {
+                val session = currentSession
+                if (session != null && !isHiding) {
+                    val sheetState = activeSheetState
+                    if (sheetState != null) {
+                        isHiding = true
+                        coroutineScope.launch {
+                            try {
+                                sheetState.hide()
+                            } finally {
+                                finishDismiss(session)
+                            }
+                        }
+                    } else {
+                        finishDismiss(session)
+                    }
                 }
+            },
+            onDismiss = { callback ->
+                legacyOnDismiss = callback
+            },
+        )
+    }
 
-                ModalBottomSheet(
-                    sheetState = bottomSheetState,
-                    onDismissRequest = {
-                        showBottomSheet = false
-                    },
-                    contentWindowInsets = {
-                        windowInsets
-                    },
-                    scrimColor = if (supportsBlur) Color.Transparent else BottomSheetDefaults.ScrimColor,
-                ) {
-                    bottomSheetContent.content()
+    CompositionLocalProvider(LocalBottomSheetHandler provides bottomSheetHandler) {
+        Box(modifier = modifier.fillMaxSize()) {
+            content()
+
+            currentSession?.let { session ->
+                key(session.id) {
+                    val sheetState = rememberSheetState(
+                        enabledValues = session.enabledValues,
+                    )
+
+                    DisposableEffect(session.id, sheetState) {
+                        activeSheetState = sheetState
+                        onDispose {
+                            if (activeSheetState === sheetState) {
+                                activeSheetState = null
+                            }
+                        }
+                    }
+
+                    ModalBottomSheet(
+                        sheetState = sheetState,
+                        onDismissRequest = {
+                            finishDismiss(session)
+                        },
+                    ) {
+                        session.content()
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 class BottomSheetHandler(
-    val show: (@Composable () -> Unit) -> Unit = {},
+    private val onShow: (
+        enabledValues: Set<SheetValue>,
+        onDismiss: () -> Unit,
+        content: @Composable () -> Unit,
+    ) -> Unit = { _, _, _ -> },
     val hide: () -> Unit = {},
     val onDismiss: (() -> Unit) -> Unit = {},
+) {
+    fun show(
+        allowPartialExpand: Boolean = false,
+        onDismiss: () -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
+        val enabledValues = if (allowPartialExpand) {
+            setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+        } else {
+            setOf(SheetValue.Hidden, SheetValue.Expanded)
+        }
+        onShow(enabledValues, onDismiss, content)
+    }
+
+    fun show(
+        enabledValues: Set<SheetValue>,
+        onDismiss: () -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
+        onShow(enabledValues, onDismiss, content)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberSheetState(
+    initialValue: SheetValue = SheetValue.Hidden,
+    enabledValues: Set<SheetValue> = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    confirmValueChange: (SheetValue) -> Boolean = { true },
+): SheetState = rememberBottomSheetState(
+    initialValue = initialValue,
+    enabledValues = enabledValues,
+    confirmValueChange = confirmValueChange,
 )

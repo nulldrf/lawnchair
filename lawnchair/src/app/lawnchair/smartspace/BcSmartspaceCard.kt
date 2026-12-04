@@ -52,6 +52,24 @@ class BcSmartspaceCard @JvmOverloads constructor(
         }
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (topPadding > 0) {
+            val availableHeight = MeasureSpec.getSize(heightMeasureSpec)
+            val idealHeight =
+                resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+            val adjustedTopPadding = if (availableHeight in 1 until idealHeight) {
+                val deficit = idealHeight - availableHeight
+                (topPadding - deficit / 2).coerceAtLeast(0)
+            } else {
+                topPadding
+            }
+            if (paddingTop != adjustedTopPadding) {
+                setPaddingRelative(paddingStart, adjustedTopPadding, paddingEnd, paddingBottom)
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     fun setSmartspaceTarget(target: SmartspaceTarget, multipleCards: Boolean) {
         this.target = target
         val headerAction = target.headerAction

@@ -6,6 +6,7 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
 import android.view.View.MeasureSpec.makeMeasureSpec
@@ -104,23 +105,60 @@ class BcSmartspaceView @JvmOverloads constructor(
         val height = MeasureSpec.getSize(heightMeasureSpec)
         val smartspaceHeight =
             context.resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+        val minUnscaledHeight = computeMinUnscaledHeight(smartspaceHeight)
+
         if (height <= 0 || height >= smartspaceHeight) {
+            setViewPagerHeight(smartspaceHeight)
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             scaleX = 1f
             scaleY = 1f
             return
         }
 
-        val scale = height.toFloat() / smartspaceHeight.toFloat()
+        if (height >= minUnscaledHeight) {
+            setViewPagerHeight(height)
+            super.onMeasure(widthMeasureSpec, makeMeasureSpec(height, EXACTLY))
+            scaleX = 1f
+            scaleY = 1f
+            return
+        }
+
+        val scale = height.toFloat() / minUnscaledHeight.toFloat()
         val width = (MeasureSpec.getSize(widthMeasureSpec).toFloat() / scale).roundToInt()
+        setViewPagerHeight(minUnscaledHeight)
         super.onMeasure(
             makeMeasureSpec(width, EXACTLY),
-            makeMeasureSpec(smartspaceHeight, EXACTLY),
+            makeMeasureSpec(minUnscaledHeight, EXACTLY),
         )
         scaleX = scale
         scaleY = scale
-        pivotX = 0f
-        pivotY = smartspaceHeight.toFloat() / 2f
+        pivotX = if (layoutDirection == LAYOUT_DIRECTION_RTL) width.toFloat() else 0f
+        pivotY = minUnscaledHeight.toFloat() / 2f
+    }
+
+    private fun setViewPagerHeight(targetHeight: Int) {
+        if (!::viewPager.isInitialized) return
+        val lp = viewPager.layoutParams
+        if (lp.height != targetHeight) {
+            lp.height = targetHeight
+        }
+    }
+
+    private fun computeMinUnscaledHeight(smartspaceHeight: Int): Int {
+        val dm = resources.displayMetrics
+        // Minimum vertical height required to show EnhancedSmartspaceTextTitle (24sp lineHeight),
+        // subtitle margin, EnhancedSmartspaceTextSubtitle (20sp lineHeight / 20dp icon), and
+        // bottom clearance for the page indicator dots without clipping or downscaling.
+        val titleHeight = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 24f, dm)
+        val subtitleHeight = maxOf(
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 20f, dm),
+            resources.getDimension(R.dimen.enhanced_smartspace_icon_size),
+        )
+        val subtitleMargin = resources.getDimension(R.dimen.enhanced_smartspace_subtitle_margin_top)
+        val indicatorClearance = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 18f, dm)
+        return (titleHeight + subtitleMargin + subtitleHeight + indicatorClearance)
+            .roundToInt()
+            .coerceAtMost(smartspaceHeight)
     }
 
     override fun setOnLongClickListener(l: OnLongClickListener?) {

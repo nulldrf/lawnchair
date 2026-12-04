@@ -73,6 +73,10 @@ import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 
+import android.content.res.ColorStateList;
+import app.lawnchair.theme.color.tokens.ColorTokens;
+import app.lawnchair.theme.drawable.DrawableTokens;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -684,6 +688,7 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
     protected View initializeSystemShortcut(int resId, ViewGroup container, SystemShortcut info,
             boolean shouldAppendSpacer) {
         View view = inflateAndAdd(resId, container);
+        int popupTextColor = ColorTokens.TextColorPrimary.resolveColor(getContext());
         if (view instanceof DeepShortcutView) {
             // System shortcut takes entire row with icon and text
             final DeepShortcutView shortcutView = (DeepShortcutView) view;
@@ -692,9 +697,16 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
                         Typeface.create(GOOGLE_SANS_FLEX_LABEL_LARGE, Typeface.NORMAL));
             }
             info.setIconAndLabelFor(shortcutView.getIconView(), shortcutView.getBubbleText());
+            shortcutView.getBubbleText().setTextColor(popupTextColor);
+            shortcutView.getIconView().setBackgroundTintList(
+                    ColorStateList.valueOf(popupTextColor));
         } else if (view instanceof ImageView) {
             // System shortcut is just an icon
-            info.setIconAndContentDescriptionFor((ImageView) view);
+            ImageView iconView = (ImageView) view;
+            info.setIconAndContentDescriptionFor(iconView);
+            iconView.setImageTintList(ColorStateList.valueOf(popupTextColor));
+            iconView.setBackground(DrawableTokens.PopupItemBackgroundBorderless.resolve(
+                    getContext()));
             if (shouldAppendSpacer) inflateAndAdd(R.layout.system_shortcut_spacer, container);
             view.setTooltipText(view.getContentDescription());
         }

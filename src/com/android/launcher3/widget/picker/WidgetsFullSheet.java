@@ -217,14 +217,15 @@ public class WidgetsFullSheet extends BaseWidgetSheet
     protected void onFinishInflate() {
         super.onFinishInflate();
         mContent = findViewById(R.id.container);
-        mContent.setBackground(DrawableTokens.BgWidgetsFullSheet.resolve(getContext()));
+        setContentBackgroundWithParent(DrawableTokens.BgWidgetsFullSheet.resolve(getContext()),
+                mContent);
 
         View collapseHandle = findViewById(R.id.collapse_handle);
-        collapseHandle.setBackgroundColor(ColorTokens.TextColorSecondary.resolveColor(getContext()));
+        if (collapseHandle != null) {
+            collapseHandle.setBackground(
+                    DrawableTokens.WidgetPickerCollapseHandle.resolve(getContext()));
+        }
 
-        mContent = findViewById(R.id.container);
-        setContentBackgroundWithParent(getContext().getDrawable(R.drawable.bg_widgets_full_sheet),
-                mContent);
         mContent.setOutlineProvider(mViewOutlineProvider);
         mContent.setClipToOutline(true);
         setupSheet();
@@ -240,8 +241,20 @@ public class WidgetsFullSheet extends BaseWidgetSheet
 
         mWidgetRecommendationsContainer = mSearchScrollView.findViewById(
                 R.id.widget_recommendations_container);
+        if (mWidgetRecommendationsContainer != null) {
+            mWidgetRecommendationsContainer.setBackground(
+                    DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
+        }
         mWidgetRecommendationsView = mSearchScrollView.findViewById(
                 R.id.widget_recommendations_view);
+        if (mWidgetRecommendationsView != null) {
+            mWidgetRecommendationsView.setBackground(
+                    DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
+            TextView recTitle = mWidgetRecommendationsView.findViewById(R.id.title);
+            if (recTitle != null) {
+                recTitle.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
+            }
+        }
         // To save the currently displayed page, so that, it can be requested when rebinding
         // recommendations with different size constraints.
         mWidgetRecommendationsView.addPageSwitchListener(
@@ -251,6 +264,9 @@ public class WidgetsFullSheet extends BaseWidgetSheet
         mWidgetRecommendationsView.setWidgetCellOnClickListener(this);
 
         mHeaderTitle = mSearchScrollView.findViewById(R.id.title);
+        if (mHeaderTitle != null) {
+            mHeaderTitle.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
+        }
 
         onWidgetsBound();
     }

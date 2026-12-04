@@ -60,8 +60,10 @@ public class SectionDecorationHandler {
 
         mContext = context;
 
-        mFocusColor = Themes.getAttrColor(mContext, R.attr.focusHighlight);
-        mFillColor = Themes.getAttrColor(mContext, R.attr.groupHighlight);
+        mFocusColor = app.lawnchair.theme.color.tokens.ColorTokens.FocusHighlight
+                .resolveColor(mContext);
+        mFillColor = app.lawnchair.theme.color.tokens.ColorTokens.GroupHighlight
+                .resolveColor(mContext);
 
         mIsTopLeftRound = isTopLeftRound;
         mIsTopRightRound = isTopRightRound;

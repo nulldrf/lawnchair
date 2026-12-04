@@ -75,6 +75,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
+import app.lawnchair.theme.color.tokens.ColorTokens;
+
 /**
  * View that allows quick switching between recent tasks.
  *
@@ -206,7 +208,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         mBackgroundPaint.setFlags(Paint.ANTI_ALIAS_FLAG);
         mBackgroundPaint.setStyle(Paint.Style.FILL);
         mBackgroundPaint.setColor(
-                Themes.getAttrColor(getContext(), R.attr.overviewScrimColorFallback));
+                ColorTokens.OverviewScrimColor.resolveColor(getContext()));
         mBackgroundShadowBlur = resources.getDimension(R.dimen.transient_taskbar_shadow_blur);
         mBackgroundShadowDistance = resources.getDimension(
                 R.dimen.transient_taskbar_key_shadow_distance);
@@ -216,12 +218,13 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         mStrokePaint.setStyle(Paint.Style.STROKE);
         mStrokePaint.setStrokeWidth(
                 getResources().getDimension(R.dimen.transient_taskbar_stroke_width));
-        mStrokePaint.setColor(
-                getResources().getColor(R.color.taskbar_stroke, getContext().getTheme()));
+        mStrokePaint.setColor(ColorTokens.INSTANCE.getNeutral2_300().resolveColor(getContext()));
 
-        TypefaceUtils.setTypeface(
-                mNoRecentItemsPane.findViewById(R.id.no_recent_items_text),
-                FontFamily.GSF_LABEL_LARGE);
+        TextView noRecentItemsText = mNoRecentItemsPane.findViewById(R.id.no_recent_items_text);
+        if (noRecentItemsText != null) {
+            noRecentItemsText.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
+        }
+        TypefaceUtils.setTypeface(noRecentItemsText, FontFamily.GSF_LABEL_LARGE);
     }
 
     @Override

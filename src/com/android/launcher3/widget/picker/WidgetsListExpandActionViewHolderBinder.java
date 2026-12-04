@@ -16,9 +16,11 @@
 
 package com.android.launcher3.widget.picker;
 
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -28,6 +30,9 @@ import com.android.launcher3.recyclerview.ViewHolderBinder;
 import com.android.launcher3.widget.model.WidgetsListExpandActionEntry;
 
 import java.util.List;
+
+import app.lawnchair.theme.color.tokens.ColorTokens;
+import app.lawnchair.theme.drawable.DrawableTokens;
 
 /**
  * Creates and populates views for the {@link WidgetsListExpandActionEntry}.
@@ -47,8 +52,16 @@ public class WidgetsListExpandActionViewHolderBinder implements
 
     @Override
     public RecyclerView.ViewHolder newViewHolder(ViewGroup parent) {
-        return new RecyclerView.ViewHolder(mLayoutInflater.inflate(
-                R.layout.widgets_list_expand_button, parent, false)) {
+        View view = mLayoutInflater.inflate(
+                R.layout.widgets_list_expand_button, parent, false);
+        if (view instanceof Button button) {
+            button.setBackground(
+                    DrawableTokens.WidgetsListExpandButton.resolve(parent.getContext()));
+            int textColor = ColorTokens.TextColorPrimary.resolveColor(parent.getContext());
+            button.setTextColor(textColor);
+            button.setCompoundDrawableTintList(ColorStateList.valueOf(textColor));
+        }
+        return new RecyclerView.ViewHolder(view) {
         };
     }
 

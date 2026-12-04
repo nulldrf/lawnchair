@@ -124,14 +124,17 @@ constructor(
                 context.resources.getDimensionPixelSize(R.dimen.keyboard_quick_switch_border_width),
                 this::getBorderBounds,
                 this,
-                context
-                    .obtainStyledAttributes(attrs, R.styleable.ClearAllButton)
-                    .getColor(
-                        R.styleable.ClearAllButton_focusBorderColor,
-                        BorderAnimator.DEFAULT_BORDER_COLOR,
-                    ),
+                app.lawnchair.theme.color.tokens.ColorTokens.ColorAccent.resolveColor(context),
             )
         else null
+
+    init {
+        background =
+            app.lawnchair.theme.drawable.DrawableTokens.BgOverviewClearAllButton.resolve(context)
+        setTextColor(
+            app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary.resolveColor(context),
+        )
+    }
 
     private fun getBorderBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)

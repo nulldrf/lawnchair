@@ -986,12 +986,17 @@ public abstract class RecentsView<
         mClampedScrollOffsetBound = getResources().getDimensionPixelSize(
                 R.dimen.transient_taskbar_clamped_offset_bound);
 
-        mEmptyIcon = context.getDrawable(R.drawable.ic_view_carousel);
-        mEmptyIcon.setCallback(this);
+        int emptyStateColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary.resolveColor(context);
+        Drawable emptyIcon = context.getDrawable(R.drawable.ic_view_carousel);
+        mEmptyIcon = emptyIcon != null ? emptyIcon.mutate() : null;
+        if (mEmptyIcon != null) {
+            mEmptyIcon.setTint(emptyStateColor);
+            mEmptyIcon.setCallback(this);
+        }
         mEmptyMessage = context.getText(R.string.recents_empty_message);
         mEmptyMessagePaint = new TextPaint();
-        mEmptyMessagePaint.setColor(
-                getResources().getColor(R.color.materialColorOnSurface, context.getTheme()));
+        mEmptyMessagePaint.setColor(emptyStateColor);
 
         mEmptyMessagePaint.setTextSize(getResources()
                 .getDimension(R.dimen.recents_empty_message_text_size));
@@ -6912,7 +6917,10 @@ public abstract class RecentsView<
 
     /** Get the color used for foreground scrimming the RecentsView for sharing. */
     public static int getForegroundScrimDimColor(Context context) {
-        return context.getColor(R.color.overview_foreground_scrim_color);
+        return androidx.core.graphics.ColorUtils.setAlphaComponent(
+                app.lawnchair.theme.color.tokens.ColorTokens.OverviewScrimColor
+                        .resolveColor(context),
+                0x8C);
     }
 
     /** Get the RecentsAnimationController */

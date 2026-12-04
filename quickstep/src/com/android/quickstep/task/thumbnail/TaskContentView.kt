@@ -37,6 +37,8 @@ import androidx.annotation.IdRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.theme.drawable.DrawableTokens
 import com.android.launcher3.Flags.enableCursorHoverStates
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.R
@@ -48,7 +50,6 @@ import com.android.quickstep.DesktopFullscreenDrawParams.Companion.computeCorner
 import com.android.quickstep.task.apptimer.TaskAppTimerUiState
 import com.android.quickstep.task.apptimer.TimerTextHelper
 import com.android.quickstep.util.BorderAnimator
-import com.android.quickstep.util.BorderAnimator.Companion.DEFAULT_BORDER_COLOR
 import com.android.quickstep.util.BorderAnimator.Companion.DEFAULT_INTERPOLATOR
 import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
 import com.android.quickstep.util.setActivityStarterClickListener
@@ -91,10 +92,7 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
             borderWidthPx = borderWidthPx,
             boundsBuilder = { it.set(0, 0, width, height) },
             targetView = this,
-            borderColor =
-                context
-                    .obtainStyledAttributes(attrs, R.styleable.TaskContentView)
-                    .getColor(R.styleable.TaskContentView_focusBorderColor, DEFAULT_BORDER_COLOR),
+            borderColor = ColorTokens.ColorAccent.resolveColor(context),
         )
     }
 
@@ -104,10 +102,7 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
             borderWidthPx = borderWidthPx,
             boundsBuilder = { it.set(0, 0, width, height) },
             targetView = this,
-            borderColor =
-                context
-                    .obtainStyledAttributes(attrs, R.styleable.TaskContentView)
-                    .getColor(R.styleable.TaskContentView_hoverBorderColor, DEFAULT_BORDER_COLOR),
+            borderColor = ColorTokens.ColorAccent.resolveColor(context),
         )
     }
 
@@ -310,9 +305,12 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
                 taskAppTimerUiState is TaskAppTimerUiState.Timer
         ) {
             taskAppTimerToast =
-                findViewById<ViewStub>(R.id.task_app_timer_toast)
+                (findViewById<ViewStub>(R.id.task_app_timer_toast)
                     .apply { layoutResource = R.layout.task_app_timer_toast }
-                    .inflate() as TextView
+                    .inflate() as TextView).apply {
+                    background = DrawableTokens.WellbeingToastBackground.resolve(context)
+                    setTextColor(ColorTokens.Accent2_900.resolveColor(context))
+                }
         }
     }
 

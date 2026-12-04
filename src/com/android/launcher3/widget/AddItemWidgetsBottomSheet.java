@@ -128,6 +128,41 @@ public class AddItemWidgetsBottomSheet extends AbstractSlideInView<AddItemActivi
         super.onFinishInflate();
         mContent = findViewById(R.id.add_item_bottom_sheet_content);
         mWidgetPreviewScrollView = findViewById(R.id.widget_preview_scroll_view);
+
+        if (mContent != null) {
+            mContent.setBackground(
+                    app.lawnchair.theme.drawable.DrawableTokens.BgWidgetsFullSheet
+                            .resolve(getContext()));
+        }
+        if (mWidgetPreviewScrollView != null) {
+            mWidgetPreviewScrollView.setBackground(
+                    app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
+                            .resolve(getContext()));
+        }
+        int primaryTextColor = ColorTokens.TextColorPrimary.resolveColor(getContext());
+        int secondaryTextColor = ColorTokens.TextColorSecondary.resolveColor(getContext());
+        int buttonBgColor = ColorTokens.PrimaryButton.resolveColor(getContext());
+        int buttonTextColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());
+
+        android.widget.TextView appName = findViewById(R.id.widget_appName);
+        if (appName != null) {
+            appName.setTextColor(primaryTextColor);
+        }
+        android.widget.TextView dragInstruction = findViewById(R.id.widget_drag_instruction);
+        if (dragInstruction != null) {
+            dragInstruction.setTextColor(secondaryTextColor);
+        }
+        ViewGroup actions = findViewById(R.id.actions_container);
+        if (actions != null) {
+            for (int i = 0; i < actions.getChildCount(); i++) {
+                View child = actions.getChildAt(i);
+                if (child instanceof android.widget.Button btn) {
+                    btn.setBackgroundTintList(
+                            android.content.res.ColorStateList.valueOf(buttonBgColor));
+                    btn.setTextColor(buttonTextColor);
+                }
+            }
+        }
     }
 
     private void animateOpen() {

@@ -36,6 +36,8 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.util.component1
 import androidx.core.util.component2
 import androidx.core.view.isVisible
+import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.theme.drawable.DrawableTokens
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.Executors
@@ -93,6 +95,8 @@ constructor(
         }
 
     init {
+        background = DrawableTokens.WellbeingToastBackground.resolve(context)
+        setTextColor(ColorTokens.Accent2_900.resolveColor(context))
         setOnClickListener(::openAppUsageSettings)
         outlineProvider =
             object : ViewOutlineProvider() {

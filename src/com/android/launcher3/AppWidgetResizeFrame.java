@@ -213,9 +213,24 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         mDragHandles[INDEX_RIGHT] = findViewById(R.id.widget_resize_right_handle);
         mDragHandles[INDEX_BOTTOM] = findViewById(R.id.widget_resize_bottom_handle);
 
+        ImageView resizeFrame = findViewById(R.id.widget_resize_frame);
+        if (resizeFrame != null) {
+            resizeFrame.setImageDrawable(DrawableTokens.WidgetResizeFrame.resolve(getContext()));
+        }
+
+        ImageButton reconfigureButton = findViewById(R.id.widget_reconfigure_button);
+        if (reconfigureButton != null) {
+            reconfigureButton.setImageDrawable(
+                    DrawableTokens.WidgetReconfigureButton.resolve(getContext()));
+        }
+
         int workspaceAccentColor = ColorTokens.WorkspaceAccentColor.resolveColor(getContext());
+        android.content.res.ColorStateList accentTint =
+                android.content.res.ColorStateList.valueOf(workspaceAccentColor);
         for (int i = 0; i < HANDLE_COUNT; i++) {
-            ((ImageView) mDragHandles[i]).setColorFilter(workspaceAccentColor);
+            ImageView handle = (ImageView) mDragHandles[i];
+            handle.setImageTintList(accentTint);
+            handle.clearColorFilter();
         }
     }
 

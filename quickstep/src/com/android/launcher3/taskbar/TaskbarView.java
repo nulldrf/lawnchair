@@ -78,6 +78,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import app.lawnchair.theme.color.tokens.ColorTokens;
+
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -198,8 +200,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                         .getDeviceProfile()
                         .getTaskbarProfile()
                         .getIconSize()) / 2;
-        mFolderLeaveBehindColor = Themes.getAttrColor(mActivityContext,
-                android.R.attr.textColorTertiary);
+        mFolderLeaveBehindColor = ColorTokens.TextColorSecondary.resolveColor(mActivityContext);
 
         // Needed to draw folder leave-behind when opening one.
         setWillNotDraw(false);

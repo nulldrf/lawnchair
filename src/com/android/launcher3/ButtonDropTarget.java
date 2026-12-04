@@ -173,6 +173,8 @@ public abstract class ButtonDropTarget extends TextView
 
             TextView message = (TextView) LayoutInflater.from(getContext()).inflate(
                     R.layout.drop_target_tool_tip, null);
+            message.setBackground(DrawableTokens.TooltipFrame.resolve(getContext()));
+            message.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
             message.setText(mText);
 
             mToolTip = new PopupWindow(message, WRAP_CONTENT, WRAP_CONTENT);

@@ -115,6 +115,7 @@ import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.font.FontManager;
 import app.lawnchair.gestures.IconGestureListener;
 import app.lawnchair.preferences2.PreferenceManager2;
+import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
 import app.lawnchair.animation.PhysicsAnimator;
 
@@ -608,7 +609,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 ? info.newIcon(getContext(), flags, shouldUseTheme())
                 : info.newIcon(getContext(), flags);
         mDotParams.appColor = iconDrawable.getIconColor();
-        mDotParams.dotColor = Themes.getAttrColor(getContext(), R.attr.notificationDotColor);
+        mDotParams.dotColor = ColorTokens.DotColor.resolveColor(getContext());
         if (isPrivateSpaceIcon) {
             iconDrawable.setAnimationEnabled(false);
         }

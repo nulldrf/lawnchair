@@ -157,7 +157,12 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
      * bitmap, we shouldn't draw background.
      */
     public void setPreviewBitmapAndUpdateBackground(@Nullable Bitmap previewBitmap) {
-        setBackgroundResource(previewBitmap != null ? 0 : R.drawable.pending_widget_bg);
+        if (previewBitmap != null) {
+            setBackground(null);
+        } else {
+            setBackground(app.lawnchair.theme.drawable.DrawableTokens.PendingWidgetBg
+                    .resolve(getContext()));
+        }
         if (this.mPreviewBitmap == previewBitmap) {
             return;
         }
@@ -178,7 +183,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
         mLabel = label;
 
         mPaint = new TextPaint();
-        mPaint.setColor(Themes.getAttrColor(getContext(), android.R.attr.textColorPrimary));
+        mPaint.setColor(ColorTokens.TextColorPrimary.resolveColor(context));
         mPaint.setTextSize(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_PX,
                 mActivityContext.getDeviceProfile().iconTextSizePx,

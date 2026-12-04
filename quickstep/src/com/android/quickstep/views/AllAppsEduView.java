@@ -50,6 +50,8 @@ import com.android.launcher3.uioverrides.touchcontrollers.PortraitStatesTouchCon
 import com.android.launcher3.util.Themes;
 import com.android.quickstep.util.MultiValueUpdateListener;
 
+import app.lawnchair.theme.color.tokens.ColorTokens;
+
 /**
  * View used to educate the user on how to access All Apps when in No Nav Button navigation mode.
  * If the user drags on the view, the animation is overridden so the user can swipe to All Apps or
@@ -75,7 +77,7 @@ public class AllAppsEduView extends AbstractFloatingView {
 
     public AllAppsEduView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        mCircle = (GradientDrawable) context.getDrawable(R.drawable.all_apps_edu_circle);
+        mCircle = (GradientDrawable) context.getDrawable(R.drawable.all_apps_edu_circle).mutate();
         mCircleSizePx = getResources().getDimensionPixelSize(R.dimen.swipe_edu_circle_size);
         mPaddingPx = getResources().getDimensionPixelSize(R.dimen.swipe_edu_padding);
         mWidthPx = getResources().getDimensionPixelSize(R.dimen.swipe_edu_width);
@@ -251,7 +253,8 @@ public class AllAppsEduView extends AbstractFloatingView {
         mLauncher = launcher;
         mTouchController = new AllAppsEduTouchController(mLauncher);
 
-        int accentColor = Themes.getColorAccent(launcher);
+        int accentColor = ColorTokens.ColorAccent.resolveColor(launcher);
+        mCircle.setColor(accentColor);
         mGradient = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 Themes.getAttrBoolean(launcher, R.attr.isMainColorDark)
                         ? new int[]{0xB3FFFFFF, 0x00FFFFFF}

@@ -76,6 +76,22 @@ public class WidgetsBottomSheet extends BaseWidgetSheet {
 
         FontManager fontManager = FontManager.INSTANCE.get(getContext());
         fontManager.setCustomFont(mTitle, R.id.font_heading);
+        if (mTitle != null) {
+            mTitle.setTextColor(
+                    app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary.resolveColor(
+                            getContext()));
+        }
+
+        View collapseHandle = findViewById(R.id.collapse_handle);
+        if (collapseHandle != null) {
+            collapseHandle.setBackground(DrawableTokens.BottomSheetDragHandle.resolve(getContext()));
+        }
+
+        View scrollView = findViewById(R.id.widgets_table_scroll_view);
+        if (scrollView != null) {
+            scrollView.setBackground(
+                    DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
+        }
 
         mContent.setBackground(DrawableTokens.WidgetsBottomSheetBackground.resolve(getContext()));
     }

@@ -131,8 +131,18 @@ public class WidgetsTwoPaneSheet extends WidgetsFullSheet {
 
         mWidgetRecommendationsContainer = mContent.findViewById(
                 R.id.widget_recommendations_container);
+        if (mWidgetRecommendationsContainer != null) {
+            mWidgetRecommendationsContainer.setBackground(
+                    app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
+                            .resolve(getContext()));
+        }
         mWidgetRecommendationsView = mContent.findViewById(
                 R.id.widget_recommendations_view);
+        if (mWidgetRecommendationsView != null) {
+            mWidgetRecommendationsView.setBackground(
+                    app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
+                            .resolve(getContext()));
+        }
         mWidgetRecommendationsView.initParentViews(mWidgetRecommendationsContainer);
         mWidgetRecommendationsView.setWidgetCellLongClickListener(this);
         mWidgetRecommendationsView.setWidgetCellOnClickListener(this);
@@ -144,10 +154,26 @@ public class WidgetsTwoPaneSheet extends WidgetsFullSheet {
         mWidgetRecommendationsView.addPageSwitchListener(
                 newPage -> mRecommendationsCurrentPage = newPage);
 
+        int primaryTextColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary.resolveColor(
+                        getContext());
+        int secondaryTextColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.TextColorSecondary.resolveColor(
+                        getContext());
         mHeaderTitle = mContent.findViewById(R.id.title);
+        if (mHeaderTitle != null) {
+            mHeaderTitle.setTextColor(primaryTextColor);
+        }
         mHeaderDescription = mContent.findViewById(R.id.widget_picker_description);
+        if (mHeaderDescription != null) {
+            mHeaderDescription.setTextColor(secondaryTextColor);
+        }
 
         mWidgetOptionsMenu = mContent.findViewById(R.id.widget_picker_widget_options_menu);
+        if (mWidgetOptionsMenu instanceof android.widget.ImageView) {
+            ((android.widget.ImageView) mWidgetOptionsMenu).setImageTintList(
+                    android.content.res.ColorStateList.valueOf(primaryTextColor));
+        }
         if (!enableTieredWidgetsByDefaultInPicker()) {
             setupWidgetOptionsMenu();
         }
@@ -155,6 +181,9 @@ public class WidgetsTwoPaneSheet extends WidgetsFullSheet {
         mRightPane = mContent.findViewById(R.id.right_pane);
         mRightPaneScrollView = mContent.findViewById(R.id.right_pane_scroll_view);
         mRightPaneScrollView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        mRightPaneScrollView.setBackground(
+                app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
+                        .resolve(getContext()));
 
         mPrimaryWidgetListView = findViewById(R.id.primary_widgets_list_view);
         mPrimaryWidgetListView.setOutlineProvider(mViewOutlineProvider);

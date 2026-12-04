@@ -215,6 +215,31 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
+
+        themeActionButton(screenshotButton);
+        themeActionButton(mSplitButton);
+        themeActionButton(mSaveAppPairButton);
+        for (int i = 0; i < mActionButtons.getChildCount(); i++) {
+            View child = mActionButtons.getChildAt(i);
+            if (child instanceof Button) {
+                themeActionButton(child);
+            }
+        }
+    }
+
+    private void themeActionButton(@Nullable View button) {
+        if (button == null) return;
+        button.setBackground(
+                app.lawnchair.theme.drawable.DrawableTokens.BgOverviewClearAllButton
+                        .resolve(getContext()));
+        int textColor = app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary
+                .resolveColor(getContext());
+        if (button instanceof Button b) {
+            b.setTextColor(textColor);
+            b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(textColor));
+        } else if (button instanceof android.widget.ImageView iv) {
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(textColor));
+        }
     }
 
     /**

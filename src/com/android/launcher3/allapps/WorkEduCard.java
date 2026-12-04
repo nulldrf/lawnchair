@@ -77,10 +77,17 @@ public class WorkEduCard extends FrameLayout implements
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
-        findViewById(R.id.action_btn).setOnClickListener(this);
+        View actionBtn = findViewById(R.id.action_btn);
+        actionBtn.setOnClickListener(this);
+        int textColor = ColorTokens.TextColorPrimary.resolveColor(getContext());
+        if (actionBtn instanceof android.widget.ImageView iv) {
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(textColor));
+        } else if (actionBtn.getBackground() != null) {
+            actionBtn.getBackground().mutate().setTint(textColor);
+        }
         TextView title = findViewById(R.id.work_apps_paused_title);
         title.setText(R.string.work_profile_edu_work_apps);
-        title.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
+        title.setTextColor(textColor);
         findViewById(R.id.wrapper).setBackground(DrawableTokens.WorkCard.resolve(getContext()));
     }
 

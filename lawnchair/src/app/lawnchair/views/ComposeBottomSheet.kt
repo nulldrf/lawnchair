@@ -55,7 +55,20 @@ class ComposeBottomSheet<T>(
 
     @OptIn(ExperimentalMaterial3Api::class)
     fun setContent(
-        enabledValues: Set<SheetValue> = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        allowPartialExpand: Boolean = false,
+        content: @Composable ComposeBottomSheet<T>.() -> Unit,
+    ) {
+        val enabledValues = if (allowPartialExpand) {
+            setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+        } else {
+            setOf(SheetValue.Hidden, SheetValue.Expanded)
+        }
+        setContent(enabledValues = enabledValues, content = content)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    fun setContent(
+        enabledValues: Set<SheetValue>,
         content: @Composable ComposeBottomSheet<T>.() -> Unit,
     ) {
         container.setContent {
@@ -147,10 +160,22 @@ class ComposeBottomSheet<T>(
     }
 
     companion object {
+        fun <T> show(
+            context: T,
+            allowPartialExpand: Boolean = false,
+            content: @Composable ComposeBottomSheet<T>.() -> Unit,
+        ) where T : Context, T : ActivityContext {
+            closeOpenViews(context, false, TYPE_COMPOSE_VIEW)
+            closeAllOpenViews(context)
+            val view = ComposeBottomSheet<T>(context)
+            view.setContent(allowPartialExpand = allowPartialExpand, content = content)
+            view.show()
+        }
+
         @OptIn(ExperimentalMaterial3Api::class)
         fun <T> show(
             context: T,
-            enabledValues: Set<SheetValue> = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            enabledValues: Set<SheetValue>,
             content: @Composable ComposeBottomSheet<T>.() -> Unit,
         ) where T : Context, T : ActivityContext {
             closeOpenViews(context, false, TYPE_COMPOSE_VIEW)

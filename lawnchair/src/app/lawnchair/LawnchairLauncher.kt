@@ -24,6 +24,7 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.util.Pair
 import android.view.Display
 import android.view.View
@@ -97,6 +98,8 @@ import com.android.systemui.shared.system.QuickStepContract
 import com.kieronquinn.app.smartspacer.sdk.client.SmartspacerClient
 import com.patrykmichalik.opto.core.onEach
 import dev.kdrag0n.monet.theme.ColorScheme
+import java.lang.reflect.Field
+import java.lang.reflect.Method
 import java.util.stream.Stream
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -565,6 +568,13 @@ class LawnchairLauncher : QuickstepLauncher() {
                 }
             },
         )
+
+        scheduleFrozenRendererCheck()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        cancelFrozenRendererCheck()
     }
 
     override fun finishBindingItems(pagesBoundFirst: IntSet?) {
@@ -582,6 +592,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onStop() {
         super.onStop()
+        cancelFrozenRendererCheck()
         // Cancel any pending debounced recreate — this activity is stopping, so
         // there is no point recreating it. If the theme change is still relevant,
         // the new active instance will receive it via its own subscription.
@@ -618,6 +629,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onDestroy() {
         super.onDestroy()
         SmartspacerClient.close()
+        cancelFrozenRendererCheck()
         // Belt-and-suspenders: cancel pending recreate and remove any overlay re-added
         // between onStop() and onDestroy(). Primary cleanup happens in onStop() above.
         Executors.MAIN_EXECUTOR.handler.removeCallbacks(recreateDebounceRunnable)
@@ -628,6 +640,92 @@ class LawnchairLauncher : QuickstepLauncher() {
             overlay.animate().cancel()
             dragLayer.removeView(overlay)
             iconPackOverlay = null
+        }
+    }
+
+    // ── Stuck ViewRootImpl display-state recovery ──────────────────────────
+
+    /**
+     * Detects an AOSP/OEM `ViewRootImpl` race where the display wakes to [Display.STATE_ON]
+     * (typically via an alarm or incoming call) and the launcher resumes, yet
+     * `ViewRootImpl.mAttachInfo.mDisplayState` remains stuck at [Display.STATE_OFF].
+     * When that occurs, `ViewRootImpl` stops drawing frames while touch input still dispatches,
+     * leaving the home screen visually frozen until a fresh window/ViewRootImpl is created.
+     */
+    private val frozenRendererCheckRunnable = Runnable {
+        if (isFinishing || isDestroyed || !hasBeenResumed()) return@Runnable
+        val decorView = window?.peekDecorView() ?: return@Runnable
+        if (!decorView.isAttachedToWindow) return@Runnable
+
+        // Only recover on a genuine mismatch: the actual display is ON, yet ViewRootImpl
+        // still believes it is OFF. This prevents false restarts during screen-off/AOD/Doze.
+        val actualDisplayState = decorView.display?.state ?: return@Runnable
+        if (actualDisplayState != Display.STATE_ON) return@Runnable
+
+        val viewRootDisplayState = getViewRootDisplayState(decorView) ?: return@Runnable
+        if (viewRootDisplayState != Display.STATE_OFF) return@Runnable
+
+        val now = SystemClock.elapsedRealtime()
+        if (lastFrozenRendererRestartTime != 0L &&
+            now - lastFrozenRendererRestartTime <= RENDERER_RESTART_COOLDOWN_MS
+        ) {
+            return@Runnable
+        }
+
+        Log.w(
+            TAG,
+            "ViewRootImpl display state stuck at STATE_OFF while display is STATE_ON; " +
+                "restarting activity",
+        )
+        lastFrozenRendererRestartTime = now
+        restartLauncherActivity()
+    }
+
+    private fun scheduleFrozenRendererCheck() {
+        if (viewRootReflectionUnavailable) return
+        val decorView = window?.peekDecorView() ?: return
+        decorView.removeCallbacks(frozenRendererCheckRunnable)
+        decorView.postDelayed(frozenRendererCheckRunnable, DISPLAY_STATE_CHECK_DELAY_MS)
+    }
+
+    private fun cancelFrozenRendererCheck() {
+        window?.peekDecorView()?.removeCallbacks(frozenRendererCheckRunnable)
+    }
+
+    private fun restartLauncherActivity() {
+        val intent = Intent(this, LawnchairLauncher::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        startActivity(intent)
+    }
+
+    private fun getViewRootDisplayState(decorView: View): Int? {
+        if (viewRootReflectionUnavailable) return null
+        return try {
+            val viewRootMethod = getViewRootImplMethod
+                ?: View::class.java.getDeclaredMethod("getViewRootImpl").apply {
+                    isAccessible = true
+                    getViewRootImplMethod = this
+                }
+            val viewRootImpl = viewRootMethod.invoke(decorView) ?: return null
+
+            val attachField = attachInfoField
+                ?: viewRootImpl.javaClass.getDeclaredField("mAttachInfo").apply {
+                    isAccessible = true
+                    attachInfoField = this
+                }
+            val attachInfo = attachField.get(viewRootImpl) ?: return null
+
+            val stateField = displayStateField
+                ?: attachInfo.javaClass.getDeclaredField("mDisplayState").apply {
+                    isAccessible = true
+                    displayStateField = this
+                }
+            stateField.getInt(attachInfo)
+        } catch (e: Exception) {
+            viewRootReflectionUnavailable = true
+            Log.w(TAG, "Unable to inspect ViewRootImpl display state; disabling freeze check", e)
+            null
         }
     }
 
@@ -815,6 +913,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     companion object {
+        private const val TAG = "LawnchairLauncher"
         private const val FLAG_RECREATE = 1 shl 0
         private const val FLAG_RESTART = 1 shl 1
 
@@ -827,12 +926,20 @@ class LawnchairLauncher : QuickstepLauncher() {
         private const val MIN_OVERLAY_VISIBLE_MS = 450L
         private const val SETTLE_AFTER_BIND_MS = 200L
         private const val MAX_OVERLAY_TIMEOUT_MS = 4_000L
+        private const val DISPLAY_STATE_CHECK_DELAY_MS = 500L
+        private const val RENDERER_RESTART_COOLDOWN_MS = 5_000L
 
         var sRestartFlags = 0
 
         @Volatile var iconPackSwitchPending = false
 
         @Volatile var iconPackReloadInProgress = false
+
+        private var lastFrozenRendererRestartTime = 0L
+        private var viewRootReflectionUnavailable = false
+        private var getViewRootImplMethod: Method? = null
+        private var attachInfoField: Field? = null
+        private var displayStateField: Field? = null
 
         val instance get() = LawnchairApp.launcher
     }

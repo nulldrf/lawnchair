@@ -22,6 +22,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
+import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
 
 /**
@@ -30,10 +31,16 @@ import com.android.launcher3.R
  */
 @SuppressLint("AppCompatCustomView")
 class PaginationArrow(context: Context, attrs: AttributeSet) : ImageView(context, attrs) {
-    private val bgCircle = ContextCompat.getDrawable(context, R.drawable.ic_circle)
+    private val bgCircle = ContextCompat.getDrawable(context, R.drawable.ic_circle)?.mutate()?.apply {
+        setTint(ColorTokens.TextColorPrimary.resolveColor(context))
+    }
 
     init {
         foreground = ContextCompat.getDrawable(context, R.drawable.ic_chevron_left_rounded_700)
+            ?.mutate()
+            ?.apply {
+                setTint(ColorTokens.pageIndicatorDotColor.resolveColor(context))
+            }
     }
 
     override fun onTouchEvent(event: MotionEvent?): Boolean {

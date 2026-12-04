@@ -182,7 +182,7 @@ public class RecyclerViewFastScroller extends View {
         mTrackPaint.setAlpha(MAX_TRACK_ALPHA);
 
         mThumbColor = Themes.getColorAccent(context);
-        mThumbLetterScrollerColor = context.getColor(R.color.materialColorSurfaceBright);
+        mThumbLetterScrollerColor = ColorTokens.SurfaceBrightColor.resolveColor(context);
         mThumbPaint = new Paint();
         mThumbPaint.setAntiAlias(true);
         mThumbPaint.setColor(mThumbColor);
@@ -211,6 +211,7 @@ public class RecyclerViewFastScroller extends View {
         mPopupView = popupView;
         mPopupView.setBackground(
                 new FastScrollThumbDrawable(mThumbPaint, Utilities.isRtl(getResources())));
+        mPopupView.setTextColor(ColorTokens.TextColorPrimaryInverse.resolveColor(getContext()));
     }
 
     public void setRecyclerView(FastScrollRecyclerView rv) {

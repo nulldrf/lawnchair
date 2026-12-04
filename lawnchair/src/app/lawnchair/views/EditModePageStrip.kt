@@ -1,6 +1,7 @@
 package app.lawnchair.views
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -13,6 +14,8 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.theme.drawable.DrawableTokens
 import com.android.app.animation.Interpolators
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
@@ -272,9 +275,20 @@ class EditModePageStrip @JvmOverloads constructor(
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageStripViewHolder {
-            val view = LayoutInflater.from(parent.context)
+            val context = parent.context
+            val view = LayoutInflater.from(context)
                 .inflate(R.layout.edit_mode_page_strip_item, parent, false)
-            return PageStripViewHolder(view)
+            view.background = DrawableTokens.EditModePageStripItem.resolve(context)
+            val holder = PageStripViewHolder(view)
+            holder.title.setTextColor(ColorTokens.TextColorPrimary.resolveColor(context))
+            holder.homeButton.imageTintList = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
+                intArrayOf(
+                    ColorTokens.ColorAccent.resolveColor(context),
+                    ColorTokens.TextColorSecondary.resolveColor(context),
+                ),
+            )
+            return holder
         }
 
         override fun onBindViewHolder(holder: PageStripViewHolder, position: Int) {

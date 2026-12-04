@@ -195,7 +195,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 cornerRadius = contentViewFullscreenParams.currentCornerRadius
                 backgroundView = findViewById(R.id.background)
                 backgroundView.setBackgroundColor(
-                    resources.getColor(ColorTokens.Neutral2_300.resolveColor(context), context.theme)
+                    ColorTokens.Neutral2_300.resolveColor(context)
                 )
             }
     }

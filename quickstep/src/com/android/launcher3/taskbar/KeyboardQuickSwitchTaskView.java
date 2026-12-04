@@ -47,6 +47,8 @@ import kotlin.Unit;
 
 import java.util.function.Consumer;
 
+import app.lawnchair.theme.color.tokens.ColorTokens;
+
 /**
  * A view that displays a recent task during a keyboard quick switch.
  */
@@ -95,8 +97,7 @@ public class KeyboardQuickSwitchTaskView extends ConstraintLayout {
 
         setWillNotDraw(false);
 
-        mBorderColor = ta.getColor(
-                R.styleable.TaskView_focusBorderColor, DEFAULT_BORDER_COLOR);
+        mBorderColor = ColorTokens.ColorAccent.resolveColor(context);
         mBorderRadius = ta.getDimensionPixelSize(
                 R.styleable.TaskView_focusBorderRadius, INVALID_BORDER_RADIUS);
         ta.recycle();

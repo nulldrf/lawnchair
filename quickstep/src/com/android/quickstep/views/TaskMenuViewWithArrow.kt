@@ -36,7 +36,6 @@ import com.android.launcher3.R
 import com.android.launcher3.popup.ArrowPopup
 import com.android.launcher3.popup.RoundedArrowDrawable
 import com.android.launcher3.popup.SystemShortcut
-import com.android.launcher3.util.Themes
 import com.android.quickstep.TaskOverlayFactory
 
 class TaskMenuViewWithArrow<T> : ArrowPopup<T> where T : RecentsViewContainer, T : Context {
@@ -219,10 +218,14 @@ class TaskMenuViewWithArrow<T> : ArrowPopup<T> where T : RecentsViewContainer, T
         val menuOptionView =
             mActivityContext.layoutInflater.inflate(R.layout.task_view_menu_option, this, false)
                 as LinearLayout
-        menuOption.setIconAndLabelFor(
-            menuOptionView.requireViewById(R.id.icon),
-            menuOptionView.requireViewById(R.id.text)
-        )
+        menuOptionView.background =
+            app.lawnchair.theme.drawable.DrawableTokens.TaskMenuItemBg.resolve(context)
+        val iconView: View = menuOptionView.requireViewById(R.id.icon)
+        val textView: android.widget.TextView = menuOptionView.requireViewById(R.id.text)
+        menuOption.setIconAndLabelFor(iconView, textView)
+        val textColor = ColorTokens.TextColorPrimary.resolveColor(context)
+        textView.setTextColor(textColor)
+        iconView.backgroundTintList = android.content.res.ColorStateList.valueOf(textColor)
         val lp = menuOptionView.layoutParams as LayoutParams
         lp.width = LayoutParams.MATCH_PARENT
         menuOptionView.setPaddingRelative(

@@ -44,6 +44,7 @@ import androidx.annotation.IntDef
 import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
 import androidx.core.view.updateLayoutParams
+import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.app.animation.Interpolators
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Flags.enableCoroutineThreadingImprovements
@@ -281,12 +282,7 @@ constructor(
                 context.resources.getDimensionPixelSize(R.dimen.keyboard_quick_switch_border_width),
                 this::getThumbnailBounds,
                 this,
-                context
-                    .obtainStyledAttributes(attrs, R.styleable.TaskView, defStyleAttr, defStyleRes)
-                    .getColor(
-                        R.styleable.TaskView_focusBorderColor,
-                        BorderAnimator.DEFAULT_BORDER_COLOR,
-                    ),
+                ColorTokens.ColorAccent.resolveColor(context),
             )
 
     private val hoverBorderAnimator: BorderAnimator? =
@@ -297,17 +293,7 @@ constructor(
                     context.resources.getDimensionPixelSize(R.dimen.task_hover_border_width),
                     this::getThumbnailBounds,
                     this,
-                    context
-                        .obtainStyledAttributes(
-                            attrs,
-                            R.styleable.TaskView,
-                            defStyleAttr,
-                            defStyleRes,
-                        )
-                        .getColor(
-                            R.styleable.TaskView_hoverBorderColor,
-                            BorderAnimator.DEFAULT_BORDER_COLOR,
-                        ),
+                    ColorTokens.ColorAccent.resolveColor(context),
                 )
             else null
 

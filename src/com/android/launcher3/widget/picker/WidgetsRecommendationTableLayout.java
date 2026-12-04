@@ -83,6 +83,7 @@ public final class WidgetsRecommendationTableLayout extends TableLayout {
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
+        setBackground(DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
     }
 
     /**

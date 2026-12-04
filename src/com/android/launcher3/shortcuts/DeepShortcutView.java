@@ -75,7 +75,14 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
         super.onFinishInflate();
         mBubbleText = findViewById(R.id.bubble_text);
         mBubbleText.setHideBadge(true);
+        mBubbleText.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
         mIconView = findViewById(R.id.icon);
+        if (mIconView != null && mIconView.getBackground() != null
+                && mIconView.getBackgroundTintList() == null) {
+            Drawable placeholder = mIconView.getBackground().mutate();
+            placeholder.setTint(ColorTokens.PopupColorPrimary.resolveColor(getContext()));
+            mIconView.setBackground(placeholder);
+        }
         tryUpdateTextBackground();
     }
 

@@ -20,6 +20,7 @@ import static android.animation.ValueAnimator.areAnimatorsEnabled;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -47,6 +48,7 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.widget.model.WidgetsListHeaderEntry;
 
 import app.lawnchair.font.FontManager;
+import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
 /**
@@ -104,6 +106,15 @@ public final class WidgetsListHeader extends LinearLayout implements ItemInfoUpd
         var mContent = ViewCompat.requireViewById(this, R.id.widgets_list_header);
         mContent.setBackground(DrawableTokens.WidgetsListBackground.resolve(getContext()));
 
+        int primaryTextColor = ColorTokens.TextColorPrimary.resolveColor(getContext());
+        int secondaryTextColor = ColorTokens.TextColorSecondary.resolveColor(getContext());
+        mTitle.setTextColor(primaryTextColor);
+        mSubtitle.setTextColor(secondaryTextColor);
+        ImageView expandToggle = findViewById(R.id.toggle);
+        if (expandToggle != null) {
+            expandToggle.setImageTintList(ColorStateList.valueOf(primaryTextColor));
+        }
+
         FontManager fontManager = FontManager.INSTANCE.get(getContext());
         fontManager.setCustomFont(mTitle, R.id.font_body_medium);
         fontManager.setCustomFont(mTitle, R.id.font_body);
@@ -153,6 +164,8 @@ public final class WidgetsListHeader extends LinearLayout implements ItemInfoUpd
                 : R.style.WidgetListHeader_Title);
         mSubtitle.setTextAppearance(isExpanded ? R.style.WidgetListHeader_SubTitle_Selected
                 : R.style.WidgetListHeader_SubTitle);
+        mTitle.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
+        mSubtitle.setTextColor(ColorTokens.TextColorSecondary.resolveColor(getContext()));
     }
 
     /** @return true if this header is expanded. */

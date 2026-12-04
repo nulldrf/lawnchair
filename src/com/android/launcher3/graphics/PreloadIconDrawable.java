@@ -423,10 +423,11 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
     private static int[] getPreloadColors(Context context) {
         int[] preloadColors = new int[2];
 
-        preloadColors[PRELOAD_ACCENT_COLOR_INDEX] = Themes.getAttrColor(context,
-                R.attr.preloadIconAccentColor);
-        preloadColors[PRELOAD_BACKGROUND_COLOR_INDEX] = Themes.getAttrColor(context,
-                R.attr.preloadIconBackgroundColor);
+        preloadColors[PRELOAD_ACCENT_COLOR_INDEX] =
+                app.lawnchair.theme.color.tokens.ColorTokens.ColorAccent.resolveColor(context);
+        preloadColors[PRELOAD_BACKGROUND_COLOR_INDEX] =
+                app.lawnchair.theme.color.tokens.ColorTokens.SurfaceContainerHighest
+                        .resolveColor(context);
 
         return preloadColors;
     }

@@ -24,6 +24,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.app.animation.Interpolators
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -99,12 +100,12 @@ class BubbleBarBackground(context: Context, private var backgroundHeight: Float)
     init {
         val res = context.resources
         // configure fill paint
-        fillPaint.color = context.getColor(R.color.taskbar_background)
+        fillPaint.color = ColorTokens.Surface.resolveColor(context)
         fillPaint.flags = Paint.ANTI_ALIAS_FLAG
         fillPaint.style = Paint.Style.FILL
         // configure stroke paint
-        strokeColor = context.getColor(R.color.taskbar_stroke)
-        strokeColorDropTarget = context.getColor(com.android.internal.R.color.system_primary_fixed)
+        strokeColor = ColorTokens.Neutral2_300.resolveColor(context)
+        strokeColorDropTarget = ColorTokens.ColorAccent.resolveColor(context)
         strokePaint.color = strokeColor
         strokePaint.flags = Paint.ANTI_ALIAS_FLAG
         strokePaint.style = Paint.Style.STROKE

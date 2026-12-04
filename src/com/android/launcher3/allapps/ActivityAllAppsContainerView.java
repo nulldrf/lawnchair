@@ -321,6 +321,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mBottomSheetBackground = findViewById(R.id.bottom_sheet_background);
         mBottomSheetHandleArea = findViewById(R.id.bottom_sheet_handle_area);
         mBottomSheetHandle = findViewById(R.id.bottom_sheet_handle);
+        if (mBottomSheetHandle != null) {
+            mBottomSheetHandle.setBackground(
+                    app.lawnchair.theme.drawable.DrawableTokens.BottomSheetDragHandle
+                            .resolve(getContext()));
+        }
         mSearchRecyclerView = findViewById(R.id.search_results_list_view);
         mHorizontalPageIndicator = findViewById(R.id.all_apps_horizontal_page_indicator);
         if (mHorizontalPageIndicator != null) {

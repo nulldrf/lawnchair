@@ -156,6 +156,9 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
             removeView(taskName)
         } else {
             taskName.text = TaskUtils.getTitle(context, taskContainer.task)
+            taskName.setTextColor(
+                app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary.resolveColor(context),
+            )
             taskName.setOnClickListener { close(true) }
         }
         TaskOverlayFactory.getEnabledShortcuts(taskView, taskContainer)
@@ -166,18 +169,26 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         val menuOptionView =
             recentsViewContainer.layoutInflater.inflate(R.layout.task_view_menu_option, this, false)
                 as LinearLayout
+        val surfaceColor =
+            app.lawnchair.theme.color.tokens.ColorTokens.SurfaceBrightColor.resolveColor(context)
         if (enableOverviewIconMenu()) {
             menuOptionView.background =
                 ResourcesCompat.getDrawable(
                     resources,
                     R.drawable.app_chip_menu_item_bg,
                     context.theme,
-                )
+                )?.mutate()?.apply { setTint(surfaceColor) }
+        } else {
+            menuOptionView.background =
+                app.lawnchair.theme.drawable.DrawableTokens.TaskMenuItemBg.resolve(context)
         }
-        menuOption.setIconAndLabelFor(
-            menuOptionView.findViewById(R.id.icon),
-            menuOptionView.findViewById(R.id.text),
-        )
+        val iconView: View = menuOptionView.findViewById(R.id.icon)
+        val textView: TextView = menuOptionView.findViewById(R.id.text)
+        menuOption.setIconAndLabelFor(iconView, textView)
+        val textColor =
+            app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary.resolveColor(context)
+        textView.setTextColor(textColor)
+        iconView.backgroundTintList = android.content.res.ColorStateList.valueOf(textColor)
         val lp = menuOptionView.layoutParams as LayoutParams
         taskView.pagedOrientationHandler.setLayoutParamsForTaskMenuOptionItem(
             lp,
@@ -226,15 +237,19 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         optionLayout.showDividers =
             if (enableOverviewIconMenu()) SHOW_DIVIDER_NONE else SHOW_DIVIDER_MIDDLE
 
+        val menuSurfaceColor =
+            app.lawnchair.theme.color.tokens.ColorTokens.SurfaceBrightColor.resolveColor(context)
         optionLayout.background =
             if (enableOverviewIconMenu()) {
                 ResourcesCompat.getDrawable(resources, R.drawable.app_chip_menu_bg, context.theme)
+                    ?.mutate()?.apply { setTint(menuSurfaceColor) }
             } else {
                 null
             }
         if (enableOverviewIconMenu()) {
             background =
                 ResourcesCompat.getDrawable(resources, R.drawable.app_chip_menu_bg, context.theme)
+                    ?.mutate()?.apply { setTint(menuSurfaceColor) }
         }
 
         orientationHandler.setTaskOptionsMenuLayoutOrientation(

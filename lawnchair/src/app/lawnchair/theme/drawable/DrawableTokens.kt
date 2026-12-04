@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import androidx.appcompat.content.res.AppCompatResources
@@ -12,6 +13,7 @@ import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.tokens.AllAppsTabColors
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
+import kotlin.math.roundToInt
 
 object DrawableTokens {
 
@@ -19,12 +21,11 @@ object DrawableTokens {
     val BgCellLayout = ResourceDrawableToken<Drawable>(R.drawable.bg_celllayout)
         .setTint(ColorTokens.ColorAccent)
 
-    // pE-TODO(QPR1): Investigate
     @JvmField
     val BgOverviewClearAllButton = ResourceDrawableToken<RippleDrawable>(R.drawable.overview_action_button_background)
         .mutate { context, scheme, uiColorMode ->
-            val background = getDrawable(0) as GradientDrawable
-            background.setColor(ColorTokens.ColorBackground.resolveColor(context, scheme, uiColorMode))
+            val background = getDrawable(0) as? GradientDrawable
+            background?.setColor(ColorTokens.SurfaceBrightColor.resolveColor(context, scheme, uiColorMode))
         }
 
     @JvmField
@@ -79,7 +80,7 @@ object DrawableTokens {
 
     @JvmField
     val TaskMenuItemBg = ResourceDrawableToken<GradientDrawable>(R.drawable.task_menu_item_bg)
-        .setColor(ColorTokens.ColorPrimary)
+        .setColor(ColorTokens.SurfaceBrightColor)
 
     @JvmField
     val WidgetsBottomSheetBackground = ResourceDrawableToken<GradientDrawable>(R.drawable.bg_rounded_corner_bottom_sheet)
@@ -138,6 +139,81 @@ object DrawableTokens {
     @JvmField
     val WidgetResizeFrame = ResourceDrawableToken<GradientDrawable>(R.drawable.widget_resize_frame)
         .setTint(ColorTokens.WorkspaceAccentColor)
+
+    @JvmField
+    val WidgetReconfigureButton = ResourceDrawableToken<LayerDrawable>(R.drawable.widget_reconfigure_button_frame)
+        .mutate { context, scheme, uiColorMode ->
+            val bg = getDrawable(0) as? GradientDrawable
+            bg?.setColor(ColorTokens.PrimaryButton.resolveColor(context, scheme, uiColorMode))
+            val icon = getDrawable(1)
+            icon?.setTint(ColorTokens.TextColorPrimaryInverse.resolveColor(context, scheme, uiColorMode))
+        }
+
+    @JvmField
+    val BottomSheetDragHandle = ResourceDrawableToken<GradientDrawable>(R.drawable.bg_rounded_corner_bottom_sheet_handle)
+        .setColor(ColorTokens.TextColorSecondary)
+
+    @JvmField
+    val WidgetPickerCollapseHandle = ResourceDrawableToken<GradientDrawable>(R.drawable.widget_picker_collapse_handle)
+        .setColor(ColorTokens.TextColorSecondary)
+
+    @JvmField
+    val WidgetsListExpandButton = ResourceDrawableToken<InsetDrawable>(R.drawable.widgets_list_expand_button_background)
+        .mutate { context, scheme, uiColorMode ->
+            val ripple = drawable as? RippleDrawable
+            val shape = ripple?.getDrawable(0) as? GradientDrawable
+            shape?.setColor(ColorTokens.SurfaceContainerHighest.resolveColor(context, scheme, uiColorMode))
+        }
+
+    @JvmField
+    val ArrowTipBackground = ResourceDrawableToken<GradientDrawable>(R.drawable.arrow_toast_rounded_background)
+        .setColor(ColorTokens.ColorAccent)
+
+    @JvmField
+    val TooltipFrame = ResourceDrawableToken<GradientDrawable>(R.drawable.tooltip_frame)
+        .setColor(ColorTokens.ColorBackground)
+
+    @JvmField
+    val PendingWidgetBg = ResourceDrawableToken<InsetDrawable>(R.drawable.pending_widget_bg)
+        .mutate { context, scheme, uiColorMode ->
+            (drawable as? GradientDrawable)?.setColor(
+                ColorTokens.ColorPrimary.resolveColor(context, scheme, uiColorMode),
+            )
+        }
+
+    @JvmField
+    val EditModePageStripItem = NewDrawable { context, scheme, uiColorMode ->
+        val list = StateListDrawable()
+        list.setEnterFadeDuration(100)
+        list.setExitFadeDuration(100)
+
+        val selected = (AppCompatResources.getDrawable(context, R.drawable.bg_edit_mode_page_strip_item_default) as? GradientDrawable)
+            ?.mutate() as? GradientDrawable
+        val strokePx = (2f * context.resources.displayMetrics.density).roundToInt()
+        selected?.setStroke(strokePx, ColorTokens.ColorAccent.resolveColor(context, scheme, uiColorMode))
+
+        val unselected = AppCompatResources.getDrawable(
+            context,
+            R.drawable.bg_edit_mode_page_strip_item_unselected,
+        )
+
+        list.addState(intArrayOf(android.R.attr.state_selected), selected)
+        list.addState(intArrayOf(), unselected)
+
+        list
+    }
+
+    @JvmField
+    val SplitInstructionsBackground = ResourceDrawableToken<GradientDrawable>(R.drawable.split_instructions_background)
+        .setColor(ColorTokens.PrimaryButton)
+
+    @JvmField
+    val WellbeingToastBackground = ResourceDrawableToken<GradientDrawable>(R.drawable.bg_wellbeing_toast)
+        .setColor(ColorTokens.Accent2_200)
+
+    @JvmField
+    val TaskThumbnailHeaderBg = ResourceDrawableToken<GradientDrawable>(R.drawable.task_thumbnail_header_bg)
+        .setColor(ColorTokens.SurfaceContainerHighest)
 
     @JvmField
     val AllAppsTabsBackground = NewDrawable { context, scheme, uiColorMode ->

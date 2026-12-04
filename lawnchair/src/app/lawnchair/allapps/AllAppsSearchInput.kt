@@ -69,7 +69,6 @@ import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
 import com.android.launcher3.allapps.SearchUiManager
 import com.android.launcher3.allapps.search.AllAppsSearchBarController
 import com.android.launcher3.search.SearchCallback
-import com.android.launcher3.util.Themes
 import java.util.Locale
 import kotlin.math.max
 import kotlinx.coroutines.launch
@@ -431,7 +430,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             focusedLowerCase.matches(Regex("^[\\x00-\\x7F]*$")) &&
             focusedLowerCase.startsWith(inputLowerCase)
         ) {
-            val hintColor = Themes.getAttrColor(context, android.R.attr.textColorTertiary)
+            val hintColor = ColorTokens.TextColorSecondary.resolveColor(context)
             val hintText = SpannableStringBuilder(inputString)
                 .append(focusedLowerCase.substring(inputLowerCase.length))
             hintText.setSpan(ForegroundColorSpan(Color.TRANSPARENT), 0, inputLowerCase.length, SPAN_POINT_MARK)

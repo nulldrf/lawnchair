@@ -31,6 +31,7 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.postDelayed
+import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.app.animation.Interpolators.EMPHASIZED_ACCELERATE
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherPrefs
@@ -142,9 +143,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
 
         if (!alwaysShowTaskbarSwitch.isEnabled) {
-            taskbarVisibilityIcon.background.setTint(
-                resources.getColor(android.R.color.system_neutral2_500, context.theme)
-            )
+            taskbarVisibilityIcon.background.setTint(ColorTokens.Neutral2_500.resolveColor(context))
         }
     }
 
@@ -207,7 +206,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             return
         }
         val background = background as GradientDrawable
-        val color = context.getColor(R.color.popup_shade_first)
+        val color = ColorTokens.PopupShadeFirst.resolveColor(context)
         val backgroundMask = GradientDrawable()
         backgroundMask.setColor(color)
         backgroundMask.shape = GradientDrawable.RECTANGLE
@@ -259,7 +258,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                     -mArrowOffsetVertical.toFloat(), // arrowOffsetY
                     false, // isPointingUp
                     true, // leftAligned
-                    context.getColor(R.color.popup_shade_first),
+                    ColorTokens.PopupShadeFirst.resolveColor(context),
                 )
             elevation = mElevation
             mArrow.elevation = mElevation

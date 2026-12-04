@@ -17,10 +17,10 @@
 package com.android.launcher3.apppairs
 
 import android.content.Context
+import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.util.resolveFolderPreviewColor
 import com.android.launcher3.BubbleTextView.DISPLAY_FOLDER
 import com.android.launcher3.DeviceProfile
-import com.android.launcher3.R
-import com.android.launcher3.util.Themes
 import com.android.launcher3.views.ActivityContext
 
 class AppPairIconDrawingParams(val context: Context, container: Int) {
@@ -89,12 +89,10 @@ class AppPairIconDrawingParams(val context: Context, container: Int) {
     }
 
     fun updateBgColor(container: Int) {
-        if (container == DISPLAY_FOLDER) {
-            bgColor = Themes.getAttrColor(context, R.attr.appPairSurfaceInFolder)
+        bgColor = if (container == DISPLAY_FOLDER) {
+            ColorTokens.Surface.resolveColor(context)
         } else {
-            val ta = context.theme.obtainStyledAttributes(R.styleable.FolderIconPreview)
-            bgColor = ta.getColor(R.styleable.FolderIconPreview_folderPreviewColor, 0)
-            ta.recycle()
+            resolveFolderPreviewColor(context)
         }
     }
 }

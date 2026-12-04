@@ -30,6 +30,7 @@ import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 
 import androidx.annotation.ColorInt;
+import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -222,8 +223,9 @@ public class Themes {
     /** Returns the desired navigation bar scrim color depending on the {@code DeviceProfile}. */
     @ColorInt
     public static <T extends Context & ActivityContext> int getNavBarScrimColor(T context) {
+        int bgColor = ColorTokens.ColorBackground.resolveColor(context);
         return context.getDeviceProfile().isTaskbarPresent
-                ? context.getColor(R.color.taskbar_background)
-                : Themes.getAttrColor(context, R.attr.allAppsNavBarScrimColor);
+                ? bgColor
+                : ColorUtils.setAlphaComponent(bgColor, 0x66);
     }
 }

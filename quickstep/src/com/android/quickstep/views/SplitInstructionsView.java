@@ -44,6 +44,9 @@ import com.android.quickstep.util.SplitSelectStateController;
 import com.android.wm.shell.shared.TypefaceUtils;
 import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
 
+import app.lawnchair.theme.color.tokens.ColorTokens;
+import app.lawnchair.theme.drawable.DrawableTokens;
+
 /**
  * A rounded rectangular component containing a single TextView.
  * Appears when a split is in progress, and tells the user to select a second app to initiate
@@ -123,8 +126,12 @@ public class SplitInstructionsView extends LinearLayout {
     }
 
     private void init() {
+        setBackground(DrawableTokens.SplitInstructionsBackground.resolve(getContext()));
+        int textColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());
         TextView cancelTextView = findViewById(R.id.split_instructions_text_cancel);
         TextView instructionTextView = findViewById(R.id.split_instructions_text);
+        cancelTextView.setTextColor(textColor);
+        instructionTextView.setTextColor(textColor);
 
         cancelTextView.setVisibility(VISIBLE);
         cancelTextView.setOnClickListener((v) -> exitSplitSelection());

@@ -164,7 +164,19 @@ public class WidgetCell extends LinearLayout {
         FontManager fontManager = FontManager.INSTANCE.get(getContext());
         fontManager.setCustomFont(mWidgetName, R.id.font_body_medium);
         fontManager.setCustomFont(mWidgetDescription, R.id.font_body);
-        
+
+        int primaryTextColor = ColorTokens.TextColorPrimary.resolveColor(getContext());
+        int secondaryTextColor = ColorTokens.TextColorSecondary.resolveColor(getContext());
+        if (mWidgetName != null) {
+            mWidgetName.setTextColor(primaryTextColor);
+        }
+        if (mWidgetDims != null) {
+            mWidgetDims.setTextColor(secondaryTextColor);
+        }
+        if (mWidgetDescription != null) {
+            mWidgetDescription.setTextColor(secondaryTextColor);
+        }
+
         // LC: Allow customisability to the Add Button, Test: Press on any Widget on the Widget sheet.
         mWidgetAddButton.setBackground(DrawableTokens.WidgetAddButtonBackground.resolve(getContext()));
         int widgetAddButtonTextColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());

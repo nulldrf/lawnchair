@@ -49,6 +49,9 @@ import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.graphics.TriangleShape;
 
+import app.lawnchair.theme.color.tokens.ColorTokens;
+import app.lawnchair.theme.drawable.DrawableTokens;
+
 /**
  * A base class for arrow tip view in launcher.
  */
@@ -115,10 +118,8 @@ public class ArrowTipView extends AbstractFloatingView {
     }
 
     protected int applyArrowPaintColor(TypedArray typedArray, Context context) {
-        int arrowPaintColor = typedArray.getColor(R.styleable.ArrowTipView_arrowTipBackground,
-                context.getColor(R.color.arrow_tip_view_bg));
         typedArray.recycle();
-        return arrowPaintColor;
+        return ColorTokens.ColorAccent.resolveColor(context);
     }
 
     protected int getArrowId() {
@@ -195,6 +196,12 @@ public class ArrowTipView extends AbstractFloatingView {
     private void init(Context context, int layoutId) {
         inflate(context, layoutId, this);
         setOrientation(LinearLayout.VERTICAL);
+
+        TextView textView = findViewById(R.id.text);
+        if (textView != null) {
+            textView.setBackground(DrawableTokens.ArrowTipBackground.resolve(context));
+            textView.setTextColor(ColorTokens.TextColorPrimaryInverse.resolveColor(context));
+        }
 
         mArrowView = findViewById(getArrowId());
         updateArrowTipInView(mIsPointingUp);

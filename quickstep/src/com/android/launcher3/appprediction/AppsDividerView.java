@@ -86,10 +86,10 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
                 getResources().getDimensionPixelSize(R.dimen.all_apps_divider_height)
         };
 
-        mStrokeColor = Flags.allAppsBlur()
-                ? Themes.getAttrColor(context, R.attr.bottomSheetDragHandleColor)
-                : context.getColor(R.color.materialColorOutlineVariant);
-        mAllAppsLabelTextColor = context.getColor(R.color.materialColorOnSurface);
+        mStrokeColor = app.lawnchair.theme.color.tokens.ColorTokens.TextColorSecondary
+                .resolveColor(context);
+        mAllAppsLabelTextColor = app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary
+                .resolveColor(context);
 
         mAccessibilityManager = AccessibilityManager.getInstance(context);
         setShowAllAppsLabel(!ALL_APPS_VISITED_COUNT.hasReachedMax(context));

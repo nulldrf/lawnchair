@@ -17,6 +17,7 @@
 package com.android.quickstep.views
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.TouchDelegate
@@ -25,6 +26,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isGone
+import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.theme.drawable.DrawableTokens
 import com.android.launcher3.R
 import com.android.quickstep.task.thumbnail.TaskHeaderUiState
 
@@ -37,6 +40,10 @@ class TaskHeaderView @JvmOverloads constructor(context: Context, attrs: Attribut
 
     override fun onFinishInflate() {
         super.onFinishInflate()
+        background = DrawableTokens.TaskThumbnailHeaderBg.resolve(context)
+        headerTitleView.setTextColor(ColorTokens.TextColorPrimary.resolveColor(context))
+        headerCloseButton.imageTintList =
+            ColorStateList.valueOf(ColorTokens.TextColorSecondary.resolveColor(context))
         // Post to ensure the button has been laid out and has its dimensions.
         headerCloseButton.post {
             val delegateArea = Rect()

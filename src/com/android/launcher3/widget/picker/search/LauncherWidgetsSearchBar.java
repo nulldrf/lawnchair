@@ -17,6 +17,7 @@
 package com.android.launcher3.widget.picker.search;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.util.AttributeSet;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -28,7 +29,9 @@ import com.android.launcher3.ExtendedEditText;
 import com.android.launcher3.R;
 
 import app.lawnchair.font.FontManager;
+import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
+import app.lawnchair.util.EditTextExtensions;
 
 /**
  * View for a search bar with an edit text with a cancel button.
@@ -71,6 +74,18 @@ public class LauncherWidgetsSearchBar extends LinearLayout implements WidgetsSea
         mEditText = findViewById(R.id.widgets_search_bar_edit_text);
         mCancelButton = findViewById(R.id.widgets_search_cancel_button);
         setBackground(DrawableTokens.BgWidgetsSearchbox.resolve(getContext()));
+
+        int primaryTextColor = ColorTokens.TextColorPrimary.resolveColor(getContext());
+        int secondaryTextColor = ColorTokens.TextColorSecondary.resolveColor(getContext());
+        int accentColor = ColorTokens.ColorAccent.resolveColor(getContext());
+        mEditText.setTextColor(primaryTextColor);
+        mEditText.setHintTextColor(secondaryTextColor);
+        mEditText.setCompoundDrawableTintList(ColorStateList.valueOf(secondaryTextColor));
+        EditTextExtensions.setCursorColor(mEditText, accentColor);
+        EditTextExtensions.setTextSelectHandleColor(mEditText, accentColor);
+        if (mCancelButton != null) {
+            mCancelButton.setImageTintList(ColorStateList.valueOf(secondaryTextColor));
+        }
 
         FontManager fontManager = FontManager.INSTANCE.get(getContext());
         fontManager.setCustomFont(mEditText, R.id.font_body_medium);

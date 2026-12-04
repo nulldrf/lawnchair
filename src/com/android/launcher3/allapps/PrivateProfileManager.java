@@ -382,15 +382,55 @@ public class PrivateProfileManager extends UserProfileManager {
         Log.d(TAG, "bindPrivateSpaceHeaderViewElements: " + "Updating view with state: "
                 + getCurrentState());
         mPSHeader.setAlpha(1);
+        android.content.Context psContext = mPSHeader.getContext();
+        int primaryButtonColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.PrimaryButton.resolveColor(psContext);
+        int onPrimaryColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimaryInverse
+                        .resolveColor(psContext);
+        int primaryTextColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.TextColorPrimary
+                        .resolveColor(psContext);
+        int surfaceColor =
+                app.lawnchair.theme.color.tokens.ColorTokens.SurfaceBrightColor
+                        .resolveColor(psContext);
+
+        android.widget.TextView headerTitle = mPSHeader.findViewById(R.id.ps_container_header);
+        if (headerTitle != null) {
+            headerTitle.setTextColor(primaryTextColor);
+        }
+
         ViewGroup lockPill = mPSHeader.findViewById(R.id.ps_lock_unlock_button);
         assert lockPill != null;
+        if (lockPill.getBackground() != null) {
+            android.graphics.drawable.Drawable lockBg = lockPill.getBackground().mutate();
+            lockBg.setTint(primaryButtonColor);
+            lockPill.setBackground(lockBg);
+        }
+        ImageView lockIcon = lockPill.findViewById(R.id.lock_icon);
+        if (lockIcon != null) {
+            lockIcon.setImageTintList(android.content.res.ColorStateList.valueOf(onPrimaryColor));
+        }
         mLockText = lockPill.findViewById(R.id.lock_text);
         assert mLockText != null;
+        mLockText.setTextColor(onPrimaryColor);
+
         mPrivateSpaceSettingsButton = mPSHeader.findViewById(R.id.ps_settings_button);
         assert mPrivateSpaceSettingsButton != null;
+        if (mPrivateSpaceSettingsButton.getBackground() != null) {
+            android.graphics.drawable.Drawable settingsBg =
+                    mPrivateSpaceSettingsButton.getBackground().mutate();
+            settingsBg.setTint(surfaceColor);
+            mPrivateSpaceSettingsButton.setBackground(settingsBg);
+        }
+        mPrivateSpaceSettingsButton.setImageTintList(
+                android.content.res.ColorStateList.valueOf(primaryTextColor));
+
         //Add image for private space transitioning view
         ImageView transitionView = mPSHeader.findViewById(R.id.ps_transition_image);
         assert transitionView != null;
+        transitionView.setImageTintList(
+                android.content.res.ColorStateList.valueOf(primaryTextColor));
         switch(getCurrentState()) {
             case STATE_ENABLED -> {
                 mPSHeader.setOnClickListener(null);

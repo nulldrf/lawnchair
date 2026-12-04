@@ -22,6 +22,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.app.animation.Interpolators
 import com.android.launcher3.Flags
 import com.android.launcher3.R
@@ -85,10 +86,10 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
         context.resources.getDimensionPixelSize(R.dimen.taskbar_stashed_handle_height)
 
     init {
-        paint.color = context.getColor(R.color.taskbar_background)
+        paint.color = ColorTokens.Surface.resolveColor(context)
         paint.flags = Paint.ANTI_ALIAS_FLAG
         paint.style = Paint.Style.FILL
-        strokePaint.color = context.getColor(R.color.taskbar_stroke)
+        strokePaint.color = ColorTokens.Neutral2_300.resolveColor(context)
         strokePaint.flags = Paint.ANTI_ALIAS_FLAG
         strokePaint.style = Paint.Style.STROKE
         strokePaint.strokeWidth =

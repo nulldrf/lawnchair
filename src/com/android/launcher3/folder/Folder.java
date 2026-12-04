@@ -365,7 +365,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFolderName.forceDisableSuggestions(true);
 
         @ColorInt
-        int accentColor = Themes.getColorAccent(mFolderName.getContext());
+        int accentColor = ColorTokens.ColorAccent.resolveColor(mFolderName.getContext());
+        mFolderName.setTextColor(ColorTokens.TextColorPrimary.resolveColor(mFolderName.getContext()));
+        mFolderName.setHintTextColor(
+                ColorTokens.TextColorSecondary.resolveColor(mFolderName.getContext()));
         EditTextExtensions.setCursorColor(mFolderName, accentColor);
         EditTextExtensions.setTextSelectHandleColor(mFolderName, accentColor);
 

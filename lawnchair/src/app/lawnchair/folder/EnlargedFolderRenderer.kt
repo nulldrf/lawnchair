@@ -4,11 +4,16 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
+import app.lawnchair.icons.ExtendedBitmapDrawable
+import app.lawnchair.icons.FolderCustomIconHelper
+import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.tokens.ColorTokens
@@ -25,9 +30,12 @@ import com.android.launcher3.graphics.ShapeDelegate
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.DotRenderer
+import com.android.launcher3.icons.LauncherIcons
+import com.android.launcher3.icons.ThemedBitmap
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.util.Executors
 import com.android.launcher3.views.ActivityContext
 import java.util.IdentityHashMap
 import kotlin.math.max
@@ -37,21 +45,34 @@ import kotlin.math.roundToInt
 /**
  * Renders and hit-tests an enlarged 2x2 workspace folder directly inside [FolderIcon]:
  * - Fills the full 2x2 widget-aligned footprint on the workspace grid.
- * - Uses the user's active folder shape ([ThemeManager.folderShape]) for both the outer enlarged
- *   folder background and the bottom-right mini overflow folder cluster, with no outline stroke.
- * - Up to 4 items: 2x2 grid of full-sized, directly tappable app icons.
- * - More than 4 items: 3 full-sized directly tappable app icons + a bottom-right mini 2x2 cluster
- *   for the remaining apps (tapping the mini cluster or folder background opens the full folder).
+ * - When a custom folder icon or Cover Mode is active, renders that enlarged icon (respecting
+ *   custom image transparency / active icon shape / themed icons) at full 2x2 resolution instead
+ *   of the default 2x2 mini-app grid.
+ * - Otherwise renders the default 2x2 grid using the user's active folder shape
+ *   ([ThemeManager.folderShape]) for both the outer folder background and the bottom-right mini
+ *   overflow folder cluster, with no outline stroke:
+ *   - Up to 4 items: 2x2 grid of full-sized, directly tappable app icons.
+ *   - More than 4 items: 3 full-sized directly tappable app icons + a bottom-right mini 2x2 cluster
+ *     for the remaining apps (tapping the mini cluster or folder background opens the full folder).
  */
 class EnlargedFolderRenderer(
     private val context: Context,
     private val folderIcon: FolderIcon,
 ) {
+    private data class HeroIconVisual(
+        val drawable: Drawable,
+        val isAdaptive: Boolean,
+        val badge: Drawable? = null,
+    )
+
     private val cardRect = RectF()
     private val overflowPillRect = RectF()
     private val quadrantRects = Array(QUADRANT_COUNT) { RectF() }
     private val miniSlotRects = Array(QUADRANT_COUNT) { RectF() }
     private val tmpBounds = Rect()
+    private val heroClipPath = Path()
+    private var heroClipShape: ShapeDelegate? = null
+    private var heroClipSizePx: Float = -1f
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -64,6 +85,12 @@ class EnlargedFolderRenderer(
     private val overflowDotInfo = FolderDotInfo()
     private val drawableCache = IdentityHashMap<ItemInfo, Drawable>()
 
+    private var heroVisual: HeroIconVisual? = null
+    private var heroCacheKey: String? = null
+    private var heroLoadingKey: String? = null
+    private var heroFallbackDrawable: Drawable? = null
+    private var heroFallbackKey: String? = null
+
     private var cachedBgColor: Int = Color.TRANSPARENT
     private var cachedDotColor: Int = Color.TRANSPARENT
     private var colorsInitialized = false
@@ -74,12 +101,83 @@ class EnlargedFolderRenderer(
 
     fun invalidateDrawables() {
         drawableCache.clear()
+        heroVisual = null
+        heroCacheKey = null
+        heroLoadingKey = null
+        heroFallbackDrawable = null
+        heroFallbackKey = null
     }
 
     fun invalidateColors() {
         colorsInitialized = false
         cachedShape = null
-        drawableCache.clear()
+        heroClipShape = null
+        heroClipSizePx = -1f
+        invalidateDrawables()
+    }
+
+    /**
+     * Returns whether the enlarged folder currently displays a single enlarged hero icon
+     * (either a custom folder icon or a Cover Mode first-app icon) instead of the 2x2 app grid.
+     */
+    fun isHeroModeActive(): Boolean = folderIcon.hasCustomIcon() || folderIcon.isCoverModeActive()
+
+    fun getCardSidePx(): Float = cardRect.width()
+
+    /**
+     * Returns the rendered size of a primary quadrant icon in normal 2x2 enlarged mode, or `0f`
+     * when displaying a single hero icon (Cover Mode / custom folder icon).
+     */
+    fun getAnimationBaseSlotSizePx(): Float {
+        if (isHeroModeActive() || cardRect.width() <= 0f) return 0f
+        return quadrantRects[0].width()
+    }
+
+    /**
+     * Returns how many items on page 0 are visibly represented on the closed enlarged folder card
+     * (up to 7 in normal 2x2 grid mode: 3 large quadrants + 4 mini slots; 0 in hero mode).
+     */
+    fun getVisiblePreviewCount(totalCount: Int): Int {
+        if (isHeroModeActive() || totalCount <= 0) return 0
+        return min(totalCount, DIRECT_COUNT_WITH_OVERFLOW + QUADRANT_COUNT)
+    }
+
+    /**
+     * Writes the exact closed-state slot rect of icon [index] (out of [totalCount] items on page 0)
+     * in coordinates relative to [cardRect]'s top-left corner into [outRect].
+     * Returns `false` when in hero mode or when layout has not been computed yet.
+     */
+    fun getAnimationSlotRectRelativeToCard(index: Int, totalCount: Int, outRect: RectF): Boolean {
+        if (isHeroModeActive() || cardRect.width() <= 0f || index < 0) return false
+        val hasOverflow = totalCount > QUADRANT_COUNT
+        val source = when {
+            !hasOverflow && index < QUADRANT_COUNT -> quadrantRects[index]
+
+            hasOverflow && index < DIRECT_COUNT_WITH_OVERFLOW -> quadrantRects[index]
+
+            hasOverflow && index < DIRECT_COUNT_WITH_OVERFLOW + QUADRANT_COUNT ->
+                miniSlotRects[index - DIRECT_COUNT_WITH_OVERFLOW]
+
+            else -> {
+                val miniSize = miniSlotRects[0].width()
+                val cx = overflowPillRect.centerX()
+                val cy = overflowPillRect.centerY()
+                outRect.set(
+                    cx - miniSize / 2f - cardRect.left,
+                    cy - miniSize / 2f - cardRect.top,
+                    cx + miniSize / 2f - cardRect.left,
+                    cy + miniSize / 2f - cardRect.top,
+                )
+                return true
+            }
+        }
+        outRect.set(
+            source.left - cardRect.left,
+            source.top - cardRect.top,
+            source.right - cardRect.left,
+            source.bottom - cardRect.top,
+        )
+        return true
     }
 
     private fun ensureColors() {
@@ -103,6 +201,16 @@ class EnlargedFolderRenderer(
             cachedUsesTightCornerInset = hasClippedCorners(shape)
         }
         return shape
+    }
+
+    private fun currentHeroClipPath(cardSide: Float): Path {
+        val iconShape = ThemeManager.INSTANCE.get(context).iconShape
+        if (iconShape !== heroClipShape || heroClipSizePx != cardSide) {
+            heroClipShape = iconShape
+            heroClipSizePx = cardSide
+            heroClipPath.set(iconShape.getPath(cardSide))
+        }
+        return heroClipPath
     }
 
     /**
@@ -157,7 +265,7 @@ class EnlargedFolderRenderer(
         val availH = max(0f, height - insetTop - insetBottom - labelSpace)
 
         // Fill the full 2x2 widget-aligned square footprint so proportions match 2x2 widgets
-        // while keeping the user's folder shape (Circle, Squircle, Teardrop, etc.) undistorted.
+        // while keeping the user's folder/icon shape undistorted.
         val cardSide = min(availW, availH)
         val left = insetLeft + (availW - cardSide) / 2f
         val top = insetTop + (availH - cardSide) / 2f
@@ -236,10 +344,12 @@ class EnlargedFolderRenderer(
 
     /**
      * Hit-tests `(x, y)` (in [FolderIcon] local coordinates) against the directly-tappable app
-     * slots. Returns the matching [ItemInfo] and its icon bounds, or `null` when the user tapped
-     * the overflow mini cluster, an empty slot, or the folder background/label.
+     * slots. Returns the matching [ItemInfo] and its icon bounds, or `null` when the folder is in
+     * hero mode (Cover Mode / custom icon) or the user tapped the overflow mini cluster, an empty
+     * slot, or the folder background/label.
      */
     fun findDirectLaunchItem(x: Float, y: Float): Pair<ItemInfo, Rect>? {
+        if (isHeroModeActive()) return null
         val info = folderIcon.mInfo ?: return null
         val contents = info.getContents()
         if (contents.isEmpty()) return null
@@ -271,18 +381,26 @@ class EnlargedFolderRenderer(
         canvas: Canvas,
         activity: ActivityContext,
         dotRenderer: DotRenderer?,
+        folderDotInfo: FolderDotInfo?,
         forceHideDot: Boolean,
         isAcceptingDrop: Boolean,
     ) {
         if (cardRect.width() <= 0f || cardRect.height() <= 0f) return
         ensureColors()
-        val folderShape = currentFolderShape()
 
         val saveCount = canvas.save()
         if (isAcceptingDrop) {
             val acceptScale = 1.04f
             canvas.scale(acceptScale, acceptScale, cardRect.centerX(), cardRect.centerY())
         }
+
+        if (isHeroModeActive()) {
+            drawHeroIconMode(canvas, activity, dotRenderer, folderDotInfo, forceHideDot)
+            canvas.restoreToCount(saveCount)
+            return
+        }
+
+        val folderShape = currentFolderShape()
 
         // 1. Folder background using the user's active folder shape (no outline stroke)
         bgPaint.color = cachedBgColor
@@ -349,6 +467,299 @@ class EnlargedFolderRenderer(
         canvas.restoreToCount(saveCount)
     }
 
+    /**
+     * Draws an enlarged 2x2 Custom Folder Icon or Cover Mode icon filling [cardRect] cleanly at
+     * high resolution, matching the folder's shrunk single-icon appearance (custom image with or
+     * without shape mask, custom icon pack, or first app icon with active icon shape / theme).
+     */
+    private fun drawHeroIconMode(
+        canvas: Canvas,
+        activity: ActivityContext,
+        dotRenderer: DotRenderer?,
+        folderDotInfo: FolderDotInfo?,
+        forceHideDot: Boolean,
+    ) {
+        val customIcon = folderIcon.hasCustomIcon()
+        val coverMode = folderIcon.isCoverModeActive()
+        val coverInfo = if (coverMode) folderIcon.coverInfo else null
+        val folderId = folderIcon.mInfo?.id ?: ItemInfo.NO_ID
+
+        val desiredKey = buildHeroCacheKey(customIcon, folderId, coverInfo)
+        if (heroCacheKey != desiredKey) {
+            ensureHeroVisualLoading(desiredKey, customIcon, folderId, coverInfo)
+        }
+
+        val visual = if (heroCacheKey == desiredKey) heroVisual else null
+        if (visual != null) {
+            drawHeroVisual(canvas, visual)
+        } else {
+            val fallback = getOrCreateHeroFallback(desiredKey, customIcon, folderId, coverInfo)
+            if (fallback != null) {
+                tmpBounds.set(
+                    cardRect.left.roundToInt(),
+                    cardRect.top.roundToInt(),
+                    cardRect.right.roundToInt(),
+                    cardRect.bottom.roundToInt(),
+                )
+                fallback.bounds = tmpBounds
+                fallback.draw(canvas)
+            }
+        }
+
+        if (!forceHideDot && dotRenderer != null) {
+            val dotToDraw: DotInfo? = when {
+                coverMode && coverInfo != null -> activity.getDotInfoForItem(coverInfo)
+                folderDotInfo != null && folderDotInfo.hasDot() -> folderDotInfo
+                else -> null
+            }
+            if (dotToDraw != null) {
+                drawDotForSlot(canvas, dotRenderer, cardRect, dotToDraw)
+            }
+        }
+    }
+
+    private fun drawHeroVisual(canvas: Canvas, visual: HeroIconVisual) {
+        val cardSide = cardRect.width()
+        if (visual.isAdaptive && visual.drawable is AdaptiveIconDrawable) {
+            val aid = visual.drawable
+            val clipPath = currentHeroClipPath(cardSide)
+            val bleed = cardSide * ADAPTIVE_BLEED_FACTOR
+            tmpBounds.set(
+                (cardRect.left - bleed).roundToInt(),
+                (cardRect.top - bleed).roundToInt(),
+                (cardRect.right + bleed).roundToInt(),
+                (cardRect.bottom + bleed).roundToInt(),
+            )
+            val clipSave = canvas.save()
+            canvas.translate(cardRect.left, cardRect.top)
+            canvas.clipPath(clipPath)
+            canvas.translate(-cardRect.left, -cardRect.top)
+            aid.background?.let { bg ->
+                bg.bounds = tmpBounds
+                bg.draw(canvas)
+            }
+            aid.foreground?.let { fg ->
+                fg.bounds = tmpBounds
+                fg.draw(canvas)
+            }
+            canvas.restoreToCount(clipSave)
+        } else {
+            tmpBounds.set(
+                cardRect.left.roundToInt(),
+                cardRect.top.roundToInt(),
+                cardRect.right.roundToInt(),
+                cardRect.bottom.roundToInt(),
+            )
+            visual.drawable.bounds = tmpBounds
+            visual.drawable.draw(canvas)
+        }
+
+        visual.badge?.let { badge ->
+            val badgeSize = (cardSide * HERO_BADGE_SIZE_RATIO).roundToInt()
+            if (badgeSize > 0) {
+                val bRight = cardRect.right.roundToInt()
+                val bBottom = cardRect.bottom.roundToInt()
+                tmpBounds.set(bRight - badgeSize, bBottom - badgeSize, bRight, bBottom)
+                badge.bounds = tmpBounds
+                badge.draw(canvas)
+            }
+        }
+    }
+
+    private fun buildHeroCacheKey(
+        customIcon: Boolean,
+        folderId: Int,
+        coverInfo: ItemInfoWithIcon?,
+    ): String {
+        val prefs = PreferenceManager2.getInstance(context)
+        val themed = prefs.themedIcons.firstCached()
+        val forceMono = themed && prefs.forceIconMonochrome.firstCached()
+        val wrapAdaptive = prefs.wrapAdaptiveIcons.firstCached()
+        val iconState = ThemeManager.INSTANCE.get(context).iconState.toUniqueId()
+        return if (customIcon) {
+            val override = FolderCustomIconHelper.getOverrideItem(context, folderId)
+            "custom:$folderId:${override?.packPackageName}/${override?.drawableName}/${override?.type}|$iconState|t=$themed|fm=$forceMono|w=$wrapAdaptive"
+        } else {
+            val bmpId = coverInfo?.bitmap?.hashCode() ?: 0
+            "cover:${coverInfo?.id}:${coverInfo?.targetComponent}:$bmpId|$iconState|t=$themed|fm=$forceMono|w=$wrapAdaptive"
+        }
+    }
+
+    private fun getOrCreateHeroFallback(
+        key: String,
+        customIcon: Boolean,
+        folderId: Int,
+        coverInfo: ItemInfoWithIcon?,
+    ): Drawable? {
+        if (heroFallbackKey == key) return heroFallbackDrawable
+        val fallback = if (customIcon) {
+            FolderCustomIconHelper.getCachedFastBitmapDrawable(context, folderId)
+        } else if (coverInfo != null) {
+            getOrCreateDrawable(coverInfo)
+        } else {
+            null
+        }
+        heroFallbackKey = key
+        heroFallbackDrawable = fallback
+        return fallback
+    }
+
+    private fun ensureHeroVisualLoading(
+        key: String,
+        customIcon: Boolean,
+        folderId: Int,
+        coverInfo: ItemInfoWithIcon?,
+    ) {
+        if (heroLoadingKey == key) return
+        heroLoadingKey = key
+        val appContext = context.applicationContext
+        val cardSidePx = max(cardRect.width().roundToInt(), 1)
+        val prefs = PreferenceManager2.getInstance(appContext)
+        val useTheme = prefs.themedIcons.firstCached()
+        val wrapAdaptive = prefs.wrapAdaptiveIcons.firstCached()
+
+        Executors.MODEL_EXECUTOR.execute {
+            val resolved = if (customIcon) {
+                resolveCustomHeroVisual(appContext, folderId, useTheme, wrapAdaptive)
+            } else if (coverInfo != null) {
+                resolveCoverHeroVisual(appContext, coverInfo, cardSidePx, useTheme, wrapAdaptive)
+            } else {
+                null
+            }
+            Executors.MAIN_EXECUTOR.execute {
+                if (heroLoadingKey != key) return@execute
+                heroLoadingKey = null
+                if (resolved != null) {
+                    heroCacheKey = key
+                    heroVisual = resolved
+                    folderIcon.invalidate()
+                }
+            }
+        }
+    }
+
+    private fun resolveCustomHeroVisual(
+        appContext: Context,
+        folderId: Int,
+        useTheme: Boolean,
+        wrapAdaptive: Boolean,
+    ): HeroIconVisual? {
+        val overrideItem = FolderCustomIconHelper.getOverrideItem(appContext, folderId) ?: return null
+        val isCustomImage = CustomImageIconHelper.isCustomImagePack(overrideItem.packPackageName)
+        val raw = FolderCustomIconHelper.resolveFullDrawable(appContext, folderId) ?: return null
+
+        if (raw is AdaptiveIconDrawable) {
+            val themed = if (Utilities.ATLEAST_T && useTheme) {
+                ThemeManager.INSTANCE.get(appContext).themeController
+                    ?.createThemedAdaptiveIcon(appContext, raw, null)
+            } else {
+                null
+            }
+            return HeroIconVisual(drawable = themed ?: raw, isAdaptive = true)
+        }
+
+        // Custom image with "Keep transparent" (fitShape == false) or icon-pack transparent PNG
+        val isFromIconPack = raw is ExtendedBitmapDrawable && raw.isFromIconPack
+        if (isCustomImage || isFromIconPack || !wrapAdaptive) {
+            return HeroIconVisual(drawable = raw, isAdaptive = false)
+        }
+
+        val wrapped = try {
+            LauncherIcons.obtain(appContext).use { li -> li.wrapToAdaptiveIcon(raw) }
+        } catch (_: Throwable) {
+            null
+        }
+        return if (wrapped != null) {
+            val themed = if (Utilities.ATLEAST_T && useTheme) {
+                ThemeManager.INSTANCE.get(appContext).themeController
+                    ?.createThemedAdaptiveIcon(appContext, wrapped, null)
+            } else {
+                null
+            }
+            HeroIconVisual(drawable = themed ?: wrapped, isAdaptive = true)
+        } else {
+            HeroIconVisual(drawable = raw, isAdaptive = false)
+        }
+    }
+
+    private fun resolveCoverHeroVisual(
+        appContext: Context,
+        coverInfo: ItemInfoWithIcon,
+        cardSidePx: Int,
+        useTheme: Boolean,
+        wrapAdaptive: Boolean,
+    ): HeroIconVisual? {
+        val badge = if (!coverInfo.matchingLookupFlag.useLowRes()) {
+            coverInfo.bitmap.getBadgeDrawable(
+                appContext,
+                useTheme,
+                Utilities.getIconShapeOrNull(appContext),
+            )
+        } else {
+            null
+        }
+
+        val raw = try {
+            val outObj = arrayOfNulls<Any>(1)
+            Utilities.loadFullDrawableWithoutTheme(
+                context,
+                coverInfo,
+                cardSidePx,
+                cardSidePx,
+                outObj,
+            )
+        } catch (_: Throwable) {
+            null
+        }
+
+        if (raw is AdaptiveIconDrawable) {
+            val themed = if (Utilities.ATLEAST_T && useTheme) {
+                ThemeManager.INSTANCE.get(appContext).themeController
+                    ?.createThemedAdaptiveIcon(appContext, raw, coverInfo.bitmap)
+            } else {
+                null
+            }
+            return HeroIconVisual(drawable = themed ?: raw, isAdaptive = true, badge = badge)
+        }
+
+        if (raw != null) {
+            val isFromIconPack = raw is ExtendedBitmapDrawable && raw.isFromIconPack
+            if (isFromIconPack || !wrapAdaptive) {
+                // If themed icons are enabled and the icon cache produced a themed monochrome
+                // bitmap for this non-adaptive icon, prefer the themed bitmap so colors match.
+                val hasThemedBitmap = coverInfo.bitmap.themedBitmap != null &&
+                    coverInfo.bitmap.themedBitmap !== ThemedBitmap.NOT_SUPPORTED
+                if (useTheme && hasThemedBitmap) {
+                    return HeroIconVisual(
+                        drawable = coverInfo.newIcon(appContext, BitmapInfo.FLAG_THEMED),
+                        isAdaptive = false,
+                        badge = null,
+                    )
+                }
+                return HeroIconVisual(drawable = raw, isAdaptive = false, badge = badge)
+            }
+
+            val wrapped = try {
+                LauncherIcons.obtain(appContext).use { li -> li.wrapToAdaptiveIcon(raw) }
+            } catch (_: Throwable) {
+                null
+            }
+            if (wrapped != null) {
+                val themed = if (Utilities.ATLEAST_T && useTheme) {
+                    ThemeManager.INSTANCE.get(appContext).themeController
+                        ?.createThemedAdaptiveIcon(appContext, wrapped, coverInfo.bitmap)
+                } else {
+                    null
+                }
+                return HeroIconVisual(drawable = themed ?: wrapped, isAdaptive = true, badge = badge)
+            }
+            return HeroIconVisual(drawable = raw, isAdaptive = false, badge = badge)
+        }
+
+        val flags = if (useTheme) BitmapInfo.FLAG_THEMED else 0
+        return HeroIconVisual(drawable = coverInfo.newIcon(appContext, flags), isAdaptive = false)
+    }
+
     private fun drawItemInRect(canvas: Canvas, item: ItemInfo, rect: RectF) {
         val drawable = getOrCreateDrawable(item) ?: return
         tmpBounds.set(
@@ -408,6 +819,11 @@ class EnlargedFolderRenderer(
     companion object {
         private const val QUADRANT_COUNT = 4
         private const val DIRECT_COUNT_WITH_OVERFLOW = 3
+
+        // AdaptiveIconDrawable layers are 108dp with a 72dp visible viewport:
+        // bleed on each side = (108 - 72) / 2 / 72 = 0.25 of the visible card side.
+        private const val ADAPTIVE_BLEED_FACTOR = 0.25f
+        private const val HERO_BADGE_SIZE_RATIO = 0.34f
 
         private const val INNER_PADDING_RATIO_SQUARE = 0.095f
         private const val INNER_PADDING_RATIO_CIRCULAR = 0.145f

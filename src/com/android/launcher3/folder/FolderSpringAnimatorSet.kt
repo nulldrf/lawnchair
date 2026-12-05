@@ -146,7 +146,9 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
         }
 
         private fun setupFolder(folder: Folder, folderAnimationData: FolderAnimationData) {
-            folder.folderIcon.previewItemManager.recomputePreviewDrawingParams()
+            if (!folder.folderIcon.isEnlargedActive) {
+                folder.folderIcon.previewItemManager.recomputePreviewDrawingParams()
+            }
             folder.apply {
                 pivotX = 0f
                 pivotY = 0f

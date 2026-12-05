@@ -35,6 +35,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Looper;
 import android.util.AttributeSet;
@@ -579,21 +580,23 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             mDotScale = newDotScale;
             invalidate();
         }
-        if (hasCustomIcon()) {
-            if (isCoverModeActive()) {
-                ItemInfoWithIcon coverInfo = getCoverInfo();
-                if (coverInfo != null) {
-                    mFolderName.applyDotState(coverInfo, isShown());
+        if (usesSingleIconPresentation()) {
+            if (hasCustomIcon()) {
+                if (isCoverModeActive()) {
+                    ItemInfoWithIcon coverInfo = getCoverInfo();
+                    if (coverInfo != null) {
+                        mFolderName.applyDotState(coverInfo, isShown());
+                    } else {
+                        mFolderName.applyDirectDotInfo(mDotInfo.hasDot() ? mDotInfo : null, isShown());
+                    }
                 } else {
                     mFolderName.applyDirectDotInfo(mDotInfo.hasDot() ? mDotInfo : null, isShown());
                 }
-            } else {
-                mFolderName.applyDirectDotInfo(mDotInfo.hasDot() ? mDotInfo : null, isShown());
-            }
-        } else if (isCoverModeActive()) {
-            ItemInfoWithIcon coverInfo = getCoverInfo();
-            if (coverInfo != null) {
-                mFolderName.applyDotState(coverInfo, isShown());
+            } else if (isCoverModeActive()) {
+                ItemInfoWithIcon coverInfo = getCoverInfo();
+                if (coverInfo != null) {
+                    mFolderName.applyDotState(coverInfo, isShown());
+                }
             }
         }
     }
@@ -718,6 +721,52 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Returns whether this enlarged folder currently displays a single hero icon
+     * (custom folder icon or Cover Mode first-app icon) rather than the default 2x2 grid.
+     */
+    public boolean isEnlargedHeroMode() {
+        return isEnlargedActive() && mEnlargedRenderer != null && mEnlargedRenderer.isHeroModeActive();
+    }
+
+    /**
+     * Lawnchair: Returns the rendered card side length (px) of an enlarged 2x2 folder.
+     */
+    public float getEnlargedCardSidePx() {
+        return (isEnlargedActive() && mEnlargedRenderer != null)
+                ? mEnlargedRenderer.getCardSidePx()
+                : 0f;
+    }
+
+    /**
+     * Lawnchair: Returns the primary quadrant icon size (px) used as the baseline scale when
+     * animating an enlarged 2x2 folder grid, or 0 in hero mode.
+     */
+    public float getEnlargedAnimationBaseSlotSizePx() {
+        return (isEnlargedActive() && mEnlargedRenderer != null)
+                ? mEnlargedRenderer.getAnimationBaseSlotSizePx()
+                : 0f;
+    }
+
+    /**
+     * Lawnchair: Returns how many page-0 items are visibly shown on the closed enlarged card.
+     */
+    public int getEnlargedVisiblePreviewCount(int totalCount) {
+        return (isEnlargedActive() && mEnlargedRenderer != null)
+                ? mEnlargedRenderer.getVisiblePreviewCount(totalCount)
+                : 0;
+    }
+
+    /**
+     * Lawnchair: Writes the closed-state slot rect (relative to the enlarged card's top-left)
+     * for item {@code index} out of {@code totalCount} into {@code outRect}.
+     */
+    public boolean getEnlargedAnimationSlotRect(int index, int totalCount, @NonNull RectF outRect) {
+        return isEnlargedActive()
+                && mEnlargedRenderer != null
+                && mEnlargedRenderer.getAnimationSlotRectRelativeToCard(index, totalCount, outRect);
+    }
+
+    /**
      * Lawnchair: Refreshes layout and presentation after toggling enlarged 2x2 mode.
      */
     public void onEnlargedChanged() {
@@ -735,18 +784,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Lawnchair: Returns whether this folder currently has a custom icon override applied.
      */
     public boolean hasCustomIcon() {
-        return !isEnlargedActive()
-                && mInfo != null
+        return mInfo != null
                 && !isInAppDrawer()
                 && FolderCustomIconHelper.hasCustomIcon(getContext(), mInfo.id);
     }
 
     /**
-     * Lawnchair: Returns whether this folder should render as a single full-size icon via
+     * Lawnchair: Returns whether this 1x1 folder should render as a single full-size icon via
      * {@link #mFolderName} (either because a custom folder icon is set or Cover Mode is active).
+     * Enlarged 2x2 folders render their custom/cover icon directly via {@link EnlargedFolderRenderer}.
      */
     public boolean usesSingleIconPresentation() {
-        return hasCustomIcon() || isCoverModeActive();
+        return !isEnlargedActive() && (hasCustomIcon() || isCoverModeActive());
     }
 
     /**
@@ -754,8 +803,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * available to display.
      */
     public boolean isCoverModeActive() {
-        return !isEnlargedActive()
-                && mInfo != null
+        return mInfo != null
                 && mInfo.isCoverMode()
                 && getCoverInfo() != null;
     }
@@ -777,6 +825,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Lawnchair: Refreshes the cover icon presentation after toggling Cover Mode.
      */
     public void onCoverModeChanged() {
+        if (mEnlargedRenderer != null) {
+            mEnlargedRenderer.invalidateDrawables();
+        }
         updateCoverMode();
         updateDotInfo();
         invalidate();
@@ -787,6 +838,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Lawnchair: Refreshes the folder icon presentation after changing or resetting its custom icon.
      */
     public void onCustomIconChanged() {
+        if (mEnlargedRenderer != null) {
+            mEnlargedRenderer.invalidateDrawables();
+        }
         updateCoverMode();
         updateDotInfo();
         invalidate();
@@ -794,7 +848,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     private void applyResolvedCustomFolderIcon(@NonNull FastBitmapDrawable icon) {
-        if (mFolderName == null || !hasCustomIcon()) {
+        if (mFolderName == null || !hasCustomIcon() || isEnlargedActive()) {
             return;
         }
         mFolderName.applyCustomFolderIcon(
@@ -826,6 +880,25 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         boolean customIcon = hasCustomIcon();
         boolean coverMode = isCoverModeActive();
 
+        if (isEnlargedActive()) {
+            if (mEnlargedRenderer != null && mEnlargedRenderer.getLabelTopMarginPx() > 0) {
+                lp.topMargin = mEnlargedRenderer.getLabelTopMarginPx();
+            }
+            mFolderName.setCompoundDrawablePadding(0);
+            mFolderName.clearCoverIcon();
+            mFolderName.setVisibility(mIsTextVisible ? VISIBLE : INVISIBLE);
+            mFolderName.setTextVisibility(mIsTextVisible);
+            if (coverMode && !isInAppDrawer()) {
+                if (mCoverGestureListener == null) {
+                    mCoverGestureListener = new FolderCoverGestureListener(this);
+                }
+            } else {
+                mCoverGestureListener = null;
+                mShouldHandleCoverSwipeTouch = false;
+            }
+            return;
+        }
+
         if (customIcon || coverMode) {
             lp.topMargin = 0;
             if (isInAppDrawer()) {
@@ -846,7 +919,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                             expectedFolderId,
                             drawable -> {
                                 if (drawable != null && mInfo != null
-                                        && mInfo.id == expectedFolderId && hasCustomIcon()) {
+                                        && mInfo.id == expectedFolderId
+                                        && hasCustomIcon()
+                                        && !isEnlargedActive()) {
                                     applyResolvedCustomFolderIcon(drawable);
                                 }
                             });
@@ -903,6 +978,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Lawnchair: Writes the cover icon bounds relative to this FolderIcon into {@code outBounds}.
      */
     public void getCoverIconBounds(Rect outBounds) {
+        if (isEnlargedActive() && mEnlargedRenderer != null) {
+            mEnlargedRenderer.getCardBounds(outBounds);
+            return;
+        }
         mFolderName.getIconBounds(outBounds);
         outBounds.offset(mFolderName.getLeft(), mFolderName.getTop());
     }
@@ -919,6 +998,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                         canvas,
                         mActivity,
                         mDotRenderer,
+                        mDotInfo,
                         mForceHideDot,
                         mBackground.mIsAccepting);
             }

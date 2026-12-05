@@ -984,8 +984,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         boolean shouldUseSpringMotion = Flags.enableLauncherIconShapes()
                 && Flags.enableExpressiveFolderExpansion();
         if (shouldUseSpringMotion) {
-            ShapeDelegate shapeDelegate =
-                    ThemeManager.INSTANCE.get(mActivityContext.asContext()).getFolderShape();
+            ThemeManager themeManager = ThemeManager.INSTANCE.get(mActivityContext.asContext());
+            ShapeDelegate shapeDelegate = (mFolderIcon != null && mFolderIcon.isEnlargedHeroMode())
+                    ? themeManager.getIconShape()
+                    : themeManager.getFolderShape();
             return new FolderAnimationSpringBuilderManager(
                     this, shapeDelegate, mLauncherDelegate
             );

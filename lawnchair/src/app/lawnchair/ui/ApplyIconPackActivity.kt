@@ -40,7 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.icons.CustomAdaptiveIconDrawable
+import app.lawnchair.icons.iconpack.promoteIconPackToPrimary
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.preferences2.setCached
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
@@ -91,8 +93,12 @@ class ApplyIconPackActivity : ComponentActivity() {
                         packName = info.first,
                         packIcon = info.second,
                         onConfirm = {
-                            PreferenceManager2.getInstance(this@ApplyIconPackActivity)
-                                .iconPackPackage.setCached(packPackageName)
+                            val prefs = PreferenceManager2.getInstance(this@ApplyIconPackActivity)
+                            val updated = promoteIconPackToPrimary(
+                                currentRaw = prefs.iconPackPackage.firstCached(prefs),
+                                packageName = packPackageName,
+                            )
+                            prefs.iconPackPackage.setCached(updated)
                             finish()
                         },
                         onDismiss = { finish() },

@@ -18,8 +18,13 @@ import android.content.pm.ComponentInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageItemInfo
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.PowerManager
@@ -32,6 +37,7 @@ import app.lawnchair.LawnchairLauncher
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
+import app.lawnchair.icons.iconpack.parseIconPackPackages
 import app.lawnchair.icons.picker.IconEntry
 import app.lawnchair.icons.picker.IconType
 import app.lawnchair.preferences2.PreferenceManager2
@@ -54,6 +60,7 @@ import com.android.launcher3.util.SafeCloseable
 import com.android.quickstep.RecentsModel
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,8 +89,9 @@ class LawnchairIconProvider @Inject constructor(
     private val iconPackProvider = IconPackProvider.INSTANCE.get(context)
     private val overrideRepo = IconOverrideRepository.INSTANCE.get(context)
 
-    private val iconPack
-        get() = iconPackProvider.getIconPack(iconPackPref.firstCached())?.apply { loadBlocking() }
+    private val activeIconPacks: List<IconPack>
+        get() = parseIconPackPackages(iconPackPref.firstCached())
+            .mapNotNull { pkg -> iconPackProvider.getIconPack(pkg)?.apply { loadBlocking() } }
     private val themedIconSource
         get() = iconPackProvider.getIconPack(themedIconSourcePref.firstCached())?.apply { loadBlocking() }
 
@@ -195,10 +203,25 @@ class LawnchairIconProvider @Inject constructor(
             .launchIn(scope)
     }
 
-    private fun resolveIconPackEntry(componentName: ComponentName): IconEntry? {
-        val iconPack = iconPack ?: return null
-        // Look for dynamic calendar first, then regular icon in the active custom icon pack.
-        return iconPack.getCalendar(componentName) ?: iconPack.getIcon(componentName)
+    private fun resolveIconPackDrawable(
+        componentName: ComponentName,
+        iconDpi: Int,
+        user: UserHandle,
+    ): Pair<IconEntry, Drawable>? {
+        for (pack in activeIconPacks) {
+            // Look for dynamic calendar first, then regular icon in priority order.
+            val rawEntry = pack.getCalendar(componentName) ?: pack.getIcon(componentName) ?: continue
+            val resolvedEntry = if (rawEntry.type == IconType.Calendar) {
+                rawEntry.resolveDynamicCalendar(getDay())
+            } else {
+                rawEntry
+            }
+            val drawable = iconPackProvider.getDrawable(resolvedEntry, iconDpi, user)
+            if (drawable != null) {
+                return resolvedEntry to drawable
+            }
+        }
+        return null
     }
 
     /**
@@ -235,6 +258,7 @@ class LawnchairIconProvider @Inject constructor(
         val packageName = appInfo.packageName
         val user = UserHandle.getUserHandleForUid(appInfo.uid)
         val componentName = resolveComponentName(info, appInfo, user)
+        val forceMono = themedIconsEnabled && prefs.forceIconMonochrome.firstCached()
 
         // 1. Per-app manual icon overrides always win (never replaced by system/Lawnicons monochrome).
         if (componentName != null) {
@@ -244,20 +268,25 @@ class LawnchairIconProvider @Inject constructor(
                 if (overrideEntry.type == IconType.Calendar) {
                     overrideEntry = overrideEntry.resolveDynamicCalendar(getDay())
                 }
-                iconPackProvider.getDrawable(overrideEntry, iconDpi, user)?.let { return it }
+                iconPackProvider.getDrawable(overrideEntry, iconDpi, user)?.let { overrideDrawable ->
+                    return if (forceMono) {
+                        applyForcedMonochromeIfNeeded(
+                            drawable = overrideDrawable,
+                            isFromIconPack = overrideEntry.packPackageName.isNotEmpty(),
+                        )
+                    } else {
+                        overrideDrawable
+                    }
+                }
             }
         }
 
-        // 2. Colored base icon: active custom icon pack first, then system app icon.
+        // 2. Colored base icon: walk active custom icon packs in priority order, then system icon.
         //    This always stays intact for unthemed surfaces (e.g. App Drawer when Home-only)
         //    and serves as the fallback on themed surfaces when no monochrome icon exists.
-        val iconPackEntry = componentName?.let { resolveIconPackEntry(it) }
-        val resolvedPackEntry = if (iconPackEntry?.type == IconType.Calendar) {
-            iconPackEntry.resolveDynamicCalendar(getDay())
-        } else {
-            iconPackEntry
-        }
-        val iconPackIcon = resolvedPackEntry?.let { iconPackProvider.getDrawable(it, iconDpi, user) }
+        val resolvedPackResult = componentName?.let { resolveIconPackDrawable(it, iconDpi, user) }
+        val resolvedPackEntry = resolvedPackResult?.first
+        val iconPackIcon = resolvedPackResult?.second
         val baseIcon = iconPackIcon ?: super.getIcon(info, appInfo, iconDpi)
 
         if (!themedIconsEnabled) {
@@ -267,17 +296,21 @@ class LawnchairIconProvider @Inject constructor(
         // 3. Themed layer (kept separate from the colored base icon so Home-only and Home+Drawer
         //    both work cleanly and predictably):
         //    - If baseIcon already has a monochrome layer, keep it.
-        //    - If forceIconMonochrome is ON, leave monochrome null so BaseIconFactory +
-        //      FORCED_MONO_THEME_CONTROLLER generate monochrome directly without overwriting baseIcon.
-        //    - Otherwise attach resolved monochrome (native <monochrome> or Fallback themed pack /
-        //      Lawnicons) to the monochrome layer only.
+        //    - If forceIconMonochrome is ON, handle transparent/single-color glyph packs via direct
+        //      alpha masking and wrap standard AdaptiveIconDrawables for API 31–32 compatibility so
+        //      BaseIconFactory + FORCED_MONO_THEME_CONTROLLER tint every icon pack cleanly.
+        //    - Otherwise attach resolved monochrome (native <monochrome> or user-selected fallback
+        //      themed icon pack such as Lawnicons) to the monochrome layer only.
+        if (forceMono) {
+            return applyForcedMonochromeIfNeeded(
+                drawable = baseIcon,
+                isFromIconPack = iconPackIcon != null,
+            )
+        }
+
         if (baseIcon is AdaptiveIconDrawable) {
-            val existingMono = when {
-                baseIcon is CustomAdaptiveIconDrawable -> baseIcon.monochrome
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> baseIcon.monochrome
-                else -> null
-            }
-            if (existingMono != null || prefs.forceIconMonochrome.firstCached()) {
+            val existingMono = extractExistingMonochrome(baseIcon)
+            if (existingMono != null) {
                 return baseIcon
             }
             val mono = resolveMonochromeDrawable(packageName, componentName, resolvedPackEntry, iconDpi)
@@ -288,17 +321,159 @@ class LawnchairIconProvider @Inject constructor(
             }
         }
 
-        if (prefs.forceIconMonochrome.firstCached()) {
-            return baseIcon
-        }
-
         val mono = resolveMonochromeDrawable(packageName, componentName, resolvedPackEntry, iconDpi)
             ?: return baseIcon
-        return if (baseIcon is ExtendedBitmapDrawable) {
+        return attachMonochromeLayer(baseIcon, mono)
+    }
+
+    private fun extractExistingMonochrome(icon: AdaptiveIconDrawable): Drawable? = when {
+        icon is CustomAdaptiveIconDrawable -> icon.monochrome
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> icon.monochrome
+        else -> null
+    }
+
+    private fun attachMonochromeLayer(baseIcon: Drawable, mono: Drawable): Drawable = when (baseIcon) {
+        is AdaptiveIconDrawable -> CustomAdaptiveIconDrawable(baseIcon.background, baseIcon.foreground, mono)
+
+        is ExtendedBitmapDrawable -> {
             baseIcon.monochromeDrawable = mono
             baseIcon
+        }
+
+        else -> MonochromeDrawableWrapper(baseIcon, mono)
+    }
+
+    /**
+     * Ensures [drawable] tints cleanly when forced themed icons (`forceIconMonochrome`) are ON:
+     * - Preserves any native `<monochrome>` layer already on the icon.
+     * - For transparent single-color / monochrome glyph icon packs (e.g. Whicons, Arcticons,
+     *   LineX White), uses the glyph's alpha silhouette directly as the monochrome layer so
+     *   white/light glyphs do not wash out against a white adaptive wrapper background.
+     * - For standard [AdaptiveIconDrawable]s on Android 12 (API 31–32), wraps in
+     *   [CustomAdaptiveIconDrawable] so `BaseIconFactory` runs `FORCED_MONO_THEME_CONTROLLER`.
+     */
+    private fun applyForcedMonochromeIfNeeded(
+        drawable: Drawable,
+        isFromIconPack: Boolean,
+    ): Drawable {
+        if (drawable is AdaptiveIconDrawable) {
+            if (extractExistingMonochrome(drawable) != null) {
+                return drawable
+            }
+            if (isFromIconPack) {
+                val fg = drawable.foreground
+                if (fg != null && isAdaptiveBackgroundTransparent(drawable.background) && isTransparentSingleColorGlyph(fg)) {
+                    val mono = buildAlphaGlyphMonochrome(fg, isAdaptiveForeground = true)
+                    return CustomAdaptiveIconDrawable(drawable.background, fg, mono)
+                }
+            }
+            // On Android 12 (API 31–32), BaseIconFactory only invokes mThemeController for
+            // CustomAdaptiveIconDrawable; wrap plain AdaptiveIconDrawables so they tint too.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && drawable !is CustomAdaptiveIconDrawable) {
+                return CustomAdaptiveIconDrawable(drawable.background, drawable.foreground, null)
+            }
+            return drawable
+        }
+
+        if (isFromIconPack && isTransparentSingleColorGlyph(drawable)) {
+            val mono = buildAlphaGlyphMonochrome(drawable, isAdaptiveForeground = false)
+            return attachMonochromeLayer(drawable, mono)
+        }
+
+        return drawable
+    }
+
+    private fun buildAlphaGlyphMonochrome(
+        source: Drawable,
+        isAdaptiveForeground: Boolean,
+    ): Drawable {
+        val copy = source.constantState?.newDrawable()?.mutate() ?: source
+        return if (isAdaptiveForeground) {
+            copy
         } else {
-            MonochromeDrawableWrapper(baseIcon, mono)
+            // Compensate for ClippedMonoDrawable's -getExtraInsetFraction() un-inset so full-bleed
+            // glyph icon pack PNGs sit comfortably inside the adaptive monochrome safe zone.
+            InsetDrawable(copy, GLYPH_MONO_ADAPTIVE_INSET)
+        }
+    }
+
+    private fun isAdaptiveBackgroundTransparent(background: Drawable?): Boolean {
+        if (background == null) return true
+        if (background is ColorDrawable) return Color.alpha(background.color) < 16
+        return false
+    }
+
+    private fun isTransparentSingleColorGlyph(drawable: Drawable): Boolean {
+        val sampleSize = GLYPH_SAMPLE_SIZE
+        val cs = drawable.constantState
+        val target = cs?.newDrawable()?.mutate() ?: drawable
+        val prevBounds = if (target === drawable) drawable.copyBounds() else null
+        val bitmap = Bitmap.createBitmap(sampleSize, sampleSize, Bitmap.Config.ARGB_8888)
+        return try {
+            val canvas = Canvas(bitmap)
+            target.setBounds(0, 0, sampleSize, sampleSize)
+            target.draw(canvas)
+
+            val pixels = IntArray(sampleSize * sampleSize)
+            bitmap.getPixels(pixels, 0, sampleSize, 0, 0, sampleSize, sampleSize)
+
+            var borderTotal = 0
+            var borderTransparent = 0
+            var visibleCount = 0
+            var opaqueCount = 0
+            var sumR = 0L
+            var sumG = 0L
+            var sumB = 0L
+
+            for (y in 0 until sampleSize) {
+                for (x in 0 until sampleSize) {
+                    val pixel = pixels[y * sampleSize + x]
+                    val a = Color.alpha(pixel)
+                    if (x == 0 || y == 0 || x == sampleSize - 1 || y == sampleSize - 1) {
+                        borderTotal++
+                        if (a < 32) borderTransparent++
+                    }
+                    if (a >= 128) visibleCount++
+                    if (a >= 160) {
+                        opaqueCount++
+                        sumR += Color.red(pixel)
+                        sumG += Color.green(pixel)
+                        sumB += Color.blue(pixel)
+                    }
+                }
+            }
+
+            if (borderTotal == 0 || borderTransparent.toFloat() / borderTotal < 0.70f) {
+                return false
+            }
+            val totalPixels = pixels.size
+            val visibleRatio = visibleCount.toFloat() / totalPixels
+            if (visibleRatio < 0.02f || visibleRatio > 0.85f || opaqueCount == 0) {
+                return false
+            }
+
+            val avgR = (sumR / opaqueCount).toInt()
+            val avgG = (sumG / opaqueCount).toInt()
+            val avgB = (sumB / opaqueCount).toInt()
+            var uniformCount = 0
+            for (pixel in pixels) {
+                if (Color.alpha(pixel) >= 160) {
+                    val maxDiff = maxOf(
+                        abs(Color.red(pixel) - avgR),
+                        abs(Color.green(pixel) - avgG),
+                        abs(Color.blue(pixel) - avgB),
+                    )
+                    if (maxDiff <= 42) uniformCount++
+                }
+            }
+            uniformCount.toFloat() / opaqueCount >= 0.85f
+        } catch (_: Throwable) {
+            false
+        } finally {
+            if (prevBounds != null) {
+                drawable.bounds = prevBounds
+            }
+            bitmap.recycle()
         }
     }
 
@@ -528,10 +703,20 @@ class LawnchairIconProvider @Inject constructor(
                 .launchIn(receiverScope)
         }
 
+        fun onActivePackPackageChanged(packageName: String) {
+            iconPackProvider.invalidateIconPack(packageName)
+            Executors.MAIN_EXECUTOR.execute {
+                recreateCalendarAndClockChangeReceiver()
+                updateIconStateIfNeeded()
+            }
+        }
+
         private fun recreateCalendarAndClockChangeReceiver() {
-            val iconPack = IconPackProvider.INSTANCE.get(context).getIconPack(iconPackPref.firstCached())
-            calendarAndClockChangeReceiver = if (iconPack != null) {
-                CalendarAndClockChangeReceiver(context, handler, iconPack, ::dispatchAppIconChanged)
+            val provider = IconPackProvider.INSTANCE.get(context)
+            val packs = parseIconPackPackages(iconPackPref.firstCached())
+                .mapNotNull { provider.getIconPack(it) }
+            calendarAndClockChangeReceiver = if (packs.isNotEmpty()) {
+                CalendarAndClockChangeReceiver(context, handler, packs, ::dispatchAppIconChanged)
             } else {
                 null
             }
@@ -546,7 +731,7 @@ class LawnchairIconProvider @Inject constructor(
     private class CalendarAndClockChangeReceiver(
         private val context: Context,
         handler: Handler,
-        private val iconPack: IconPack,
+        private val iconPacks: List<IconPack>,
         private val onAppIconChanged: (String, UserHandle) -> Unit,
     ) : BroadcastReceiver(),
         SafeCloseable {
@@ -567,18 +752,22 @@ class LawnchairIconProvider @Inject constructor(
                 ACTION_TIME_TICK -> {
                     // Never wake launcher model / recents to redraw dynamic clocks while screen is off.
                     if (powerManager?.isInteractive == false) return
-                    notifyInstalledPackages(iconPack.getClocks())
+                    notifyInstalledPackages(collectAllClocks())
                 }
 
                 ACTION_TIMEZONE_CHANGED, ACTION_TIME_CHANGED -> {
-                    notifyInstalledPackages(iconPack.getClocks())
+                    notifyInstalledPackages(collectAllClocks())
                 }
 
                 ACTION_DATE_CHANGED -> {
-                    notifyInstalledPackages(iconPack.getCalendars())
+                    notifyInstalledPackages(collectAllCalendars())
                 }
             }
         }
+
+        private fun collectAllClocks(): Set<ComponentName> = iconPacks.flatMapTo(HashSet()) { it.getClocks() }
+
+        private fun collectAllCalendars(): Set<ComponentName> = iconPacks.flatMapTo(HashSet()) { it.getCalendars() }
 
         private fun notifyInstalledPackages(components: Set<ComponentName>) {
             if (components.isEmpty()) return
@@ -616,11 +805,16 @@ class LawnchairIconProvider @Inject constructor(
         }
 
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.data?.schemeSpecificPart != themedIconSourcePref.firstCached()) return
-            synchronized(themeMapLock) {
-                _themeMap = null
+            val changedPackage = intent.data?.schemeSpecificPart ?: return
+            if (changedPackage == themedIconSourcePref.firstCached()) {
+                synchronized(themeMapLock) {
+                    _themeMap = null
+                }
+                updateSystemState()
             }
-            updateSystemState()
+            if (changedPackage in parseIconPackPackages(iconPackPref.firstCached())) {
+                sharedIconPackChangeReceiver?.onActivePackPackageChanged(changedPackage)
+            }
         }
 
         override fun close() {
@@ -630,5 +824,7 @@ class LawnchairIconProvider @Inject constructor(
 
     companion object {
         const val TAG = "LawnchairIconProvider"
+        private const val GLYPH_SAMPLE_SIZE = 24
+        private const val GLYPH_MONO_ADAPTIVE_INSET = 0.22f
     }
 }

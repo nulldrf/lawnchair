@@ -444,6 +444,15 @@
 
     <!-- Icon pack settings -->
     <string name="icon_pack">Icon pack</string>
+    <string name="icon_packs_applied_heading">Applied icon packs</string>
+    <string name="icon_packs_available_heading">Available icon packs</string>
+    <string name="icon_pack_primary_label">Primary</string>
+    <string name="icon_pack_fallback_label">Fallback #%1$d</string>
+    <string name="icon_pack_system_active_label">Active (default)</string>
+    <string name="icon_pack_system_fallback_label">Final fallback</string>
+    <string name="icon_packs_empty_applied_hint">Tap or drag an icon pack here to apply</string>
+    <string name="icon_packs_drag_to_disable_hint">Drag here to remove</string>
+    <string name="icon_pack_summary_multiple">%1$s + %2$d more</string>
     <string name="get_more_icon_packs">Get more icons</string>
     <string name="fallback_icon_source_title">Fallback icon source</string>
     <string name="system_icons">System icons</string>

@@ -52,6 +52,11 @@ class IconPackProvider @Inject constructor(
      */
     private val iconPacksLock = Any()
 
+    private fun currentCacheLimit(): Int {
+        val prefs = PreferenceManager2.getInstance(context)
+        return maxOf(MAX_CACHED_ICON_PACKS, prefs.activeIconPackPackages().size + 2)
+    }
+
     private val iconPacks: MutableMap<String, IconPack?> = object : LinkedHashMap<String, IconPack?>(
         MAX_CACHED_ICON_PACKS + 1,
         0.75f,
@@ -60,7 +65,7 @@ class IconPackProvider @Inject constructor(
     ) {
         override fun removeEldestEntry(
             eldest: MutableMap.MutableEntry<String, IconPack?>,
-        ): Boolean = size > MAX_CACHED_ICON_PACKS
+        ): Boolean = size > currentCacheLimit()
     }
 
     fun getIconPackOrSystem(packageName: String): IconPack? {
@@ -89,6 +94,13 @@ class IconPackProvider @Inject constructor(
         }
     }
 
+    fun invalidateIconPack(packageName: String) {
+        if (packageName.isEmpty()) return
+        synchronized(iconPacksLock) {
+            iconPacks.remove(packageName)
+        }
+    }
+
     fun getClockMetadata(iconEntry: IconEntry): ClockMetadata? {
         val iconPack = getIconPackOrSystem(iconEntry.packPackageName) ?: return null
         return iconPack.getClock(iconEntry)
@@ -113,6 +125,7 @@ class IconPackProvider @Inject constructor(
                     CustomAdaptiveIconDrawable(
                         clockDrawable.background,
                         clockDrawable.foreground,
+                        clockDrawable.monochrome,
                     )
                 }
             }
@@ -124,13 +137,13 @@ class IconPackProvider @Inject constructor(
     }
 
     /**
-     * Evicts cached [IconPack] instances that are not the currently active icon pack or
+     * Evicts cached [IconPack] instances that are not among the currently active icon packs or
      * themed icon source, releasing unused APK mmaps under memory pressure.
      */
     fun trimMemory() {
         val prefs = PreferenceManager2.getInstance(context)
         val keep = buildSet {
-            prefs.iconPackPackage.firstCached(prefs).takeIf { it.isNotEmpty() }?.let(::add)
+            addAll(prefs.activeIconPackPackages())
             prefs.themedIconPackPackage.firstCached(prefs).takeIf { it.isNotEmpty() }?.let(::add)
         }
         synchronized(iconPacksLock) {
@@ -156,10 +169,10 @@ class IconPackProvider @Inject constructor(
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getIconPackProvider)
 
         /**
-         * Maximum number of [IconPack] instances kept in the LRU cache.
+         * Base minimum number of [IconPack] instances kept in the LRU cache.
          *
-         * Four slots cover the active icon pack, themed icon source, and up to two per-app
-         * override packs without thrashing during full icon reloads while still capping mmap
+         * Automatically grows to `activePacks.size + 2` when the user stacks multiple packs
+         * so active packs never thrash during full icon reloads while still capping mmap
          * footprint when browsing many packs in the picker.
          */
         private const val MAX_CACHED_ICON_PACKS = 4

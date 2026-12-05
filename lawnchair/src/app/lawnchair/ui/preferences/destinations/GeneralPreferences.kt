@@ -30,9 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lawnchair.icons.iconpack.parseIconPackPackages
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.asState
-import app.lawnchair.preferences2.firstCached
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.LegacyKdrag
@@ -79,13 +79,29 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
     val prefs2 = preferenceManager2()
     val liveInfoManager = liveInformationManager()
     val iconPacks by LocalPreferenceInteractor.current.iconPacks.collectAsStateWithLifecycle()
+    val iconPackAdapter = prefs2.iconPackPackage.getAdapter()
     val themedIconsAdapter = prefs2.themedIcons.getAdapter()
     val drawerThemedIconsAdapter = prefs2.drawerThemedIcons.getAdapter()
     val iconShapeAdapter = prefs2.iconShape.getAdapter()
 
-    val currentIconPackName = iconPacks
-        .find { it.packageName == prefs2.iconPackPackage.firstCached() }
-        ?.name
+    val installedPacksByPkg = remember(iconPacks) {
+        iconPacks.associateBy { it.packageName }
+    }
+    val activePackInfos = remember(iconPackAdapter.state.value, installedPacksByPkg) {
+        parseIconPackPackages(iconPackAdapter.state.value)
+            .mapNotNull { installedPacksByPkg[it] }
+    }
+    val currentIconPackName = when (activePackInfos.size) {
+        0 -> installedPacksByPkg[""]?.name ?: stringResource(id = R.string.system_icons)
+
+        1 -> activePackInfos.first().name
+
+        else -> stringResource(
+            id = R.string.icon_pack_summary_multiple,
+            activePackInfos.first().name,
+            activePackInfos.size - 1,
+        )
+    }
     val themedIconsState = ThemedIconsState.getForSettings(
         themedIcons = themedIconsAdapter.state.value,
         drawerThemedIcons = drawerThemedIconsAdapter.state.value,

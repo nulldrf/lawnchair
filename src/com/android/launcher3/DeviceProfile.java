@@ -872,7 +872,7 @@ public class DeviceProfile {
 
     private int getHorizontalMarginPx(InvariantDeviceProfile idp, Resources res) {
         if (mIsResponsiveGrid) {
-            return mResponsiveWorkspaceWidthSpec.getStartPaddingPx();
+            return Math.max(0, mResponsiveWorkspaceWidthSpec.getStartPaddingPx());
         }
 
         if (isVerticalBarLayout()) {
@@ -1164,7 +1164,8 @@ public class DeviceProfile {
 
         if (mIsResponsiveGrid) {
             iconSizePx = getResponsiveIconSizePx();
-            iconTextSizePx = mResponsiveWorkspaceCellSpec.getIconTextSize();
+            iconTextSizePx = (int) (mResponsiveWorkspaceCellSpec.getIconTextSize()
+                    * mTextFactors.getIconTextSizeFactor());
             mIconDrawablePaddingOriginalPx = mResponsiveWorkspaceCellSpec.getIconDrawablePadding();
             maxIconTextLineCount = mResponsiveWorkspaceCellSpec.getIconTextMaxLineCount();
             updateIconSize(1f, context);
@@ -1175,7 +1176,8 @@ public class DeviceProfile {
         float invIconSizeDp = inv.iconSize[mTypeIndex];
         float invIconTextSizeSp = inv.iconTextSize[mTypeIndex];
         iconSizePx = Math.max(1, pxFromDp(invIconSizeDp, mMetrics));
-        iconTextSizePx = pxFromSp(invIconTextSizeSp, mMetrics);
+        iconTextSizePx = (int) (pxFromSp(invIconTextSizeSp, mMetrics)
+                * mTextFactors.getIconTextSizeFactor());
 
         updateIconSize(1f, context);
         updateWorkspacePadding();
@@ -1197,6 +1199,16 @@ public class DeviceProfile {
             // We do not subtract padding here, as we also scale the workspace padding if needed.
             scaleX = mDeviceProperties.getAvailableWidthPx() / usedWidth;
             shouldScale = true;
+        } else {
+            // Lawnchair: For legacy (non-scalable, non-responsive) grids, also scale down when
+            // icons exceed the actual CellLayout cell width (e.g. dense 8x8 grids or high DPI),
+            // preventing leftmost/rightmost icons from overflowing ShortcutAndWidgetContainer
+            // and getting clipped on both sides by hardware/alpha layers during transitions.
+            int actualCellWidth = getCellSize().x;
+            if (actualCellWidth > 0 && iconSizePx > actualCellWidth) {
+                scaleX = (float) actualCellWidth / iconSizePx;
+                shouldScale = true;
+            }
         }
 
         if (shouldScale) {
@@ -1446,13 +1458,21 @@ public class DeviceProfile {
         final boolean isVerticalLayout = isVerticalBarLayout();
         cellLayoutBorderSpacePx = getCellLayoutBorderSpace(inv, scale);
 
-        // Lawnchair: Get initial text size before calculating layout
-        // This scales offset with text sizing, all the way down to zero
-        iconTextSizePx *= mTextFactors.getIconTextSizeFactor();
-
         if (mIsResponsiveGrid) {
             cellWidthPx = mResponsiveWorkspaceWidthSpec.getCellSizePx();
             cellHeightPx = mResponsiveWorkspaceHeightSpec.getCellSizePx();
+            int availableGridWidth = isVerticalLayout
+                    ? mDeviceProperties.getAvailableWidthPx() - hotseatBarSizePx
+                            - Math.max(0, mResponsiveWorkspaceWidthSpec.getStartPaddingPx())
+                            - Math.max(0, mResponsiveWorkspaceWidthSpec.getEndPaddingPx())
+                    : (mDeviceProperties.getAvailableWidthPx()
+                            - 2 * Math.max(0, desiredWorkspaceHorizontalMarginPx))
+                            / getPanelCount();
+            int actualCellWidth = calculateCellWidth(
+                    availableGridWidth, cellLayoutBorderSpacePx.x, inv.numColumns);
+            if (actualCellWidth > 0 && actualCellWidth < cellWidthPx) {
+                cellWidthPx = actualCellWidth;
+            }
             // Lawnchair: see getHomeIconTextLineCount() — passes the spec's own declared max
             // line count as a floor, bumping it to at least 2 when the user has enabled
             // two-line home screen labels. CellContentDimensions.resizeToFitCellHeight() below
@@ -1462,9 +1482,10 @@ public class DeviceProfile {
             maxIconTextLineCount =
                     getHomeIconTextLineCount(mResponsiveWorkspaceCellSpec.getIconTextMaxLineCount());
 
-            if (cellWidthPx < iconSizePx) {
-                // get a smaller icon size
-                iconSizePx = mIconSizeSteps.getIconSmallerThan(cellWidthPx);
+            if (cellWidthPx > 0 && cellWidthPx < iconSizePx) {
+                // get a smaller icon size; clamp to cellWidthPx when denser grids drop below the
+                // minimum icon_size_steps floor (52dp).
+                iconSizePx = Math.min(cellWidthPx, mIconSizeSteps.getIconSmallerThan(cellWidthPx));
             }
 
             if (isVerticalLayout) {
@@ -1542,6 +1563,15 @@ public class DeviceProfile {
             desiredWorkspaceHorizontalMarginPx =
                     (int) (desiredWorkspaceHorizontalMarginOriginalPx * scale);
         } else {
+            // Lawnchair: Apply iconScale to iconSizePx when scaling down so icons fit inside the
+            // actual cell width and height on dense grids (e.g. 8x8) and across DPIs.
+            iconSizePx = Math.max(1, pxFromDp(inv.iconSize[mTypeIndex], mMetrics, iconScale));
+            if (scale < 1f) {
+                int actualCellWidth = getCellSize().x;
+                if (actualCellWidth > 0 && iconSizePx > actualCellWidth) {
+                    iconSizePx = actualCellWidth;
+                }
+            }
             cellWidthPx = iconSizePx
                     + (int) (getNormalizedIconDrawablePadding() * iconScale);
             // Lawnchair: see getHomeIconTextLineCount() above. Try the preferred line count
@@ -1736,8 +1766,9 @@ public class DeviceProfile {
             folderContentPaddingLeftRight = mResponsiveFolderWidthSpec.getStartPaddingPx();
 
             // Reduce icon width if it's wider than the expected folder cell width
-            if (folderCellWidthPx < folderChildIconSizePx) {
-                folderChildIconSizePx = mIconSizeSteps.getIconSmallerThan(folderCellWidthPx);
+            if (folderCellWidthPx > 0 && folderCellWidthPx < folderChildIconSizePx) {
+                folderChildIconSizePx = Math.min(
+                        folderCellWidthPx, mIconSizeSteps.getIconSmallerThan(folderCellWidthPx));
             }
 
             // Recalculating padding and cell height
@@ -1951,13 +1982,13 @@ public class DeviceProfile {
                 padding.bottom = Math.max(0,
                         mResponsiveWorkspaceHeightSpec.getEndPaddingPx() - mInsets.bottom);
                 if (isSeascape()) {
-                    padding.left =
-                            hotseatBarSizePx + mResponsiveWorkspaceWidthSpec.getEndPaddingPx();
-                    padding.right = mResponsiveWorkspaceWidthSpec.getStartPaddingPx();
+                    padding.left = hotseatBarSizePx
+                            + Math.max(0, mResponsiveWorkspaceWidthSpec.getEndPaddingPx());
+                    padding.right = Math.max(0, mResponsiveWorkspaceWidthSpec.getStartPaddingPx());
                 } else {
-                    padding.left = mResponsiveWorkspaceWidthSpec.getStartPaddingPx();
-                    padding.right =
-                            hotseatBarSizePx + mResponsiveWorkspaceWidthSpec.getEndPaddingPx();
+                    padding.left = Math.max(0, mResponsiveWorkspaceWidthSpec.getStartPaddingPx());
+                    padding.right = hotseatBarSizePx
+                            + Math.max(0, mResponsiveWorkspaceWidthSpec.getEndPaddingPx());
                 }
             } else {
                 padding.top = 0;

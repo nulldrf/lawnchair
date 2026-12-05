@@ -395,7 +395,10 @@ public class CellLayout extends ViewGroup {
     }
 
     public void enableHardwareLayer(boolean hasLayer) {
-        mShortcutsAndWidgets.setLayerType(hasLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, sPaint);
+        boolean useLayer = hasLayer
+                && !(mContainerType == WORKSPACE && mCellWidth > 0
+                        && mActivity.getDeviceProfile().iconSizePx > mCellWidth);
+        mShortcutsAndWidgets.setLayerType(useLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, sPaint);
     }
 
     public boolean isHardwareLayerEnabled() {
@@ -1056,10 +1059,11 @@ public class CellLayout extends ViewGroup {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         mHasOnLayoutBeenCalled = true; // b/349929393 - is the required call to onLayout not done?
-        int left = getPaddingLeft();
-        left += (int) Math.ceil(getUnusedHorizontalSpace() / 2f);
-        int right = r - l - getPaddingRight();
-        right -= (int) Math.ceil(getUnusedHorizontalSpace() / 2f);
+        int unusedHorizontalSpace = Math.max(0, getUnusedHorizontalSpace());
+        int leftOffset = unusedHorizontalSpace / 2;
+        int rightOffset = unusedHorizontalSpace - leftOffset;
+        int left = getPaddingLeft() + leftOffset;
+        int right = r - l - getPaddingRight() - rightOffset;
 
         int top = getPaddingTop();
         int bottom = b - t - getPaddingBottom();

@@ -69,11 +69,12 @@ object CustomImageIconHelper {
 
     /**
      * Adaptive icons use a 108dp canvas with an inner 72dp visible viewport (1/6 inset per side).
-     * 540px = 108 * 5 -> inner visible square is 360px, outer bleed margin is 90px on each side.
+     * 1080px = 108 * 10 -> inner visible square is 720px, outer bleed margin is 180px on each side,
+     * keeping custom images sharp even when enlarged to a 2x2 workspace folder on high-DPI displays.
      */
-    const val ADAPTIVE_OUTPUT_SIZE = 540
-    const val ADAPTIVE_VISIBLE_SIZE = 360f
-    const val PLAIN_OUTPUT_SIZE = 512
+    const val ADAPTIVE_OUTPUT_SIZE = 1080
+    const val ADAPTIVE_VISIBLE_SIZE = 720f
+    const val PLAIN_OUTPUT_SIZE = 768
 
     const val MIN_ZOOM = 1f
     const val MAX_ZOOM = 5f
@@ -150,10 +151,12 @@ object CustomImageIconHelper {
 
         val res = context.resources
         return if (spec.fitShape) {
-            val bg = BitmapDrawable(res, bitmap)
+            val bg = BitmapDrawable(res, bitmap).apply { isFilterBitmap = true }
             CustomAdaptiveIconDrawable(bg, null, null)
         } else {
-            ExtendedBitmapDrawable(res, bitmap, isFromIconPack = true)
+            ExtendedBitmapDrawable(res, bitmap, isFromIconPack = true).apply {
+                isFilterBitmap = true
+            }
         }
     }
 

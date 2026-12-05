@@ -1,6 +1,7 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.content.pm.LauncherApps
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -9,7 +10,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.util.DisplayMetrics
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.icons.ExtendedBitmapDrawable
 import app.lawnchair.icons.FolderCustomIconHelper
@@ -20,6 +23,8 @@ import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.util.resolveFolderPreviewColor
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.LauncherAppState
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.Utilities
 import com.android.launcher3.apppairs.AppPairIconDrawingParams
 import com.android.launcher3.apppairs.AppPairIconGraphic
@@ -29,12 +34,15 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.graphics.ShapeDelegate
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
+import com.android.launcher3.icons.CacheableShortcutInfo
 import com.android.launcher3.icons.DotRenderer
 import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.icons.ThemedBitmap
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.shortcuts.ShortcutKey
+import com.android.launcher3.shortcuts.ShortcutRequest
 import com.android.launcher3.util.Executors
 import com.android.launcher3.views.ActivityContext
 import java.util.IdentityHashMap
@@ -84,6 +92,8 @@ class EnlargedFolderRenderer(
     private val dotParams = DotRenderer.DrawParams()
     private val overflowDotInfo = FolderDotInfo()
     private val drawableCache = IdentityHashMap<ItemInfo, Drawable>()
+    private val quadrantHighResCache = IdentityHashMap<ItemInfo, Pair<String, HeroIconVisual>>()
+    private val quadrantHighResLoading = IdentityHashMap<ItemInfo, String>()
 
     private var heroVisual: HeroIconVisual? = null
     private var heroCacheKey: String? = null
@@ -101,6 +111,8 @@ class EnlargedFolderRenderer(
 
     fun invalidateDrawables() {
         drawableCache.clear()
+        quadrantHighResCache.clear()
+        quadrantHighResLoading.clear()
         heroVisual = null
         heroCacheKey = null
         heroLoadingKey = null
@@ -426,7 +438,7 @@ class EnlargedFolderRenderer(
         for (i in 0 until directCount) {
             val item = contents[i]
             val slot = quadrantRects[i]
-            drawItemInRect(canvas, item, slot)
+            drawItemInRect(canvas, item, slot, allowHighResUpgrade = true)
 
             if (!forceHideDot && dotRenderer != null) {
                 val itemDot = activity.getDotInfoForItem(item)
@@ -450,7 +462,7 @@ class EnlargedFolderRenderer(
             val overflowEnd = min(contents.size, DIRECT_COUNT_WITH_OVERFLOW + QUADRANT_COUNT)
             for (idx in DIRECT_COUNT_WITH_OVERFLOW until overflowEnd) {
                 val miniIndex = idx - DIRECT_COUNT_WITH_OVERFLOW
-                drawItemInRect(canvas, contents[idx], miniSlotRects[miniIndex])
+                drawItemInRect(canvas, contents[idx], miniSlotRects[miniIndex], allowHighResUpgrade = false)
             }
 
             if (!forceHideDot && dotRenderer != null) {
@@ -491,7 +503,7 @@ class EnlargedFolderRenderer(
 
         val visual = if (heroCacheKey == desiredKey) heroVisual else null
         if (visual != null) {
-            drawHeroVisual(canvas, visual)
+            drawHeroVisual(canvas, visual, cardRect)
         } else {
             val fallback = getOrCreateHeroFallback(desiredKey, customIcon, folderId, coverInfo)
             if (fallback != null) {
@@ -518,22 +530,22 @@ class EnlargedFolderRenderer(
         }
     }
 
-    private fun drawHeroVisual(canvas: Canvas, visual: HeroIconVisual) {
-        val cardSide = cardRect.width()
+    private fun drawHeroVisual(canvas: Canvas, visual: HeroIconVisual, rect: RectF) {
+        val side = rect.width()
         if (visual.isAdaptive && visual.drawable is AdaptiveIconDrawable) {
             val aid = visual.drawable
-            val clipPath = currentHeroClipPath(cardSide)
-            val bleed = cardSide * ADAPTIVE_BLEED_FACTOR
+            val clipPath = currentHeroClipPath(side)
+            val bleed = side * ADAPTIVE_BLEED_FACTOR
             tmpBounds.set(
-                (cardRect.left - bleed).roundToInt(),
-                (cardRect.top - bleed).roundToInt(),
-                (cardRect.right + bleed).roundToInt(),
-                (cardRect.bottom + bleed).roundToInt(),
+                (rect.left - bleed).roundToInt(),
+                (rect.top - bleed).roundToInt(),
+                (rect.right + bleed).roundToInt(),
+                (rect.bottom + bleed).roundToInt(),
             )
             val clipSave = canvas.save()
-            canvas.translate(cardRect.left, cardRect.top)
+            canvas.translate(rect.left, rect.top)
             canvas.clipPath(clipPath)
-            canvas.translate(-cardRect.left, -cardRect.top)
+            canvas.translate(-rect.left, -rect.top)
             aid.background?.let { bg ->
                 bg.bounds = tmpBounds
                 bg.draw(canvas)
@@ -545,20 +557,20 @@ class EnlargedFolderRenderer(
             canvas.restoreToCount(clipSave)
         } else {
             tmpBounds.set(
-                cardRect.left.roundToInt(),
-                cardRect.top.roundToInt(),
-                cardRect.right.roundToInt(),
-                cardRect.bottom.roundToInt(),
+                rect.left.roundToInt(),
+                rect.top.roundToInt(),
+                rect.right.roundToInt(),
+                rect.bottom.roundToInt(),
             )
             visual.drawable.bounds = tmpBounds
             visual.drawable.draw(canvas)
         }
 
         visual.badge?.let { badge ->
-            val badgeSize = (cardSide * HERO_BADGE_SIZE_RATIO).roundToInt()
+            val badgeSize = (side * HERO_BADGE_SIZE_RATIO).roundToInt()
             if (badgeSize > 0) {
-                val bRight = cardRect.right.roundToInt()
-                val bBottom = cardRect.bottom.roundToInt()
+                val bRight = rect.right.roundToInt()
+                val bBottom = rect.bottom.roundToInt()
                 tmpBounds.set(bRight - badgeSize, bBottom - badgeSize, bRight, bBottom)
                 badge.bounds = tmpBounds
                 badge.draw(canvas)
@@ -638,6 +650,22 @@ class EnlargedFolderRenderer(
         }
     }
 
+    private fun resolveHighResIconDpi(appContext: Context): Int = max(
+        LauncherAppState.getIDP(appContext).fillResIconDpi,
+        DisplayMetrics.DENSITY_XXXHIGH,
+    )
+
+    private fun enableBitmapFiltering(drawable: Drawable?) {
+        when (drawable) {
+            is BitmapDrawable -> drawable.isFilterBitmap = true
+
+            is AdaptiveIconDrawable -> {
+                enableBitmapFiltering(drawable.background)
+                enableBitmapFiltering(drawable.foreground)
+            }
+        }
+    }
+
     private fun resolveCustomHeroVisual(
         appContext: Context,
         folderId: Int,
@@ -646,7 +674,9 @@ class EnlargedFolderRenderer(
     ): HeroIconVisual? {
         val overrideItem = FolderCustomIconHelper.getOverrideItem(appContext, folderId) ?: return null
         val isCustomImage = CustomImageIconHelper.isCustomImagePack(overrideItem.packPackageName)
-        val raw = FolderCustomIconHelper.resolveFullDrawable(appContext, folderId) ?: return null
+        val highResDpi = resolveHighResIconDpi(appContext)
+        val raw = FolderCustomIconHelper.resolveFullDrawable(appContext, folderId, highResDpi)
+            ?: return null
 
         if (raw is AdaptiveIconDrawable) {
             val themed = if (Utilities.ATLEAST_T && useTheme) {
@@ -655,12 +685,15 @@ class EnlargedFolderRenderer(
             } else {
                 null
             }
-            return HeroIconVisual(drawable = themed ?: raw, isAdaptive = true)
+            val result = themed ?: raw
+            enableBitmapFiltering(result)
+            return HeroIconVisual(drawable = result, isAdaptive = true)
         }
 
         // Custom image with "Keep transparent" (fitShape == false) or icon-pack transparent PNG
         val isFromIconPack = raw is ExtendedBitmapDrawable && raw.isFromIconPack
         if (isCustomImage || isFromIconPack || !wrapAdaptive) {
+            enableBitmapFiltering(raw)
             return HeroIconVisual(drawable = raw, isAdaptive = false)
         }
 
@@ -676,16 +709,76 @@ class EnlargedFolderRenderer(
             } else {
                 null
             }
-            HeroIconVisual(drawable = themed ?: wrapped, isAdaptive = true)
+            val result = themed ?: wrapped
+            enableBitmapFiltering(result)
+            HeroIconVisual(drawable = result, isAdaptive = true)
         } else {
+            enableBitmapFiltering(raw)
             HeroIconVisual(drawable = raw, isAdaptive = false)
+        }
+    }
+
+    private fun loadHighResItemDrawable(
+        appContext: Context,
+        item: ItemInfoWithIcon,
+        targetSizePx: Int,
+        highResDpi: Int,
+    ): Drawable? {
+        try {
+            when (item.itemType) {
+                LauncherSettings.Favorites.ITEM_TYPE_APPLICATION -> {
+                    val intent = item.intent
+                    if (intent != null) {
+                        val activityInfo = appContext.getSystemService(LauncherApps::class.java)
+                            ?.resolveActivity(intent, item.user)
+                        if (activityInfo != null) {
+                            val provider = LauncherAppState.getInstance(appContext).iconProvider
+                            val loaded = if (Utilities.ATLEAST_S) {
+                                provider.getIcon(activityInfo.activityInfo, highResDpi)
+                            } else {
+                                provider.getIcon(activityInfo.applicationInfo, highResDpi)
+                            }
+                            if (loaded != null) return loaded
+                        }
+                    }
+                }
+
+                LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT -> {
+                    val shortcuts = ShortcutKey.fromItemInfo(item)
+                        .buildRequest(appContext)
+                        .query(ShortcutRequest.ALL)
+                    if (shortcuts.isNotEmpty()) {
+                        val loaded = CacheableShortcutInfo.getIcon(
+                            appContext,
+                            shortcuts[0],
+                            highResDpi,
+                        )
+                        if (loaded != null) return loaded
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+            // Fall through to Utilities loader below
+        }
+
+        return try {
+            val outObj = arrayOfNulls<Any>(1)
+            Utilities.loadFullDrawableWithoutTheme(
+                context,
+                item,
+                targetSizePx,
+                targetSizePx,
+                outObj,
+            )
+        } catch (_: Throwable) {
+            null
         }
     }
 
     private fun resolveCoverHeroVisual(
         appContext: Context,
         coverInfo: ItemInfoWithIcon,
-        cardSidePx: Int,
+        targetSizePx: Int,
         useTheme: Boolean,
         wrapAdaptive: Boolean,
     ): HeroIconVisual? {
@@ -699,18 +792,8 @@ class EnlargedFolderRenderer(
             null
         }
 
-        val raw = try {
-            val outObj = arrayOfNulls<Any>(1)
-            Utilities.loadFullDrawableWithoutTheme(
-                context,
-                coverInfo,
-                cardSidePx,
-                cardSidePx,
-                outObj,
-            )
-        } catch (_: Throwable) {
-            null
-        }
+        val highResDpi = resolveHighResIconDpi(appContext)
+        val raw = loadHighResItemDrawable(appContext, coverInfo, targetSizePx, highResDpi)
 
         if (raw is AdaptiveIconDrawable) {
             val themed = if (Utilities.ATLEAST_T && useTheme) {
@@ -719,7 +802,9 @@ class EnlargedFolderRenderer(
             } else {
                 null
             }
-            return HeroIconVisual(drawable = themed ?: raw, isAdaptive = true, badge = badge)
+            val result = themed ?: raw
+            enableBitmapFiltering(result)
+            return HeroIconVisual(drawable = result, isAdaptive = true, badge = badge)
         }
 
         if (raw != null) {
@@ -736,6 +821,7 @@ class EnlargedFolderRenderer(
                         badge = null,
                     )
                 }
+                enableBitmapFiltering(raw)
                 return HeroIconVisual(drawable = raw, isAdaptive = false, badge = badge)
             }
 
@@ -751,8 +837,11 @@ class EnlargedFolderRenderer(
                 } else {
                     null
                 }
-                return HeroIconVisual(drawable = themed ?: wrapped, isAdaptive = true, badge = badge)
+                val result = themed ?: wrapped
+                enableBitmapFiltering(result)
+                return HeroIconVisual(drawable = result, isAdaptive = true, badge = badge)
             }
+            enableBitmapFiltering(raw)
             return HeroIconVisual(drawable = raw, isAdaptive = false, badge = badge)
         }
 
@@ -760,7 +849,22 @@ class EnlargedFolderRenderer(
         return HeroIconVisual(drawable = coverInfo.newIcon(appContext, flags), isAdaptive = false)
     }
 
-    private fun drawItemInRect(canvas: Canvas, item: ItemInfo, rect: RectF) {
+    private fun drawItemInRect(
+        canvas: Canvas,
+        item: ItemInfo,
+        rect: RectF,
+        allowHighResUpgrade: Boolean,
+    ) {
+        if (allowHighResUpgrade && item is ItemInfoWithIcon && shouldUseHighResForSlot(item, rect)) {
+            val desiredKey = buildHeroCacheKey(customIcon = false, folderId = ItemInfo.NO_ID, coverInfo = item)
+            val cached = quadrantHighResCache[item]
+            if (cached != null && cached.first == desiredKey) {
+                drawHeroVisual(canvas, cached.second, rect)
+                return
+            }
+            ensureQuadrantHighResLoading(item, desiredKey, max(rect.width().roundToInt(), 1))
+        }
+
         val drawable = getOrCreateDrawable(item) ?: return
         tmpBounds.set(
             rect.left.roundToInt(),
@@ -770,6 +874,47 @@ class EnlargedFolderRenderer(
         )
         drawable.bounds = tmpBounds
         drawable.draw(canvas)
+    }
+
+    private fun shouldUseHighResForSlot(item: ItemInfoWithIcon, rect: RectF): Boolean {
+        if (item.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION &&
+            item.itemType != LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+        ) {
+            return false
+        }
+        val bitmapWidth = item.bitmap.icon.width
+        return item.bitmap.isLowRes || bitmapWidth <= 0 || rect.width() > bitmapWidth * 1.05f
+    }
+
+    private fun ensureQuadrantHighResLoading(
+        item: ItemInfoWithIcon,
+        key: String,
+        targetSizePx: Int,
+    ) {
+        if (quadrantHighResLoading[item] == key) return
+        quadrantHighResLoading[item] = key
+        val appContext = context.applicationContext
+        val prefs = PreferenceManager2.getInstance(appContext)
+        val useTheme = prefs.themedIcons.firstCached()
+        val wrapAdaptive = prefs.wrapAdaptiveIcons.firstCached()
+
+        Executors.MODEL_EXECUTOR.execute {
+            val resolved = resolveCoverHeroVisual(
+                appContext = appContext,
+                coverInfo = item,
+                targetSizePx = targetSizePx,
+                useTheme = useTheme,
+                wrapAdaptive = wrapAdaptive,
+            )
+            Executors.MAIN_EXECUTOR.execute {
+                if (quadrantHighResLoading[item] != key) return@execute
+                quadrantHighResLoading.remove(item)
+                if (resolved != null) {
+                    quadrantHighResCache[item] = key to resolved
+                    folderIcon.invalidate()
+                }
+            }
+        }
     }
 
     private fun drawDotForSlot(

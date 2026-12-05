@@ -2479,6 +2479,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                 mLauncher, stackView, container, screenId,
                                 lp.getCellX(), lp.getCellY());
                     } else {
+                        if (info instanceof FolderInfo folderInfo
+                                && folderInfo.isEnlarged()
+                                && !droppedOnOriginalCell) {
+                            folderInfo.clearEnlargedOrigin();
+                            mLauncher.getModelWriter().updateItemInDatabase(folderInfo);
+                        }
                         mLauncher.getModelWriter().modifyItemInDatabase(info, container, screenId,
                                 lp.getCellX(), lp.getCellY(), item.spanX, item.spanY);
                     }

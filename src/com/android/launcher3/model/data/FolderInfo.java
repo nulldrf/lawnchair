@@ -69,6 +69,14 @@ public class FolderInfo extends CollectionInfo {
      */
     public static final int FLAG_ENLARGED = 0x00000020;
 
+    // Lawnchair: Bit-packed original (cellX, cellY) prior to enlarging (0 = unset, coord + 1 = 0..254).
+    private static final int ORIGIN_X_SHIFT = 8;
+    private static final int ORIGIN_Y_SHIFT = 16;
+    private static final int ORIGIN_COMPONENT_MASK = 0xFF;
+    private static final int ORIGIN_ALL_MASK =
+            (ORIGIN_COMPONENT_MASK << ORIGIN_X_SHIFT)
+                    | (ORIGIN_COMPONENT_MASK << ORIGIN_Y_SHIFT);
+
     /**
      * Different states of folder label.
      */
@@ -195,6 +203,49 @@ public class FolderInfo extends CollectionInfo {
      */
     public void setEnlarged(boolean enable, @Nullable ModelWriter modelWriter) {
         setOption(FLAG_ENLARGED, enable, modelWriter);
+    }
+
+    /**
+     * Lawnchair: Records the original 1x1 workspace cell prior to enlarging so shrinking can
+     * restore the folder back to its origin cell.
+     */
+    public void setEnlargedOrigin(int cellX, int cellY) {
+        options &= ~ORIGIN_ALL_MASK;
+        if (cellX >= 0 && cellX < ORIGIN_COMPONENT_MASK
+                && cellY >= 0 && cellY < ORIGIN_COMPONENT_MASK) {
+            options |= ((cellX + 1) << ORIGIN_X_SHIFT) | ((cellY + 1) << ORIGIN_Y_SHIFT);
+        }
+    }
+
+    /**
+     * Lawnchair: Clears any stored pre-enlarge origin cell.
+     */
+    public void clearEnlargedOrigin() {
+        options &= ~ORIGIN_ALL_MASK;
+    }
+
+    /**
+     * Lawnchair: Returns whether a pre-enlarge origin cell is stored.
+     */
+    public boolean hasEnlargedOrigin() {
+        return ((options >> ORIGIN_X_SHIFT) & ORIGIN_COMPONENT_MASK) != 0
+                && ((options >> ORIGIN_Y_SHIFT) & ORIGIN_COMPONENT_MASK) != 0;
+    }
+
+    /**
+     * Lawnchair: Returns the stored pre-enlarge cellX, or -1 if unset.
+     */
+    public int getEnlargedOriginX() {
+        int raw = (options >> ORIGIN_X_SHIFT) & ORIGIN_COMPONENT_MASK;
+        return raw > 0 ? raw - 1 : -1;
+    }
+
+    /**
+     * Lawnchair: Returns the stored pre-enlarge cellY, or -1 if unset.
+     */
+    public int getEnlargedOriginY() {
+        int raw = (options >> ORIGIN_Y_SHIFT) & ORIGIN_COMPONENT_MASK;
+        return raw > 0 ? raw - 1 : -1;
     }
 
     /**

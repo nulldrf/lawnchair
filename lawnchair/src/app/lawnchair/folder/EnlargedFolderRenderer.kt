@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.preferences2.PreferenceManager2
@@ -20,6 +21,8 @@ import com.android.launcher3.apppairs.AppPairIconGraphic
 import com.android.launcher3.dot.DotInfo
 import com.android.launcher3.dot.FolderDotInfo
 import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.graphics.ShapeDelegate
+import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.DotRenderer
 import com.android.launcher3.model.data.AppPairInfo
@@ -32,17 +35,19 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Renders and hit-tests a Nothing-style enlarged 2x2 folder card directly inside [FolderIcon]:
+ * Renders and hit-tests an enlarged 2x2 workspace folder directly inside [FolderIcon]:
+ * - Fills the full 2x2 widget-aligned footprint on the workspace grid.
+ * - Uses the user's active folder shape ([ThemeManager.folderShape]) for both the outer enlarged
+ *   folder background and the bottom-right mini overflow folder cluster, with no outline stroke.
  * - Up to 4 items: 2x2 grid of full-sized, directly tappable app icons.
  * - More than 4 items: 3 full-sized directly tappable app icons + a bottom-right mini 2x2 cluster
- *   for the remaining apps (tapping the mini cluster or card background opens the full folder).
+ *   for the remaining apps (tapping the mini cluster or folder background opens the full folder).
  */
 class EnlargedFolderRenderer(
     private val context: Context,
     private val folderIcon: FolderIcon,
 ) {
     private val cardRect = RectF()
-    private val strokeRect = RectF()
     private val overflowPillRect = RectF()
     private val quadrantRects = Array(QUADRANT_COUNT) { RectF() }
     private val miniSlotRects = Array(QUADRANT_COUNT) { RectF() }
@@ -50,9 +55,6 @@ class EnlargedFolderRenderer(
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-    }
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
     }
     private val overflowPillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -63,11 +65,11 @@ class EnlargedFolderRenderer(
     private val drawableCache = IdentityHashMap<ItemInfo, Drawable>()
 
     private var cachedBgColor: Int = Color.TRANSPARENT
-    private var cachedStrokeColor: Int = Color.TRANSPARENT
     private var cachedDotColor: Int = Color.TRANSPARENT
     private var colorsInitialized = false
 
-    private var cardCornerRadius = 0f
+    private var cachedShape: ShapeDelegate? = null
+    private var cachedUsesTightCornerInset: Boolean = false
     private var labelTopMarginPx = 0
 
     fun invalidateDrawables() {
@@ -76,13 +78,13 @@ class EnlargedFolderRenderer(
 
     fun invalidateColors() {
         colorsInitialized = false
+        cachedShape = null
         drawableCache.clear()
     }
 
     private fun ensureColors() {
         if (colorsInitialized) return
         cachedBgColor = resolveFolderPreviewColor(context)
-        cachedStrokeColor = ColorTokens.FolderIconBorderColor.resolveColor(context)
         val prefs = PreferenceManager2.getInstance(context)
         val customDotColor = prefs.notificationDotColor.firstCached()
             .colorPreferenceEntry.lightColor(context)
@@ -94,10 +96,38 @@ class EnlargedFolderRenderer(
         colorsInitialized = true
     }
 
+    private fun currentFolderShape(): ShapeDelegate {
+        val shape = ThemeManager.INSTANCE.get(context).folderShape
+        if (shape !== cachedShape) {
+            cachedShape = shape
+            cachedUsesTightCornerInset = hasClippedCorners(shape)
+        }
+        return shape
+    }
+
     /**
-     * Recomputes the enlarged 2x2 card and inner quadrant bounds for the current [FolderIcon] size,
-     * and synchronizes [FolderIcon.getFolderBackground] preview metrics so open/close animations
-     * originate directly from the enlarged card.
+     * Checks whether [shape] clips its outer corners (e.g. Circle, Diamond, Teardrop) so we can
+     * inset the inner 2x2 icons slightly further to stay cleanly inside the shape boundary.
+     */
+    private fun hasClippedCorners(shape: ShapeDelegate): Boolean {
+        if (shape is ShapeDelegate.Circle) return true
+        return try {
+            val path = shape.getPath(100f)
+            val region = Region()
+            region.setPath(path, Region(0, 0, 100, 100))
+            !region.contains(16, 16) ||
+                !region.contains(84, 16) ||
+                !region.contains(16, 84) ||
+                !region.contains(84, 84)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Recomputes the enlarged 2x2 folder bounds to match a 2x2 widget's visual footprint on the
+     * workspace grid, and synchronizes [FolderIcon.getFolderBackground] preview metrics so
+     * open/close reveal animations originate directly from the enlarged folder.
      */
     fun computeLayout(
         width: Int,
@@ -110,25 +140,29 @@ class EnlargedFolderRenderer(
         textVisible: Boolean,
         labelHeightPx: Int,
     ): Int {
-        val availW = max(0, width - paddingLeft - paddingRight).toFloat()
-        val labelSpace = if (textVisible) (labelHeightPx + grid.iconDrawablePaddingPx).toFloat() else 0f
-        val availH = max(0f, height - paddingTop - paddingBottom - labelSpace)
+        currentFolderShape()
 
-        val density = context.resources.displayMetrics.density
-        val baseMargin = max(4f * density, (availW / 2f - grid.iconSizePx) * 0.25f)
-        val maxSideW = max(0f, availW - 2f * baseMargin)
-        val maxSideH = max(0f, availH - baseMargin * 0.5f)
-        val cardSide = min(maxSideW, maxSideH)
+        val wp = grid.widgetPadding
+        val insetLeft = paddingLeft + wp.left
+        val insetTop = paddingTop + wp.top
+        val insetRight = paddingRight + wp.right
+        val insetBottom = paddingBottom + wp.bottom
 
-        val left = paddingLeft + (availW - cardSide) / 2f
-        val top = if (textVisible) {
-            paddingTop + max(0f, (availH - cardSide) / 2f)
+        val availW = max(0, width - insetLeft - insetRight).toFloat()
+        val labelSpace = if (textVisible) {
+            (labelHeightPx + grid.iconDrawablePaddingPx).toFloat()
         } else {
-            paddingTop + (availH - cardSide) / 2f
+            0f
         }
+        val availH = max(0f, height - insetTop - insetBottom - labelSpace)
+
+        // Fill the full 2x2 widget-aligned square footprint so proportions match 2x2 widgets
+        // while keeping the user's folder shape (Circle, Squircle, Teardrop, etc.) undistorted.
+        val cardSide = min(availW, availH)
+        val left = insetLeft + (availW - cardSide) / 2f
+        val top = insetTop + (availH - cardSide) / 2f
 
         cardRect.set(left, top, left + cardSide, top + cardSide)
-        cardCornerRadius = cardSide * CARD_CORNER_RATIO
 
         // Sync PreviewBackground metrics so FolderAnimationManager and getPreviewBounds match.
         folderIcon.folderBackground.setEnlargedPreviewBounds(
@@ -137,8 +171,14 @@ class EnlargedFolderRenderer(
             top.roundToInt(),
         )
 
-        // Inner 2x2 quadrant geometry
-        val innerPad = cardSide * INNER_PADDING_RATIO
+        // Inner 2x2 quadrant geometry — slightly deeper inset for circular/clipped-corner shapes
+        // so the 4 icons stay comfortably inside the folder shape.
+        val innerPadRatio = if (cachedUsesTightCornerInset) {
+            INNER_PADDING_RATIO_CIRCULAR
+        } else {
+            INNER_PADDING_RATIO_SQUARE
+        }
+        val innerPad = cardSide * innerPadRatio
         val gap = cardSide * INNER_GAP_RATIO
         val slotSize = max(0f, (cardSide - 2f * innerPad - gap) / 2f)
 
@@ -152,7 +192,12 @@ class EnlargedFolderRenderer(
 
         // Bottom-right mini 2x2 cluster geometry (inside quadrant 3)
         overflowPillRect.set(quadrantRects[3])
-        val miniPad = slotSize * MINI_PADDING_RATIO
+        val miniPadRatio = if (cachedUsesTightCornerInset) {
+            MINI_PADDING_RATIO_CIRCULAR
+        } else {
+            MINI_PADDING_RATIO_SQUARE
+        }
+        val miniPad = slotSize * miniPadRatio
         val miniGap = slotSize * MINI_GAP_RATIO
         val miniSize = max(0f, (slotSize - 2f * miniPad - miniGap) / 2f)
         for (i in 0 until QUADRANT_COUNT) {
@@ -194,8 +239,10 @@ class EnlargedFolderRenderer(
 
         for (i in 0 until directCount) {
             val q = quadrantRects[i]
-            if (x >= q.left - hitSlop && x <= q.right + hitSlop &&
-                y >= q.top - hitSlop && y <= q.bottom + hitSlop
+            if (x >= q.left - hitSlop &&
+                x <= q.right + hitSlop &&
+                y >= q.top - hitSlop &&
+                y <= q.bottom + hitSlop
             ) {
                 val bounds = Rect(
                     q.left.roundToInt(),
@@ -218,6 +265,7 @@ class EnlargedFolderRenderer(
     ) {
         if (cardRect.width() <= 0f || cardRect.height() <= 0f) return
         ensureColors()
+        val folderShape = currentFolderShape()
 
         val saveCount = canvas.save()
         if (isAcceptingDrop) {
@@ -225,24 +273,14 @@ class EnlargedFolderRenderer(
             canvas.scale(acceptScale, acceptScale, cardRect.centerX(), cardRect.centerY())
         }
 
-        // 1. Folder card background
+        // 1. Folder background using the user's active folder shape (no outline stroke)
         bgPaint.color = cachedBgColor
-        canvas.drawRoundRect(cardRect, cardCornerRadius, cardCornerRadius, bgPaint)
-
-        // Subtle border stroke
-        val strokeWidth = context.resources.displayMetrics.density
-        strokePaint.strokeWidth = strokeWidth
-        strokePaint.color = ColorUtils.setAlphaComponent(
-            cachedStrokeColor,
-            if (isAcceptingDrop) 180 else 64,
-        )
-        strokeRect.set(cardRect)
-        strokeRect.inset(strokeWidth / 2f, strokeWidth / 2f)
-        canvas.drawRoundRect(
-            strokeRect,
-            max(0f, cardCornerRadius - strokeWidth / 2f),
-            max(0f, cardCornerRadius - strokeWidth / 2f),
-            strokePaint,
+        folderShape.drawShape(
+            canvas,
+            cardRect.left,
+            cardRect.top,
+            cardRect.width() / 2f,
+            bgPaint,
         )
 
         val info = folderIcon.mInfo
@@ -269,12 +307,16 @@ class EnlargedFolderRenderer(
             }
         }
 
-        // 3. Draw bottom-right mini 2x2 overflow cluster when >4 items
+        // 3. Draw bottom-right mini 2x2 overflow folder using the same active folder shape
         if (hasOverflow) {
-            val pillColor = computeOverflowPillColor(cachedBgColor)
-            overflowPillPaint.color = pillColor
-            val pillRadius = overflowPillRect.width() * OVERFLOW_PILL_CORNER_RATIO
-            canvas.drawRoundRect(overflowPillRect, pillRadius, pillRadius, overflowPillPaint)
+            overflowPillPaint.color = computeOverflowPillColor(cachedBgColor)
+            folderShape.drawShape(
+                canvas,
+                overflowPillRect.left,
+                overflowPillRect.top,
+                overflowPillRect.width() / 2f,
+                overflowPillPaint,
+            )
 
             val overflowEnd = min(contents.size, DIRECT_COUNT_WITH_OVERFLOW + QUADRANT_COUNT)
             for (idx in DIRECT_COUNT_WITH_OVERFLOW until overflowEnd) {
@@ -356,11 +398,11 @@ class EnlargedFolderRenderer(
         private const val QUADRANT_COUNT = 4
         private const val DIRECT_COUNT_WITH_OVERFLOW = 3
 
-        private const val CARD_CORNER_RATIO = 0.21f
-        private const val INNER_PADDING_RATIO = 0.105f
-        private const val INNER_GAP_RATIO = 0.08f
-        private const val MINI_PADDING_RATIO = 0.13f
-        private const val MINI_GAP_RATIO = 0.10f
-        private const val OVERFLOW_PILL_CORNER_RATIO = 0.28f
+        private const val INNER_PADDING_RATIO_SQUARE = 0.095f
+        private const val INNER_PADDING_RATIO_CIRCULAR = 0.145f
+        private const val INNER_GAP_RATIO = 0.075f
+        private const val MINI_PADDING_RATIO_SQUARE = 0.12f
+        private const val MINI_PADDING_RATIO_CIRCULAR = 0.17f
+        private const val MINI_GAP_RATIO = 0.09f
     }
 }

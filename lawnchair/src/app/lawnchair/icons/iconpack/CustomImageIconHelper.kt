@@ -90,6 +90,12 @@ object CustomImageIconHelper {
     fun isFolderOverrideKey(key: ComponentKey): Boolean = key.componentName.packageName == FOLDER_OVERRIDE_PACKAGE
 
     @JvmStatic
+    fun extractFolderId(key: ComponentKey): Int? {
+        if (!isFolderOverrideKey(key)) return null
+        return key.componentName.className.removePrefix(FOLDER_CLASS_PREFIX).toIntOrNull()
+    }
+
+    @JvmStatic
     fun isCustomImagePack(packPackageName: String): Boolean = packPackageName == CUSTOM_IMAGE_PACK_PACKAGE
 
     fun encodeSpec(fileName: String, fitShape: Boolean): String {

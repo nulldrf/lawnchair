@@ -183,6 +183,49 @@ class CustomIconPack(context: Context, packPackageName: String) : IconPack(conte
         endCategory()
     }.flowOn(Dispatchers.IO)
 
+    /**
+     * Scans the pack's `drawable.xml` (and `appfilter.xml` fallback) for up to [limit] icons whose
+     * drawable name contains [query] (case-insensitive). Filters by name before resolving resource
+     * IDs and stops early at [limit] so quick-pick lookups stay fast even on large icon packs.
+     */
+    fun findMatchingIcons(query: String, limit: Int): List<IconPickerItem> {
+        if (query.isBlank() || limit <= 0) return emptyList()
+        val results = ArrayList<IconPickerItem>(limit)
+        val seen = HashSet<String>(limit)
+
+        val xml = openXml("drawable")
+        try {
+            val parser = xml?.parser
+            while (parser != null && results.size < limit && parser.next() != XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType != XmlPullParser.START_TAG || parser.name != "item") continue
+                val drawableName = parser["drawable"] ?: continue
+                if (!drawableName.contains(query, ignoreCase = true)) continue
+                if (!seen.add(drawableName)) continue
+                if (getDrawableId(drawableName) != 0) {
+                    results.add(IconPickerItem(packPackageName, drawableName, drawableName, IconType.Normal))
+                }
+            }
+        } catch (_: Throwable) {
+            // Fall through to appfilter fallback below
+        } finally {
+            xml?.close()
+        }
+
+        if (results.size < limit) {
+            loadBlocking()
+            for (entry in componentMap.values) {
+                if (results.size >= limit) break
+                val drawableName = entry.name
+                if (!drawableName.contains(query, ignoreCase = true)) continue
+                if (!seen.add(drawableName)) continue
+                if (getDrawableId(drawableName) != 0) {
+                    results.add(IconPickerItem(packPackageName, drawableName, drawableName, entry.type))
+                }
+            }
+        }
+        return results
+    }
+
     @SuppressLint("DiscouragedApi")
     private fun getDrawableId(name: String) = idCache.getOrPut(name) {
         packResources.getIdentifier(name, "drawable", packPackageName)

@@ -269,7 +269,7 @@ public class FloatingIconView extends FrameLayout implements
         if (v instanceof BubbleTextView) {
             ((BubbleTextView) v).getIconBounds(outViewBounds);
         } else if (v instanceof FolderIcon folderIcon) {
-            if (folderIcon.isCoverModeActive()) {
+            if (folderIcon.usesSingleIconPresentation()) {
                 folderIcon.getCoverIconBounds(outViewBounds);
             } else {
                 folderIcon.getPreviewBounds(outViewBounds);
@@ -568,13 +568,15 @@ public class FloatingIconView extends FrameLayout implements
         final BubbleTextView btv;
         if (v instanceof BubbleTextView) {
             btv = (BubbleTextView) v;
-        } else if (v instanceof FolderIcon folderIcon && folderIcon.isCoverModeActive()) {
+        } else if (v instanceof FolderIcon folderIcon && folderIcon.usesSingleIconPresentation()) {
             btv = folderIcon.getFolderName();
         } else {
             btv = null;
         }
         if (btv != null) {
-            ItemInfo effectiveInfo = (v instanceof FolderIcon folderIcon && folderIcon.isCoverModeActive())
+            ItemInfo effectiveInfo = (v instanceof FolderIcon folderIcon
+                    && folderIcon.isCoverModeActive()
+                    && !folderIcon.hasCustomIcon())
                     ? folderIcon.getCoverInfo()
                     : info;
             if (effectiveInfo instanceof ItemInfoWithIcon

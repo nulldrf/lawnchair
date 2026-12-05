@@ -4,7 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +26,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +49,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.data.iconoverride.IconOverride
 import app.lawnchair.data.iconoverride.IconOverrideRepository
+import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.icons.picker.IconEntry
 import app.lawnchair.icons.picker.IconPickerItem
@@ -52,8 +60,10 @@ import app.lawnchair.ui.preferences.LocalPreferenceInteractor
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
+import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import app.lawnchair.ui.preferences.destinations.icons.IconPackInfo
+import app.lawnchair.ui.preferences.navigation.CropCustomIcon
 import app.lawnchair.ui.preferences.navigation.IconPicker
 import app.lawnchair.ui.util.OnResult
 import app.lawnchair.util.requireSystemService
@@ -73,11 +83,20 @@ private const val TAG = "SelectIconPreference"
 fun SelectIconPreference(
     componentKey: ComponentKey,
     modifier: Modifier = Modifier,
+    displayLabel: String = "",
 ) {
     val context = LocalContext.current
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
-    val label = remember(componentKey) {
-        resolveAppLabel(context.requireSystemService(), componentKey)
+    val isFolder = remember(componentKey) {
+        CustomImageIconHelper.isFolderOverrideKey(componentKey)
+    }
+    val folderFallbackLabel = stringResource(id = R.string.folder_hint_text)
+    val label = remember(componentKey, displayLabel, isFolder, folderFallbackLabel) {
+        when {
+            displayLabel.isNotBlank() -> displayLabel
+            isFolder -> folderFallbackLabel
+            else -> resolveAppLabel(context.requireSystemService(), componentKey)
+        }
     }
     val iconPacks by LocalPreferenceInteractor.current.iconPacks.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
@@ -90,15 +109,30 @@ fun SelectIconPreference(
     val overrideItem by repo.observeTarget(componentKey).collectAsStateWithLifecycle<IconOverride?>(initialValue = null)
     val hasOverride = overrideItem != null
 
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            navController.navigate(
+                CropCustomIcon(
+                    uriString = uri.toString(),
+                    targetLabel = label,
+                ),
+            )
+        }
+    }
+
     // Apply icon immediately on tap — no pending/apply button needed
     fun applyItem(item: IconPickerItem) {
         scope.launch {
             repo.setOverride(componentKey, item)
-            // Refresh package icons while the model is still loaded; forceReload alone can
-            // skip PackageUpdatedTask and leave icon-cache entries that look "fresh".
-            // onAppIconChanged is @WorkerThread (blocking ShortcutManager query).
-            withContext(Dispatchers.IO) {
-                model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+            if (!isFolder) {
+                // Refresh package icons while the model is still loaded; forceReload alone can
+                // skip PackageUpdatedTask and leave icon-cache entries that look "fresh".
+                // onAppIconChanged is @WorkerThread (blocking ShortcutManager query).
+                withContext(Dispatchers.IO) {
+                    model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+                }
             }
             (context as Activity).let {
                 it.setResult(Activity.RESULT_OK)
@@ -110,11 +144,13 @@ fun SelectIconPreference(
     fun resetOverride() {
         scope.launch {
             repo.deleteOverride(componentKey)
-            // Refresh package icons while the model is still loaded; forceReload alone can
-            // skip PackageUpdatedTask and leave icon-cache entries that look "fresh".
-            // onAppIconChanged is @WorkerThread (blocking ShortcutManager query).
-            withContext(Dispatchers.IO) {
-                model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+            if (!isFolder) {
+                // Refresh package icons while the model is still loaded; forceReload alone can
+                // skip PackageUpdatedTask and leave icon-cache entries that look "fresh".
+                // onAppIconChanged is @WorkerThread (blocking ShortcutManager query).
+                withContext(Dispatchers.IO) {
+                    model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+                }
             }
             (context as Activity).let {
                 it.setResult(Activity.RESULT_OK)
@@ -129,190 +165,226 @@ fun SelectIconPreference(
         label = label,
         modifier = modifier,
     ) {
-        // ── Quick-pick strip ─────────────────────────────────────────────────
-        item {
-            // Resolve all packs up front, filter to only those with a real mapping
-            // (system pack always included, 3rd-party only if they have the icon)
-            // Triple: (IconPackInfo, Drawable?, IconEntry?) — entry is null for system
-            val resolvedStrip by produceState<List<Triple<IconPackInfo, Drawable?, IconEntry?>>>(
-                initialValue = emptyList(),
-                iconPacks,
-                componentKey,
-            ) {
-                launch(Dispatchers.IO) {
-                    val component = android.content.ComponentName(
-                        componentKey.componentName.packageName,
-                        componentKey.componentName.className,
-                    )
-                    val systemDrawable = context.packageManager
-                        .getApplicationIcon(componentKey.componentName.packageName)
-
-                    val result = mutableListOf<Triple<IconPackInfo, Drawable?, IconEntry?>>()
-
-                    iconPacks.forEach { iconPack ->
-                        if (iconPack.packageName.isEmpty()) {
-                            // System icons — always first, always shown, never duplicated
-                            result.add(0, Triple(iconPack, systemDrawable, null))
-                        } else {
-                            val pack = iconPackProvider.getIconPack(iconPack.packageName)
-                            pack?.loadBlocking()
-                            val entry = pack?.getIcon(component)
-                            if (entry != null) {
-                                // Pack has a real mapping — include with its actual IconEntry
-                                result.add(Triple(iconPack, pack.getIcon(entry, 0), entry))
-                            }
-                            // No mapping — skip entirely, no fallback
-                        }
-                    }
-                    value = result
-                }
-            }
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(id = R.string.pick_icon_quick_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(horizontal = 32.dp)
-                        .wrapContentHeight(Alignment.CenterVertically),
-                )
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+        // ── Quick-pick strip (app targets only) ──────────────────────────────
+        if (!isFolder) {
+            item {
+                // Resolve all packs up front, filter to only those with a real mapping
+                // (system pack always included, 3rd-party only if they have the icon)
+                // Triple: (IconPackInfo, Drawable?, IconEntry?) — entry is null for system
+                val resolvedStrip by produceState<List<Triple<IconPackInfo, Drawable?, IconEntry?>>>(
+                    initialValue = emptyList(),
+                    iconPacks,
+                    componentKey,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    ) {
-                        // Current state — mirrors LawnchairIconProvider.resolveIconEntry():
-                        // 1. Per-app override (IconOverrideRepository.overridesMap)
-                        // 2. Active icon pack (prefs.iconPackPackage — the single selected pack)
-                        // 3. System icon fallback
-                        val prefs = remember {
-                            app.lawnchair.preferences2.PreferenceManager2.getInstance(context)
-                        }
-                        val currentDrawable by produceState<Drawable?>(
-                            initialValue = null,
-                            componentKey,
-                            overrideItem,
-                        ) {
-                            launch(Dispatchers.IO) {
-                                val component = android.content.ComponentName(
-                                    componentKey.componentName.packageName,
-                                    componentKey.componentName.className,
-                                )
-                                val systemDrawable = context.packageManager
-                                    .getApplicationIcon(componentKey.componentName.packageName)
+                    launch(Dispatchers.IO) {
+                        val component = android.content.ComponentName(
+                            componentKey.componentName.packageName,
+                            componentKey.componentName.className,
+                        )
+                        val systemDrawable = context.packageManager
+                            .getApplicationIcon(componentKey.componentName.packageName)
 
-                                value = try {
-                                    // 1. Per-app override — same as overrideRepo.overridesMap lookup
-                                    val override = overrideItem?.iconPickerItem
-                                    if (override != null) {
-                                        val entry = override.toIconEntry()
-                                        if (entry.packPackageName.isNotEmpty()) {
-                                            iconPackProvider
-                                                .getIconPack(entry.packPackageName)
-                                                ?.loadBlocking()
-                                        }
-                                        iconPackProvider.getDrawable(entry, 0, componentKey.user)
-                                    } else {
-                                        // 2. Active icon packs in priority order — mirrors
-                                        //    LawnchairIconProvider multi-pack fallback resolution.
-                                        val activePackNames = app.lawnchair.icons.iconpack
-                                            .parseIconPackPackages(prefs.iconPackPackage.firstCached())
-                                        var packDrawable: Drawable? = null
-                                        for (activePackName in activePackNames) {
-                                            val activePack = iconPackProvider
-                                                .getIconPack(activePackName)
-                                                ?.also { it.loadBlocking() }
-                                                ?: continue
-                                            val entry = activePack.getCalendar(component)
-                                                ?: activePack.getIcon(component)
-                                                ?: continue
-                                            packDrawable = iconPackProvider.getDrawable(
-                                                entry,
-                                                0,
-                                                componentKey.user,
-                                            )
-                                            if (packDrawable != null) break
-                                        }
-                                        packDrawable
-                                    }
-                                } catch (_: Exception) {
-                                    null
-                                } ?: systemDrawable
+                        val result = mutableListOf<Triple<IconPackInfo, Drawable?, IconEntry?>>()
+
+                        iconPacks.forEach { iconPack ->
+                            if (iconPack.packageName.isEmpty()) {
+                                // System icons — always first, always shown, never duplicated
+                                result.add(0, Triple(iconPack, systemDrawable, null))
+                            } else {
+                                val pack = iconPackProvider.getIconPack(iconPack.packageName)
+                                pack?.loadBlocking()
+                                val entry = pack?.getIcon(component)
+                                if (entry != null) {
+                                    // Pack has a real mapping — include with its actual IconEntry
+                                    result.add(Triple(iconPack, pack.getIcon(entry, 0), entry))
+                                }
+                                // No mapping — skip entirely, no fallback
                             }
                         }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .padding(start = 12.dp, end = 8.dp)
-                                .size(64.dp),
+                        value = result
+                    }
+                }
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(id = R.string.pick_icon_quick_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 32.dp)
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(vertical = 12.dp),
                         ) {
-                            Image(
-                                painter = rememberDrawablePainter(currentDrawable),
-                                contentDescription = label,
+                            // Current state — mirrors LawnchairIconProvider.resolveIconEntry():
+                            // 1. Per-app override (IconOverrideRepository.overridesMap)
+                            // 2. Active icon packs in priority order
+                            // 3. System icon fallback
+                            val prefs = remember {
+                                app.lawnchair.preferences2.PreferenceManager2.getInstance(context)
+                            }
+                            val currentDrawable by produceState<Drawable?>(
+                                initialValue = null,
+                                componentKey,
+                                overrideItem,
+                            ) {
+                                launch(Dispatchers.IO) {
+                                    val component = android.content.ComponentName(
+                                        componentKey.componentName.packageName,
+                                        componentKey.componentName.className,
+                                    )
+                                    val systemDrawable = context.packageManager
+                                        .getApplicationIcon(componentKey.componentName.packageName)
+
+                                    value = try {
+                                        // 1. Per-app override — same as overrideRepo.overridesMap lookup
+                                        val override = overrideItem?.iconPickerItem
+                                        if (override != null) {
+                                            val entry = override.toIconEntry()
+                                            if (
+                                                entry.packPackageName.isNotEmpty() &&
+                                                !CustomImageIconHelper.isCustomImagePack(entry.packPackageName)
+                                            ) {
+                                                iconPackProvider
+                                                    .getIconPack(entry.packPackageName)
+                                                    ?.loadBlocking()
+                                            }
+                                            iconPackProvider.getDrawable(entry, 0, componentKey.user)
+                                        } else {
+                                            // 2. Active icon packs in priority order — mirrors
+                                            //    LawnchairIconProvider multi-pack fallback resolution.
+                                            val activePackNames = app.lawnchair.icons.iconpack
+                                                .parseIconPackPackages(prefs.iconPackPackage.firstCached())
+                                            var packDrawable: Drawable? = null
+                                            for (activePackName in activePackNames) {
+                                                val activePack = iconPackProvider
+                                                    .getIconPack(activePackName)
+                                                    ?.also { it.loadBlocking() }
+                                                    ?: continue
+                                                val entry = activePack.getCalendar(component)
+                                                    ?: activePack.getIcon(component)
+                                                    ?: continue
+                                                packDrawable = iconPackProvider.getDrawable(
+                                                    entry,
+                                                    0,
+                                                    componentKey.user,
+                                                )
+                                                if (packDrawable != null) break
+                                            }
+                                            packDrawable
+                                        }
+                                    } catch (_: Exception) {
+                                        null
+                                    } ?: systemDrawable
+                                }
+                            }
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .padding(4.dp)
-                                    .aspectRatio(1f),
-                            )
-                        }
-
-                        // Thin vertical divider
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(48.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant),
-                        )
-
-                        // Scrollable filtered pack variants
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(resolvedStrip) { (iconPack, drawable, entry) ->
-                                QuickPickStripItem(
-                                    drawable = drawable,
-                                    contentDescription = iconPack.name,
-                                    onClick = {
-                                        applyItem(
-                                            IconPickerItem(
-                                                packPackageName = iconPack.packageName,
-                                                // Use the actual drawable name from the pack's
-                                                // appfilter mapping, not the class simple name
-                                                drawableName = entry?.name
-                                                    ?: componentKey.componentName.className
-                                                        .substringAfterLast('.'),
-                                                label = iconPack.name,
-                                                type = entry?.type ?: IconType.Normal,
-                                            ),
-                                        )
-                                    },
+                                    .padding(start = 12.dp, end = 8.dp)
+                                    .size(64.dp),
+                            ) {
+                                Image(
+                                    painter = rememberDrawablePainter(currentDrawable),
+                                    contentDescription = label,
+                                    modifier = Modifier
+                                        .padding(4.dp)
+                                        .aspectRatio(1f),
                                 )
+                            }
+
+                            // Thin vertical divider
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(48.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant),
+                            )
+
+                            // Scrollable filtered pack variants
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(resolvedStrip) { (iconPack, drawable, entry) ->
+                                    QuickPickStripItem(
+                                        drawable = drawable,
+                                        contentDescription = iconPack.name,
+                                        onClick = {
+                                            applyItem(
+                                                IconPickerItem(
+                                                    packPackageName = iconPack.packageName,
+                                                    // Use the actual drawable name from the pack's
+                                                    // appfilter mapping, not the class simple name
+                                                    drawableName = entry?.name
+                                                        ?: componentKey.componentName.className
+                                                            .substringAfterLast('.'),
+                                                    label = iconPack.name,
+                                                    type = entry?.type ?: IconType.Normal,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
 
         // ── Reset to default ─────────────────────────────────────────────────
         if (hasOverride) {
-            preferenceGroupItems(1, isFirstChild = false) {
+            preferenceGroupItems(1, isFirstChild = isFolder) {
                 ClickablePreference(
                     label = stringResource(id = R.string.icon_picker_reset_to_default),
                     onClick = { resetOverride() },
                 )
             }
+        }
+
+        // ── Custom image from device ─────────────────────────────────────────
+        preferenceGroupItems(
+            count = 1,
+            isFirstChild = isFolder && !hasOverride,
+        ) {
+            PreferenceTemplate(
+                title = { Text(text = stringResource(id = R.string.custom_image_icon_label)) },
+                description = { Text(text = stringResource(id = R.string.custom_image_icon_description)) },
+                startWidget = {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                },
+                onClick = {
+                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    imagePickerLauncher.launch("image/*")
+                },
+            )
         }
 
         // ── Full pack list ───────────────────────────────────────────────────

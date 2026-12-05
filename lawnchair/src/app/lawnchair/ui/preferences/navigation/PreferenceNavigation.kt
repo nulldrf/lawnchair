@@ -29,6 +29,7 @@ import app.lawnchair.ui.preferences.destinations.AppDrawerGridPreferences
 import app.lawnchair.ui.preferences.destinations.AppDrawerPreferences
 import app.lawnchair.ui.preferences.destinations.BackupAndRestorePreference
 import app.lawnchair.ui.preferences.destinations.ColorStyleScreen
+import app.lawnchair.ui.preferences.destinations.CropCustomIconPreference
 import app.lawnchair.ui.preferences.destinations.CustomIconShapePreference
 import app.lawnchair.ui.preferences.destinations.DebugMenuPreferences
 import app.lawnchair.ui.preferences.destinations.DismissedPredictionAppsPreferences
@@ -228,11 +229,21 @@ fun PreferenceNavigation(
             val args: SelectIcon = backStackEntry.toRoute()
             val componentKey = args.componentKey
             val key = ComponentKey.fromString(componentKey)!!
-            SelectIconPreference(key)
+            SelectIconPreference(
+                componentKey = key,
+                displayLabel = args.displayLabel,
+            )
         }
         composable<IconPicker> { backStackEntry ->
             val args: IconPicker = backStackEntry.toRoute()
             IconPickerPreference(packageName = args.packageName)
+        }
+        composable<CropCustomIcon> { backStackEntry ->
+            val args: CropCustomIcon = backStackEntry.toRoute()
+            CropCustomIconPreference(
+                initialUriString = args.uriString,
+                targetLabel = args.targetLabel,
+            )
         }
 
         composable<ExperimentalFeatures>(

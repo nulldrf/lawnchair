@@ -180,6 +180,7 @@ class LawnchairIconProvider @Inject constructor(
         themeManager.addChangeListener {
             Executors.MODEL_EXECUTOR.execute {
                 updateSystemState()
+                FolderCustomIconHelper.invalidateCache()
                 val appState = LauncherAppState.getInstance(context)
                 appState.iconCache.clearMemoryCache()
                 LauncherIcons.clearPool(context)
@@ -194,6 +195,7 @@ class LawnchairIconProvider @Inject constructor(
             .onEach {
                 Executors.MODEL_EXECUTOR.execute {
                     updateSystemState()
+                    FolderCustomIconHelper.invalidateCache()
                     val appState = LauncherAppState.getInstance(context)
                     appState.iconCache.clearMemoryCache()
                     LauncherIcons.clearPool(context)
@@ -269,7 +271,9 @@ class LawnchairIconProvider @Inject constructor(
                     overrideEntry = overrideEntry.resolveDynamicCalendar(getDay())
                 }
                 iconPackProvider.getDrawable(overrideEntry, iconDpi, user)?.let { overrideDrawable ->
-                    return if (forceMono) {
+                    val isCustomImage = app.lawnchair.icons.iconpack.CustomImageIconHelper
+                        .isCustomImagePack(overrideEntry.packPackageName)
+                    return if (forceMono && !isCustomImage) {
                         applyForcedMonochromeIfNeeded(
                             drawable = overrideDrawable,
                             isFromIconPack = overrideEntry.packPackageName.isNotEmpty(),

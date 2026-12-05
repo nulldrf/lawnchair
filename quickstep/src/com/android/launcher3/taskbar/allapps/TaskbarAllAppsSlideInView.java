@@ -44,6 +44,7 @@ import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -248,24 +249,17 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         setTranslationShift(mTranslationShift);
     }
 
-    /**
-     * LC-Note: System cross-window blur has been replaced by HokoBlur.
-     *
-     * <p>Two solid-colour paths remain:
-     * <ul>
-     *   <li>No sheet (phone) → opaque {@code AllAppsScrimColor}</li>
-     *   <li>Sheet (tablet)   → Lawnchair-aware background colour (honours user prefs)</li>
-     * </ul>
-     */
     @Override
     protected int getScrimColor(Context context) {
         if (!mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()) {
+            // Always use an opaque scrim if there's no sheet.
             return ColorTokens.AllAppsScrimColor.resolveColor(context);
+        } else if (!Flags.allAppsBlur()) {
+            // If there's a sheet but no blur, use the old scrim color.
+            return LawnchairUtilsKt.getAllAppsBackgroundColor(
+                    context, ColorTokens.WidgetsPickerScrim.resolveColor(context));
         }
-        // Tablet sheet: use the Lawnchair-aware colour that respects the user's
-        // chosen background colour and opacity.
-        return LawnchairUtilsKt.getAllAppsBackgroundColor(
-                context, ColorTokens.WidgetsPickerScrim.resolveColor(context));
+        return ColorTokens.AllAppsScrimColor.resolveColor(context);
     }
 
     @Override

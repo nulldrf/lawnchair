@@ -80,19 +80,27 @@ object FolderCustomIconHelper {
      * Safe to invoke from a background thread (may decode PNG or load icon-pack resources).
      */
     @JvmStatic
-    fun resolveFullDrawable(context: Context, folderId: Int): Drawable? {
+    @JvmOverloads
+    fun resolveFullDrawable(
+        context: Context,
+        folderId: Int,
+        iconDpi: Int = LauncherAppState.getIDP(context).fillResIconDpi,
+    ): Drawable? {
         val item = getOverrideItem(context, folderId) ?: return null
-        return resolveItemDrawable(context, item)
+        return resolveItemDrawable(context, item, iconDpi)
     }
 
-    private fun resolveItemDrawable(context: Context, item: IconPickerItem): Drawable? {
+    private fun resolveItemDrawable(
+        context: Context,
+        item: IconPickerItem,
+        iconDpi: Int = LauncherAppState.getIDP(context).fillResIconDpi,
+    ): Drawable? {
         val iconPackProvider = IconPackProvider.INSTANCE.get(context)
         var entry = item.toIconEntry()
         if (entry.type == IconType.Calendar) {
             val day = Calendar.getInstance().get(Calendar.DAY_OF_MONTH) - 1
             entry = entry.resolveDynamicCalendar(day)
         }
-        val iconDpi = LauncherAppState.getIDP(context).fillResIconDpi
         return try {
             iconPackProvider.getDrawable(entry, iconDpi, Process.myUserHandle())
         } catch (t: Throwable) {

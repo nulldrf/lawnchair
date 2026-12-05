@@ -481,6 +481,52 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     /**
+     * Lawnchair: Applies a custom folder icon drawable without attaching an ItemInfo tag or
+     * swipe gesture listener. Used by {@link FolderIcon} when the folder has a custom icon override.
+     */
+    @UiThread
+    public void applyCustomFolderIcon(@NonNull FastBitmapDrawable icon, @Nullable DotInfo dotInfo) {
+        if (mIconLoadRequest != null) {
+            mIconLoadRequest.cancel();
+            mIconLoadRequest = null;
+        }
+        setTag(null);
+        setIcon(icon);
+        mDotParams.appColor = icon.getIconColor();
+        mDotParams.dotColor = ColorTokens.DotColor.resolveColor(getContext());
+        applyDirectDotInfo(dotInfo, false /* animate */);
+    }
+
+    /**
+     * Lawnchair: Applies a precomputed {@link DotInfo} (such as a folder's aggregated dot) directly
+     * onto this view's icon without looking up a single app's dot info.
+     */
+    @UiThread
+    public void applyDirectDotInfo(@Nullable DotInfo dotInfo, boolean animate) {
+        if (mIcon == null) {
+            return;
+        }
+        boolean wasDotted = mDotInfo != null;
+        mDotInfo = dotInfo;
+        boolean isDotted = mDotInfo != null;
+        float newDotScale = isDotted ? 1f : 0f;
+        if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
+            mDotRenderer = mActivity.getDeviceProfile().mDotRendererAllApps;
+        } else {
+            mDotRenderer = mActivity.getDeviceProfile().mDotRendererWorkSpace;
+        }
+        if (wasDotted || isDotted) {
+            if (animate && (wasDotted ^ isDotted) && isShown()) {
+                animateDotScale(newDotScale);
+            } else {
+                cancelDotScaleAnim();
+                mDotParams.scale = newDotScale;
+                invalidate();
+            }
+        }
+    }
+
+    /**
      * Lawnchair: Clears the cover icon and notification dot applied by {@link #applyCoverIcon}.
      */
     @UiThread
@@ -1662,7 +1708,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             // Optimization: Starting in N, pre-uploads the bitmap to RenderThread.
             info.bitmap.icon.prepareToDraw();
 
-            if (getParent() instanceof FolderIcon folderIcon && folderIcon.isCoverModeActive()) {
+            if (getParent() instanceof FolderIcon folderIcon
+                    && folderIcon.isCoverModeActive()
+                    && !folderIcon.hasCustomIcon()) {
                 applyCoverIcon(info);
             } else if (info instanceof AppInfo) {
                 applyFromApplicationInfo((AppInfo) info);

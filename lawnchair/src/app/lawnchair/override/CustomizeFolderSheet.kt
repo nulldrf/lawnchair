@@ -1,5 +1,6 @@
 package app.lawnchair.override
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.AnimatedContent
@@ -10,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +25,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -34,8 +41,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,13 +54,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.lawnchair.BlankActivity
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.data.iconoverride.IconOverrideRepository
+import app.lawnchair.icons.FolderCustomIconHelper
+import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.ui.ModalBottomSheetContent
+import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.preferences.navigation.SelectIcon
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
@@ -63,10 +80,13 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Displays a Material 3 Expressive bottom sheet to customize a home-screen or dock folder
- * (renaming the folder and toggling Cover Mode).
+ * (renaming the folder, changing its custom icon, and toggling Cover Mode).
  */
 fun showCustomizeFolderSheet(
     launcher: LawnchairLauncher,
@@ -83,8 +103,55 @@ fun showCustomizeFolderSheet(
         var coverMode by remember(folderInfo) {
             mutableStateOf(folderInfo.isCoverMode())
         }
-        val previewData = remember(folderInfo) {
+        var iconRefreshNonce by remember(folderInfo) {
+            mutableIntStateOf(0)
+        }
+        val basePreviewData = remember(folderInfo) {
             resolveFolderPreviewData(launcher, folderInfo)
+        }
+        val customIconDrawable by produceState<Drawable?>(
+            initialValue = null,
+            folderInfo.id,
+            iconRefreshNonce,
+        ) {
+            value = withContext(Dispatchers.IO) {
+                FolderCustomIconHelper.resolvePreviewDrawableBlocking(launcher, folderInfo.id)
+            }
+        }
+        val customIconDescription = remember(folderInfo.id, iconRefreshNonce) {
+            FolderCustomIconHelper.describeOverride(launcher, folderInfo.id)
+        }
+        val previewData = remember(basePreviewData, customIconDrawable) {
+            basePreviewData.copy(customIconDrawable = customIconDrawable)
+        }
+
+        val scope = rememberCoroutineScope()
+        val folderKey = remember(folderInfo.id) {
+            CustomImageIconHelper.folderOverrideKey(folderInfo.id)
+        }
+        val openIconPicker = {
+            val label = title.trim().ifEmpty { launcher.getString(R.string.folder_hint_text) }
+            val route = SelectIcon(
+                componentKey = folderKey.toString(),
+                displayLabel = label,
+            )
+            val intent = PreferenceActivity.createIntent(launcher, route)
+            scope.launch {
+                val result = BlankActivity.startBlankActivityForResult(launcher, intent)
+                if (result.resultCode == Activity.RESULT_OK) {
+                    folderIcon.onCustomIconChanged()
+                    iconRefreshNonce++
+                }
+            }
+            Unit
+        }
+        val resetFolderIcon = {
+            scope.launch {
+                IconOverrideRepository.INSTANCE.get(launcher).deleteOverride(folderKey)
+                folderIcon.onCustomIconChanged()
+                iconRefreshNonce++
+            }
+            Unit
         }
 
         CustomizeFolderContent(
@@ -92,8 +159,11 @@ fun showCustomizeFolderSheet(
             initialTitle = initialTitle,
             coverMode = coverMode,
             previewData = previewData,
+            customIconDescription = customIconDescription,
             onTitleChange = { title = it },
             onCoverModeChange = { coverMode = it },
+            onChangeIcon = openIconPicker,
+            onResetIcon = resetFolderIcon,
             onCancel = { close(true) },
             onSave = {
                 val trimmedTitle = title.trim()
@@ -116,6 +186,7 @@ data class FolderPreviewData(
     val previewDrawables: List<Drawable>,
     val coverDrawable: Drawable?,
     val coverAppLabel: String?,
+    val customIconDrawable: Drawable? = null,
 )
 
 private fun resolveFolderPreviewData(
@@ -163,14 +234,18 @@ fun CustomizeFolderContent(
     initialTitle: String,
     coverMode: Boolean,
     previewData: FolderPreviewData,
+    customIconDescription: String?,
     onTitleChange: (String) -> Unit,
     onCoverModeChange: (Boolean) -> Unit,
+    onChangeIcon: () -> Unit,
+    onResetIcon: () -> Unit,
     onCancel: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val canEnableCoverMode = previewData.coverDrawable != null
     val isCoverPreview = coverMode && canEnableCoverMode
+    val hasCustomIcon = previewData.customIconDrawable != null
 
     ModalBottomSheetContent(
         modifier = modifier,
@@ -187,6 +262,7 @@ fun CustomizeFolderContent(
                     title = title,
                     isCoverPreview = isCoverPreview,
                     previewData = previewData,
+                    onChangeIcon = onChangeIcon,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
@@ -222,8 +298,31 @@ fun CustomizeFolderContent(
 
                 PreferenceGroup(
                     description = stringResource(R.string.folder_cover_mode_reorder_hint),
-                    showDescription = isCoverPreview,
+                    showDescription = isCoverPreview && !hasCustomIcon,
                 ) {
+                    PreferenceTemplate(
+                        title = { Text(text = stringResource(R.string.folder_icon_label)) },
+                        description = {
+                            Text(
+                                text = customIconDescription
+                                    ?: stringResource(R.string.folder_icon_default),
+                            )
+                        },
+                        endWidget = if (hasCustomIcon) {
+                            {
+                                IconButton(onClick = onResetIcon) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.RestartAlt,
+                                        contentDescription = stringResource(R.string.folder_icon_reset_cd),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = onChangeIcon,
+                    )
                     SwitchPreference(
                         checked = coverMode,
                         onCheckedChange = onCoverModeChange,
@@ -253,16 +352,29 @@ fun CustomizeFolderContent(
     )
 }
 
+private enum class FolderPreviewMode {
+    CUSTOM_ICON,
+    COVER_MODE,
+    NORMAL_GRID,
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FolderPreviewCard(
     title: String,
     isCoverPreview: Boolean,
     previewData: FolderPreviewData,
+    onChangeIcon: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val hasCustomIcon = previewData.customIconDrawable != null
+    val previewMode = when {
+        hasCustomIcon -> FolderPreviewMode.CUSTOM_ICON
+        isCoverPreview -> FolderPreviewMode.COVER_MODE
+        else -> FolderPreviewMode.NORMAL_GRID
+    }
 
     Surface(
         modifier = modifier,
@@ -276,25 +388,64 @@ private fun FolderPreviewCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AnimatedContent(
-                targetState = isCoverPreview,
-                transitionSpec = {
-                    (fadeIn(animationSpec = effectsSpec) + scaleIn(initialScale = 0.86f, animationSpec = spatialSpec))
-                        .togetherWith(
-                            fadeOut(animationSpec = effectsSpec) + scaleOut(targetScale = 0.86f, animationSpec = effectsSpec),
-                        )
-                },
-                label = "folder_cover_preview",
-            ) { showCover ->
-                if (showCover && previewData.coverDrawable != null) {
-                    Image(
-                        painter = rememberDrawablePainter(drawable = previewData.coverDrawable),
-                        contentDescription = null,
-                        modifier = Modifier.size(60.dp),
+            Box(
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.folder_icon_change_cd),
+                        onClick = onChangeIcon,
                     )
-                } else {
-                    FolderGridPreviewIcon(
-                        drawables = previewData.previewDrawables,
+                    .padding(6.dp),
+            ) {
+                AnimatedContent(
+                    targetState = Pair(previewMode, previewData.customIconDrawable),
+                    transitionSpec = {
+                        (fadeIn(animationSpec = effectsSpec) + scaleIn(initialScale = 0.86f, animationSpec = spatialSpec))
+                            .togetherWith(
+                                fadeOut(animationSpec = effectsSpec) + scaleOut(targetScale = 0.86f, animationSpec = effectsSpec),
+                            )
+                    },
+                    label = "folder_icon_preview",
+                ) { (mode, customDrawable) ->
+                    when {
+                        mode == FolderPreviewMode.CUSTOM_ICON && customDrawable != null -> {
+                            Image(
+                                painter = rememberDrawablePainter(drawable = customDrawable),
+                                contentDescription = stringResource(R.string.folder_icon_change_cd),
+                                modifier = Modifier.size(60.dp),
+                            )
+                        }
+
+                        mode == FolderPreviewMode.COVER_MODE && previewData.coverDrawable != null -> {
+                            Image(
+                                painter = rememberDrawablePainter(drawable = previewData.coverDrawable),
+                                contentDescription = stringResource(R.string.folder_icon_change_cd),
+                                modifier = Modifier.size(60.dp),
+                            )
+                        }
+
+                        else -> {
+                            FolderGridPreviewIcon(
+                                drawables = previewData.previewDrawables,
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .padding(4.dp)
+                            .size(12.dp),
                     )
                 }
             }
@@ -314,28 +465,42 @@ private fun FolderPreviewCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
+            val highlightPill = hasCustomIcon || isCoverPreview
             Surface(
                 shape = CircleShape,
-                color = if (isCoverPreview) {
+                color = if (highlightPill) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerHighest
                 },
             ) {
-                val hintText = if (isCoverPreview) {
-                    val appLabel = previewData.coverAppLabel
-                    if (appLabel != null) {
-                        stringResource(R.string.folder_cover_mode_preview_hint, appLabel)
-                    } else {
-                        stringResource(R.string.folder_cover_mode_preview_hint_generic)
+                val hintText = when {
+                    hasCustomIcon && isCoverPreview -> {
+                        val appLabel = previewData.coverAppLabel
+                        if (appLabel != null) {
+                            stringResource(R.string.folder_custom_icon_cover_preview_hint, appLabel)
+                        } else {
+                            stringResource(R.string.folder_custom_icon_cover_preview_hint_generic)
+                        }
                     }
-                } else {
-                    stringResource(R.string.folder_normal_preview_hint)
+
+                    hasCustomIcon -> stringResource(R.string.folder_custom_icon_preview_hint)
+
+                    isCoverPreview -> {
+                        val appLabel = previewData.coverAppLabel
+                        if (appLabel != null) {
+                            stringResource(R.string.folder_cover_mode_preview_hint, appLabel)
+                        } else {
+                            stringResource(R.string.folder_cover_mode_preview_hint_generic)
+                        }
+                    }
+
+                    else -> stringResource(R.string.folder_normal_preview_hint)
                 }
                 Text(
                     text = hintText,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (isCoverPreview) {
+                    color = if (highlightPill) {
                         MaterialTheme.colorScheme.onSecondaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant

@@ -215,11 +215,18 @@ data object AboutLicenses : PreferenceRoute, PreferenceDeepLink {
 data class SelectIcon(
     // assuming componentKey is a ComponentKey.toString()
     val componentKey: String,
+    val displayLabel: String = "",
 ) : PreferenceRoute
 
 // default to empty
 @Serializable
 data class IconPicker(val packageName: String = "") : PreferenceRoute
+
+@Serializable
+data class CropCustomIcon(
+    val uriString: String,
+    val targetLabel: String = "",
+) : PreferenceRoute
 
 @Serializable
 data class ColorSelection(val prefKey: String) : PreferenceRoute

@@ -73,6 +73,7 @@ import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.icons.DotRenderer;
+import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.InstanceId;
@@ -91,7 +92,9 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.FloatingIconViewCompanion;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
 
+import app.lawnchair.data.iconoverride.IconOverrideRepository;
 import app.lawnchair.gestures.FolderCoverGestureListener;
+import app.lawnchair.icons.FolderCustomIconHelper;
 import app.lawnchair.theme.ThemeProvider;
 
 import java.util.ArrayList;
@@ -140,11 +143,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private final ThemeProvider.ColorSchemeChangeListener mColorSchemeChangeListener =
             () -> {
                 mPreviewItemManager.invalidateColors();
-                if (isCoverModeActive()) {
+                if (usesSingleIconPresentation()) {
                     updateCoverMode();
                 }
                 invalidate();
             };
+
+    private final Runnable mFolderOverrideListener = this::onCustomIconChanged;
     private PreviewItemDrawingParams mTmpParams = new PreviewItemDrawingParams(0, 0, 0);
     private List<ItemInfo> mCurrentPreviewItems = new ArrayList<>();
 
@@ -200,12 +205,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         ThemeProvider.INSTANCE.get(getContext()).addListener(mColorSchemeChangeListener);
+        IconOverrideRepository.INSTANCE.get(getContext())
+                .addFolderOverrideListener(mFolderOverrideListener);
+        if (hasCustomIcon()) {
+            updateCoverMode();
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         ThemeProvider.INSTANCE.get(getContext()).removeListener(mColorSchemeChangeListener);
+        IconOverrideRepository.INSTANCE.get(getContext())
+                .removeFolderOverrideListener(mFolderOverrideListener);
     }
 
     public static <T extends Context & ActivityContext> FolderIcon inflateFolderAndIcon(int resId,
@@ -429,7 +441,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 to.offset(center[0] - animateView.getMeasuredWidth() / 2,
                         center[1] - animateView.getMeasuredHeight() / 2);
 
-                float finalAlpha = (index < MAX_NUM_ITEMS_IN_PREVIEW && !isCoverModeActive()) ? 1f : 0f;
+                float finalAlpha = (index < MAX_NUM_ITEMS_IN_PREVIEW
+                        && !usesSingleIconPresentation()) ? 1f : 0f;
 
                 float finalScale = scale * scaleRelativeToDragLayer;
 
@@ -552,7 +565,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             mDotScale = newDotScale;
             invalidate();
         }
-        if (isCoverModeActive()) {
+        if (hasCustomIcon()) {
+            if (isCoverModeActive()) {
+                ItemInfoWithIcon coverInfo = getCoverInfo();
+                if (coverInfo != null) {
+                    mFolderName.applyDotState(coverInfo, isShown());
+                } else {
+                    mFolderName.applyDirectDotInfo(mDotInfo.hasDot() ? mDotInfo : null, isShown());
+                }
+            } else {
+                mFolderName.applyDirectDotInfo(mDotInfo.hasDot() ? mDotInfo : null, isShown());
+            }
+        } else if (isCoverModeActive()) {
             ItemInfoWithIcon coverInfo = getCoverInfo();
             if (coverInfo != null) {
                 mFolderName.applyDotState(coverInfo, isShown());
@@ -588,7 +612,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void animateDotScale(float... dotScales) {
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             mFolderName.animateDotScale(dotScales);
             return;
         }
@@ -604,7 +628,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public boolean hasDot() {
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             return mFolderName != null && mFolderName.hasDot();
         }
         return mDotInfo != null && mDotInfo.hasDot();
@@ -634,7 +658,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Override
     public void setIconVisible(boolean visible) {
         mBackgroundIsVisible = visible;
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             mFolderName.setIconVisible(visible);
         }
         invalidate();
@@ -650,6 +674,22 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     public PreviewItemManager getPreviewItemManager() {
         return mPreviewItemManager;
+    }
+
+    /**
+     * Lawnchair: Returns whether this folder currently has a custom icon override applied.
+     */
+    public boolean hasCustomIcon() {
+        return mInfo != null && !isInAppDrawer()
+                && FolderCustomIconHelper.hasCustomIcon(getContext(), mInfo.id);
+    }
+
+    /**
+     * Lawnchair: Returns whether this folder should render as a single full-size icon via
+     * {@link #mFolderName} (either because a custom folder icon is set or Cover Mode is active).
+     */
+    public boolean usesSingleIconPresentation() {
+        return hasCustomIcon() || isCoverModeActive();
     }
 
     /**
@@ -684,8 +724,37 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Refreshes the folder icon presentation after changing or resetting its custom icon.
+     */
+    public void onCustomIconChanged() {
+        updateCoverMode();
+        updateDotInfo();
+        invalidate();
+        requestLayout();
+    }
+
+    private void applyResolvedCustomFolderIcon(@NonNull FastBitmapDrawable icon) {
+        if (mFolderName == null || !hasCustomIcon()) {
+            return;
+        }
+        mFolderName.applyCustomFolderIcon(
+                icon,
+                (!isCoverModeActive() && mDotInfo.hasDot()) ? mDotInfo : null);
+        if (isCoverModeActive()) {
+            ItemInfoWithIcon coverInfo = getCoverInfo();
+            if (coverInfo != null) {
+                mFolderName.applyDotState(coverInfo, false /* animate */);
+            }
+        }
+        mFolderName.setIconVisible(mBackgroundIsVisible);
+        mFolderName.setForceHideDot(mForceHideDot);
+        invalidate();
+    }
+
+    /**
      * Lawnchair: Synchronizes {@link #mFolderName}'s layout, compound icon, dot state, and swipe
-     * gesture listener with the current Cover Mode state without modifying the folder's title.
+     * gesture listener with the current custom folder icon / Cover Mode state without modifying
+     * the folder's title.
      */
     private void updateCoverMode() {
         if (mFolderName == null || mActivity == null || mInfo == null) {
@@ -694,8 +763,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
         DeviceProfile grid = mActivity.getDeviceProfile();
 
-        if (isCoverModeActive()) {
-            ItemInfoWithIcon coverInfo = getCoverInfo();
+        boolean customIcon = hasCustomIcon();
+        boolean coverMode = isCoverModeActive();
+
+        if (customIcon || coverMode) {
             lp.topMargin = 0;
             if (isInAppDrawer()) {
                 mFolderName.setCompoundDrawablePadding(
@@ -703,17 +774,42 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             } else {
                 mFolderName.setCompoundDrawablePadding(grid.iconDrawablePaddingPx);
             }
-            if (coverInfo != null) {
-                mFolderName.applyCoverIcon(coverInfo);
-                mFolderName.setIconVisible(mBackgroundIsVisible);
-                mFolderName.setForceHideDot(mForceHideDot);
+            if (customIcon) {
+                FastBitmapDrawable cached = FolderCustomIconHelper
+                        .getCachedFastBitmapDrawable(getContext(), mInfo.id);
+                if (cached != null) {
+                    applyResolvedCustomFolderIcon(cached);
+                } else {
+                    int expectedFolderId = mInfo.id;
+                    FolderCustomIconHelper.loadFastBitmapDrawableAsync(
+                            getContext(),
+                            expectedFolderId,
+                            drawable -> {
+                                if (drawable != null && mInfo != null
+                                        && mInfo.id == expectedFolderId && hasCustomIcon()) {
+                                    applyResolvedCustomFolderIcon(drawable);
+                                }
+                            });
+                }
+            } else {
+                ItemInfoWithIcon coverInfo = getCoverInfo();
+                if (coverInfo != null) {
+                    mFolderName.applyCoverIcon(coverInfo);
+                    mFolderName.setIconVisible(mBackgroundIsVisible);
+                    mFolderName.setForceHideDot(mForceHideDot);
+                }
             }
-            // Keep mFolderName VISIBLE so the cover icon stays visible in the dock even when
+            // Keep mFolderName VISIBLE so the single icon stays visible in the dock even when
             // dock labels are hidden (mIsTextVisible == false).
             mFolderName.setVisibility(VISIBLE);
             mFolderName.setTextVisibility(mIsTextVisible);
-            if (mCoverGestureListener == null && !isInAppDrawer()) {
-                mCoverGestureListener = new FolderCoverGestureListener(this);
+            if (coverMode && !isInAppDrawer()) {
+                if (mCoverGestureListener == null) {
+                    mCoverGestureListener = new FolderCoverGestureListener(this);
+                }
+            } else {
+                mCoverGestureListener = null;
+                mShouldHandleCoverSwipeTouch = false;
             }
         } else {
             if (isInAppDrawer()) {
@@ -759,7 +855,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         mPreviewItemManager.recomputePreviewDrawingParams();
 
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             if (mBackground.mIsAccepting && !mBackground.drawingDelegated()) {
                 mBackground.drawBackground(canvas);
                 mBackground.drawBackgroundStroke(canvas);
@@ -819,7 +915,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     /** Sets the visibility of the icon's title text */
     public void setTextVisible(boolean visible) {
         mIsTextVisible = visible;
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             mFolderName.setVisibility(VISIBLE);
             mFolderName.setTextVisibility(visible);
         } else {
@@ -855,7 +951,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      */
     public void updatePreviewItems(Predicate<ItemInfo> itemCheck) {
         mPreviewItemManager.updatePreviewItems(itemCheck);
-        if (isCoverModeActive()) {
+        if (isCoverModeActive() && !hasCustomIcon()) {
             ItemInfoWithIcon coverInfo = getCoverInfo();
             if (coverInfo != null && itemCheck.test(coverInfo)) {
                 updateCoverMode();
@@ -999,7 +1095,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @NonNull
     @Override
     public SafeCloseable prepareDrawDragView() {
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             boolean prevTextVisible = getTextVisible();
             mFolderName.setTextVisibility(false);
             mFolderName.setForceHideDot(true);
@@ -1013,7 +1109,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     public void getWorkspaceVisualDragBounds(Rect bounds) {
-        if (isCoverModeActive()) {
+        if (usesSingleIconPresentation()) {
             getCoverIconBounds(bounds);
         } else {
             getPreviewBounds(bounds);

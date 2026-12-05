@@ -107,6 +107,9 @@ class IconPackProvider @Inject constructor(
     }
 
     fun getDrawable(iconEntry: IconEntry, iconDpi: Int, user: UserHandle): Drawable? {
+        if (CustomImageIconHelper.isCustomImagePack(iconEntry.packPackageName)) {
+            return CustomImageIconHelper.loadDrawable(context, iconEntry)
+        }
         val iconPack = getIconPackOrSystem(iconEntry.packPackageName) ?: return null
         iconPack.loadBlocking()
         val drawable = iconPack.getIcon(iconEntry, iconDpi) ?: return null

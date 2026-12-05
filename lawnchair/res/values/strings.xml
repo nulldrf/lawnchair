@@ -164,6 +164,13 @@
     <string name="sort_active_items_action">Sort active items</string>
     <string name="customize_folder_title">Customize folder</string>
     <string name="open_folder_action">Open folder</string>
+    <string name="folder_icon_label">Folder icon</string>
+    <string name="folder_icon_default">Default</string>
+    <string name="folder_icon_change_cd">Change folder icon</string>
+    <string name="folder_icon_reset_cd">Reset folder icon</string>
+    <string name="folder_custom_icon_preview_hint">Custom icon \u00B7 Tap to open folder</string>
+    <string name="folder_custom_icon_cover_preview_hint">Custom icon \u00B7 Tap for %1$s \u00B7 Swipe for folder</string>
+    <string name="folder_custom_icon_cover_preview_hint_generic">Custom icon \u00B7 Tap for first app \u00B7 Swipe for folder</string>
     <string name="folder_cover_mode_label">Cover mode</string>
     <string name="folder_cover_mode_description">Show the first app as the folder icon. Tap to launch it or swipe to open the folder.</string>
     <string name="folder_cover_mode_reorder_hint">Reorder apps inside the folder to change the cover icon. The folder name is unaffected.</string>
@@ -389,7 +396,18 @@
     <string name="icon_pack_external_picker">Open external picker</string>
     <string name="pick_icon_from_label">Pick icon from</string>
     <string name="icon_picker_load_failed">Couldn\'t load more icons</string>
-	<string name="pick_icon_quick_label">Quick pick</string>
+    <string name="pick_icon_quick_label">Quick pick</string>
+    <string name="custom_image_icon_label">Custom image</string>
+    <string name="custom_image_icon_description">Choose and crop an image from your device</string>
+    <string name="crop_custom_icon_title">Adjust icon</string>
+    <string name="crop_custom_icon_reselect">Change</string>
+    <string name="crop_custom_icon_hint">Drag to move \u00B7 Pinch to zoom</string>
+    <string name="crop_custom_icon_rotate">Rotate 90\u00B0</string>
+    <string name="crop_custom_icon_reset">Reset crop</string>
+    <string name="crop_custom_icon_mode_fill_shape">Fill shape</string>
+    <string name="crop_custom_icon_mode_keep_transparent">Keep transparent</string>
+    <string name="crop_custom_icon_load_error">Couldn\'t load the selected image</string>
+    <string name="crop_custom_icon_save_error">Couldn\'t save the cropped icon</string>
 
     <!-- Icon shapes  -->
     <string name="icon_shape_system">System</string>

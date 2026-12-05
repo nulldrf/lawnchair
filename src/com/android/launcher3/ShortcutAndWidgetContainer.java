@@ -80,6 +80,14 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         setClipToPadding(false);
     }
 
+    @Override
+    public boolean hasOverlappingRendering() {
+        // Grid children occupy disjoint cells and manage their own overlapping rendering;
+        // skipping a container-level alpha saveLayer avoids tightly clipping outer edges
+        // during Home <-> All Apps fades.
+        return false;
+    }
+
     public void setCellDimensions(int cellWidth, int cellHeight, int countX, int countY,
             Point borderSpace) {
         mCellWidth = cellWidth;

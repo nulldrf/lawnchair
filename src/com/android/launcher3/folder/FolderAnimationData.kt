@@ -63,7 +63,8 @@ data class FolderAnimationData(
             val layoutParams = layoutParams as BaseDragLayer.LayoutParams
             val previewBackground = folderIcon.mBackground
 
-            if (folderIcon.layoutRule.iconSize <= 0f) {
+            val isEnlarged = folderIcon.isEnlargedActive
+            if (!isEnlarged && folderIcon.layoutRule.iconSize <= 0f) {
                 folderIcon.previewItemManager.recomputePreviewDrawingParams()
             }
 
@@ -87,7 +88,24 @@ data class FolderAnimationData(
                     ?: mActivityContext.deviceProfile.iconSizePx.toFloat())
                     .takeIf { it.isFinite() && it > 0f } ?: 1f
             val initialFolderSize = (scaledFolderRadius * 2) * scaleRelativeToDragLayer
-            val rawInitialFolderScale = previewSize / baseIconSize * scaleRelativeToDragLayer
+            val rawInitialFolderScale =
+                if (isEnlarged) {
+                    val enlargedSlotSize = folderIcon.enlargedAnimationBaseSlotSizePx
+                    if (enlargedSlotSize > 0f) {
+                        // Normal 2x2 enlarged grid: match primary quadrant icon scale so quadrant
+                        // icons track smoothly at initialIconScale = 1 while mini-cluster icons
+                        // smoothly grow out of their bottom-right mini slots.
+                        (enlargedSlotSize / baseIconSize) * scaleRelativeToDragLayer
+                    } else {
+                        // Enlarged Cover Mode / Custom Folder Icon: scale the folder content grid
+                        // uniformly from the 2x2 card footprint into the opened folder.
+                        val targetSpan =
+                            maxOf(layoutParams.width, contentAreaHeight).coerceAtLeast(1).toFloat()
+                        (initialFolderSize / targetSpan).coerceIn(0.35f, 0.95f)
+                    }
+                } else {
+                    previewSize / baseIconSize * scaleRelativeToDragLayer
+                }
             val initialFolderScale =
                 if (rawInitialFolderScale.isFinite() && rawInitialFolderScale > 0f) {
                     rawInitialFolderScale

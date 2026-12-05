@@ -142,6 +142,21 @@ public class ItemClickHandler {
             return;
         }
         if (folderIcon.isEnlargedActive()) {
+            if (folderIcon.isCoverModeActive()) {
+                ItemInfoWithIcon coverInfo = folderIcon.getCoverInfo();
+                Launcher launcher = Launcher.getLauncher(v.getContext());
+                if (coverInfo instanceof WorkspaceItemInfo workspaceItem) {
+                    onClickAppShortcut(folderIcon, workspaceItem, launcher);
+                    return;
+                } else if (coverInfo instanceof AppInfo appInfo) {
+                    startAppShortcutOrInfoActivity(folderIcon, appInfo, launcher);
+                    return;
+                }
+            }
+            if (folderIcon.hasCustomIcon()) {
+                openFolder(folderIcon);
+                return;
+            }
             ItemInfo touchedItem = folderIcon.getEnlargedTouchedItem();
             if (touchedItem != null) {
                 Launcher launcher = Launcher.getLauncher(v.getContext());

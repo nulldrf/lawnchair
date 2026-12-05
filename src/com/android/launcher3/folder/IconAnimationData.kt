@@ -16,7 +16,9 @@
 
 package com.android.launcher3.folder
 
+import android.graphics.RectF
 import android.view.View
+import com.android.launcher3.Utilities
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
 import com.android.launcher3.folder.FolderAnimationSpringBuilderManager.Companion.getBubbleTextView
@@ -57,10 +59,27 @@ data class IconAnimationData(
             val folderItemsOnPage = getItemsOnPage(page)
             val numItemsOnPage = folderItemsOnPage.size
             // layout and preview data
-            val itemsInPreview = getPreviewIconsOnPage(this, page)
+            val isEnlarged = folderIcon.isEnlargedActive
+            val isEnlargedHero = folderIcon.isEnlargedHeroMode
+            val itemsInPreview: List<View> =
+                when {
+                    isEnlargedHero -> emptyList()
+                    isEnlarged ->
+                        if (page == 0) {
+                            folderItemsOnPage.take(
+                                folderIcon.getEnlargedVisiblePreviewCount(numItemsOnPage)
+                            )
+                        } else {
+                            emptyList()
+                        }
+                    else -> getPreviewIconsOnPage(this, page)
+                }
             val shortcutsAndWidgets = content.getPageAt(0)?.shortcutsAndWidgets
             val mTmpParams = PreviewItemDrawingParams(0f, 0f, 0f)
+            val tmpSlotRect = RectF()
             val layoutRule = folderIcon.layoutRule
+            val safeFolderScale =
+                folderAnimationData.folderScale.takeIf { it.isFinite() && it > 0f } ?: 1f
 
             // We delay the animation of each icon from top left to bottom right
             var iconDelay = if (isOpening) 0 else (numItemsOnPage * ICON_DELAY_INCREMENT)
@@ -73,52 +92,120 @@ data class IconAnimationData(
                 iconLayoutParams.isLockedToGrid = true
                 shortcutsAndWidgets?.setupLp(currentIcon)
 
-                // Match scale of icons in the preview of the items on the first page.
-                val previewIconScale = layoutRule.scaleForItem(numItemsOnPage, page)
-                val previewIconSize = layoutRule.iconSize * previewIconScale
-                val baseIconSize = getBubbleTextView(currentIcon).iconSize.toFloat()
-                    .takeIf { it.isFinite() && it > 0f } ?: 1f
-                val iconScale = (previewIconSize / baseIconSize).takeIf { it.isFinite() && it > 0f } ?: 1f
-                val safeFolderScale = folderAnimationData.folderScale
-                    .takeIf { it.isFinite() && it > 0f } ?: 1f
+                val initialIconScale: Float
+                val xDistance: Float
+                val yDistance: Float
 
-                // Scale when folder closed
-                val initialIconScale = (iconScale / safeFolderScale)
-                    .takeIf { it.isFinite() && it > 0f } ?: 1f
-                // Scale when folder open
-                val finalIconScale = 1f
-                // Scale to start with in Animation
-                val startScale = if (isOpening) initialIconScale else finalIconScale
-                currentIcon.scaleX = startScale
-                currentIcon.scaleY = startScale
+                if (isEnlargedHero) {
+                    // Enlarged Cover Mode / Custom Folder Icon: icons scale uniformly with
+                    // folder.content from the 2x2 card footprint while staying centered inside it.
+                    initialIconScale = 1f
+                    currentIcon.scaleX = 1f
+                    currentIcon.scaleY = 1f
 
-                val pageLayoutCount =
-                    if (numItemsOnPage < MAX_NUM_ITEMS_IN_PREVIEW && page > 0) {
-                        // If not on first page, we don't want preview items to position in a
-                        // circle.
-                        MAX_NUM_ITEMS_IN_PREVIEW
-                    } else {
-                        numItemsOnPage
-                    }
-                // Match positions of the icons in the folder with their positions in the preview
-                layoutRule.computeSpringAnimationItemParams(i, pageLayoutCount, page, mTmpParams)
+                    val cardSide = folderIcon.enlargedCardSidePx
+                    val extraX =
+                        ((cardSide - layoutParams.width * safeFolderScale) / 2f).coerceAtLeast(0f)
+                    val extraY =
+                        ((cardSide - contentAreaHeight * safeFolderScale) / 2f).coerceAtLeast(0f)
+                    xDistance =
+                        (if (Utilities.isRtl(context.resources)) -extraX else extraX) /
+                            safeFolderScale
+                    yDistance = extraY / safeFolderScale
+                } else if (
+                    isEnlarged &&
+                        folderIcon.getEnlargedAnimationSlotRect(i, numItemsOnPage, tmpSlotRect)
+                ) {
+                    // Normal enlarged 2x2 grid: track each icon's exact closed slot size & center
+                    // (full quadrant size for primary apps, mini-cluster size for overflow apps).
+                    val previewIconSize = tmpSlotRect.width()
+                    val baseIconSize =
+                        getBubbleTextView(currentIcon)
+                            .iconSize
+                            .toFloat()
+                            .takeIf { it.isFinite() && it > 0f } ?: 1f
+                    val iconScale =
+                        (previewIconSize / baseIconSize).takeIf { it.isFinite() && it > 0f } ?: 1f
+                    initialIconScale =
+                        (iconScale / safeFolderScale).takeIf { it.isFinite() && it > 0f } ?: 1f
+                    val startScale = if (isOpening) initialIconScale else 1f
+                    currentIcon.scaleX = startScale
+                    currentIcon.scaleY = startScale
 
-                // The PreviewLayoutRule assumes that the icon size takes up the entire width so we
-                // offset by the actual size.
-                val iconOffsetX = ((iconLayoutParams.width - baseIconSize) * iconScale).toInt() / 2
+                    val w = iconLayoutParams.width.toFloat()
+                    val h = iconLayoutParams.height.toFloat()
+                    val drawableCenterY = currentIcon.paddingTop + baseIconSize / 2f
+                    val targetCenterX =
+                        (tmpSlotRect.centerX() + folderAnimationData.scaledPreviewOffsetX) /
+                            safeFolderScale
+                    val targetCenterY =
+                        (tmpSlotRect.centerY() + folderAnimationData.folderRadiusDifference) /
+                            safeFolderScale
+                    xDistance = targetCenterX - iconLayoutParams.x - w / 2f
+                    yDistance =
+                        targetCenterY -
+                            iconLayoutParams.y -
+                            h / 2f -
+                            (drawableCenterY - h / 2f) * initialIconScale
+                } else {
+                    // Match scale of icons in the preview of the items on the first page.
+                    val previewIconScale = layoutRule.scaleForItem(numItemsOnPage, page)
+                    val previewIconSize = layoutRule.iconSize * previewIconScale
+                    val baseIconSize =
+                        getBubbleTextView(currentIcon)
+                            .iconSize
+                            .toFloat()
+                            .takeIf { it.isFinite() && it > 0f } ?: 1f
+                    val iconScale =
+                        (previewIconSize / baseIconSize).takeIf { it.isFinite() && it > 0f } ?: 1f
 
-                // Calculate positions for each icon
-                val iconPositionX =
-                    ((mTmpParams.transX - iconOffsetX + folderAnimationData.scaledPreviewOffsetX) /
-                            safeFolderScale)
-                        .toInt()
-                val paddingTop = currentIcon.paddingTop * iconScale
-                val iconPositionY =
-                    ((mTmpParams.transY + folderAnimationData.folderRadiusDifference - paddingTop) /
-                            safeFolderScale)
-                        .toInt()
-                val xDistance = (iconPositionX - iconLayoutParams.x).toFloat()
-                val yDistance = (iconPositionY - iconLayoutParams.y).toFloat()
+                    // Scale when folder closed
+                    initialIconScale =
+                        (iconScale / safeFolderScale).takeIf { it.isFinite() && it > 0f } ?: 1f
+                    // Scale when folder open
+                    val finalIconScale = 1f
+                    // Scale to start with in Animation
+                    val startScale = if (isOpening) initialIconScale else finalIconScale
+                    currentIcon.scaleX = startScale
+                    currentIcon.scaleY = startScale
+
+                    val pageLayoutCount =
+                        if (numItemsOnPage < MAX_NUM_ITEMS_IN_PREVIEW && page > 0) {
+                            // If not on first page, we don't want preview items to position in a
+                            // circle.
+                            MAX_NUM_ITEMS_IN_PREVIEW
+                        } else {
+                            numItemsOnPage
+                        }
+                    // Match positions of the icons in the folder with their positions in the
+                    // preview
+                    layoutRule.computeSpringAnimationItemParams(
+                        i,
+                        pageLayoutCount,
+                        page,
+                        mTmpParams,
+                    )
+
+                    // The PreviewLayoutRule assumes that the icon size takes up the entire width so
+                    // we offset by the actual size.
+                    val iconOffsetX =
+                        ((iconLayoutParams.width - baseIconSize) * iconScale).toInt() / 2
+
+                    // Calculate positions for each icon
+                    val iconPositionX =
+                        ((mTmpParams.transX -
+                                iconOffsetX +
+                                folderAnimationData.scaledPreviewOffsetX) / safeFolderScale)
+                            .toInt()
+                    val paddingTop = currentIcon.paddingTop * iconScale
+                    val iconPositionY =
+                        ((mTmpParams.transY +
+                                folderAnimationData.folderRadiusDifference -
+                                paddingTop) / safeFolderScale)
+                            .toInt()
+                    xDistance = (iconPositionX - iconLayoutParams.x).toFloat()
+                    yDistance = (iconPositionY - iconLayoutParams.y).toFloat()
+                }
 
                 iconDataList.add(
                     IconAnimationData(

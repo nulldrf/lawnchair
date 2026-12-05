@@ -93,6 +93,7 @@ import com.android.launcher3.views.FloatingIconViewCompanion;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
 
 import app.lawnchair.data.iconoverride.IconOverrideRepository;
+import app.lawnchair.folder.EnlargedFolderRenderer;
 import app.lawnchair.gestures.FolderCoverGestureListener;
 import app.lawnchair.icons.FolderCustomIconHelper;
 import app.lawnchair.theme.ThemeProvider;
@@ -127,6 +128,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Nullable
     private FolderCoverGestureListener mCoverGestureListener;
     private boolean mShouldHandleCoverSwipeTouch;
+    @Nullable
+    private EnlargedFolderRenderer mEnlargedRenderer;
+    private float mLastTouchDownX = -1f;
+    private float mLastTouchDownY = -1f;
 
     PreviewBackground mBackground = new PreviewBackground(getContext());
     private boolean mBackgroundIsVisible = true;
@@ -143,6 +148,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private final ThemeProvider.ColorSchemeChangeListener mColorSchemeChangeListener =
             () -> {
                 mPreviewItemManager.invalidateColors();
+                if (mEnlargedRenderer != null) {
+                    mEnlargedRenderer.invalidateColors();
+                }
                 if (usesSingleIconPresentation()) {
                     updateCoverMode();
                 }
@@ -198,6 +206,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         mLongPressHelper = new CheckLongPressHelper(this);
         mPreviewLayoutRule = new ClippedFolderIconLayoutRule();
         mPreviewItemManager = new PreviewItemManager(this);
+        mEnlargedRenderer = new EnlargedFolderRenderer(getContext(), this);
         mDotParams = new DotRenderer.DrawParams();
     }
 
@@ -298,6 +307,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void getPreviewBounds(Rect outBounds) {
+        if (isEnlargedActive() && mEnlargedRenderer != null) {
+            mEnlargedRenderer.getCardBounds(outBounds);
+            return;
+        }
         mPreviewItemManager.recomputePreviewDrawingParams();
         mBackground.getBounds(outBounds);
         // The preview items go outside of the bounds of the background.
@@ -442,7 +455,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                         center[1] - animateView.getMeasuredHeight() / 2);
 
                 float finalAlpha = (index < MAX_NUM_ITEMS_IN_PREVIEW
-                        && !usesSingleIconPresentation()) ? 1f : 0f;
+                        && !usesSingleIconPresentation()
+                        && !isEnlargedActive()) ? 1f : 0f;
 
                 float finalScale = scale * scaleRelativeToDragLayer;
 
@@ -677,10 +691,53 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Returns whether this folder is currently displayed as an enlarged 2x2 workspace
+     * folder card.
+     */
+    public boolean isEnlargedActive() {
+        return mInfo != null
+                && mInfo.isEnlarged()
+                && !isInAppDrawer()
+                && !isInHotseat()
+                && mInfo.spanX >= 2
+                && mInfo.spanY >= 2;
+    }
+
+    /**
+     * Lawnchair: Hit-tests the last touch-down point against directly-tappable app slots inside
+     * an enlarged 2x2 folder, returning the tapped item or {@code null} to open the full folder.
+     */
+    @Nullable
+    public ItemInfo getEnlargedTouchedItem() {
+        if (!isEnlargedActive() || mEnlargedRenderer == null) {
+            return null;
+        }
+        kotlin.Pair<ItemInfo, Rect> hit = mEnlargedRenderer.findDirectLaunchItem(
+                mLastTouchDownX, mLastTouchDownY);
+        return hit != null ? hit.getFirst() : null;
+    }
+
+    /**
+     * Lawnchair: Refreshes layout and presentation after toggling enlarged 2x2 mode.
+     */
+    public void onEnlargedChanged() {
+        if (mEnlargedRenderer != null) {
+            mEnlargedRenderer.invalidateDrawables();
+        }
+        mPreviewItemManager.invalidateColors();
+        updateCoverMode();
+        updateDotInfo();
+        invalidate();
+        requestLayout();
+    }
+
+    /**
      * Lawnchair: Returns whether this folder currently has a custom icon override applied.
      */
     public boolean hasCustomIcon() {
-        return mInfo != null && !isInAppDrawer()
+        return !isEnlargedActive()
+                && mInfo != null
+                && !isInAppDrawer()
                 && FolderCustomIconHelper.hasCustomIcon(getContext(), mInfo.id);
     }
 
@@ -697,7 +754,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * available to display.
      */
     public boolean isCoverModeActive() {
-        return mInfo != null && mInfo.isCoverMode() && getCoverInfo() != null;
+        return !isEnlargedActive()
+                && mInfo != null
+                && mInfo.isCoverMode()
+                && getCoverInfo() != null;
     }
 
     /**
@@ -853,6 +913,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         if (!mBackgroundIsVisible) return;
 
+        if (isEnlargedActive()) {
+            if (mEnlargedRenderer != null) {
+                mEnlargedRenderer.draw(
+                        canvas,
+                        mActivity,
+                        mDotRenderer,
+                        mForceHideDot,
+                        mBackground.mIsAccepting);
+            }
+            return;
+        }
+
         mPreviewItemManager.recomputePreviewDrawingParams();
 
         if (usesSingleIconPresentation()) {
@@ -900,9 +972,32 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        boolean shouldCenterIcon = mActivity.getDeviceProfile().iconCenterVertically;
+        DeviceProfile grid = mActivity.getDeviceProfile();
+        if (isEnlargedActive() && mEnlargedRenderer != null) {
+            int width = MeasureSpec.getSize(widthMeasureSpec);
+            int height = MeasureSpec.getSize(heightMeasureSpec);
+            Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();
+            int labelHeightPx = (int) Math.ceil(fm.bottom - fm.top);
+            int labelTopMargin = mEnlargedRenderer.computeLayout(
+                    width,
+                    height,
+                    getPaddingLeft(),
+                    getPaddingTop(),
+                    getPaddingRight(),
+                    getPaddingBottom(),
+                    grid,
+                    mIsTextVisible,
+                    labelHeightPx);
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
+            if (lp != null) {
+                lp.topMargin = labelTopMargin;
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            return;
+        }
+        boolean shouldCenterIcon = grid.iconCenterVertically;
         if (shouldCenterIcon) {
-            int iconSize = mActivity.getDeviceProfile().iconSizePx;
+            int iconSize = grid.iconSizePx;
             Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();
             int cellHeightPx = iconSize + mFolderName.getCompoundDrawablePadding()
                     + (int) Math.ceil(fm.bottom - fm.top);
@@ -951,6 +1046,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      */
     public void updatePreviewItems(Predicate<ItemInfo> itemCheck) {
         mPreviewItemManager.updatePreviewItems(itemCheck);
+        if (mEnlargedRenderer != null) {
+            mEnlargedRenderer.invalidateDrawables();
+            if (isEnlargedActive()) {
+                invalidate();
+            }
+        }
         if (isCoverModeActive() && !hasCustomIcon()) {
             ItemInfoWithIcon coverInfo = getCoverInfo();
             if (coverInfo != null && itemCheck.test(coverInfo)) {
@@ -960,6 +1061,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void onItemsChanged(boolean animate) {
+        if (mEnlargedRenderer != null) {
+            mEnlargedRenderer.invalidateDrawables();
+        }
         updatePreviewItems(false);
         updateCoverMode();
         updateDotInfo();
@@ -979,9 +1083,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_DOWN
-                && shouldIgnoreTouchDown(event.getX(), event.getY())) {
-            return false;
+        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            if (shouldIgnoreTouchDown(event.getX(), event.getY())) {
+                return false;
+            }
+            mLastTouchDownX = event.getX();
+            mLastTouchDownY = event.getY();
         }
 
         if (handleCoverSwipeTouchEvent(event)) {
@@ -1095,7 +1202,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @NonNull
     @Override
     public SafeCloseable prepareDrawDragView() {
-        if (usesSingleIconPresentation()) {
+        if (usesSingleIconPresentation() || isEnlargedActive()) {
             boolean prevTextVisible = getTextVisible();
             mFolderName.setTextVisibility(false);
             mFolderName.setForceHideDot(true);

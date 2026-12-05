@@ -1614,6 +1614,37 @@ public class CellLayout extends ViewGroup {
         return swapSolution.isSolution;
     }
 
+    /**
+     * Lawnchair: Finds and commits a reflow solution for enlarging a folder to
+     * {@code (spanX, spanY)} near {@code (cellX, cellY)}. Pushes neighboring items aside
+     * and persists their new positions. Returns {@code int[]{finalX, finalY}} on success,
+     * or {@code null} if the page cannot accommodate the enlarged folder.
+     */
+    @Nullable
+    public int[] createAreaForFolderEnlarge(int cellX, int cellY, int spanX, int spanY,
+            View folderView, int[] direction) {
+        int[] pixelXY = new int[2];
+        regionToCenterPoint(cellX, cellY, spanX, spanY, pixelXY);
+
+        ItemConfiguration swapSolution = findReorderSolution(
+                pixelXY[0], pixelXY[1], spanX, spanY, spanX, spanY,
+                direction, folderView, true);
+        if (swapSolution == null || !swapSolution.isSolution) {
+            return null;
+        }
+
+        setUseTempCoords(true);
+        copySolutionToTempState(swapSolution, folderView);
+        setItemPlacementDirty(true);
+        animateItemsToSolution(swapSolution, folderView, true /* commitDragView */);
+        commitTempPlacement(folderView);
+        completeAndClearReorderPreviewAnimations();
+        setItemPlacementDirty(false);
+        setUseTempCoords(false);
+        mShortcutsAndWidgets.requestLayout();
+        return new int[]{swapSolution.cellX, swapSolution.cellY};
+    }
+
     public ReorderAlgorithm createReorderAlgorithm() {
         return new ReorderAlgorithm(this);
     }

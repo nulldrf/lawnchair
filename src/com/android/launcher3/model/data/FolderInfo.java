@@ -65,6 +65,11 @@ public class FolderInfo extends CollectionInfo {
     public static final int FLAG_COVER_MODE = 0x00000010;
 
     /**
+     * Lawnchair: Expands this home-screen folder into a 2x2 directly-tappable folder card.
+     */
+    public static final int FLAG_ENLARGED = 0x00000020;
+
+    /**
      * Different states of folder label.
      */
     public enum LabelState {
@@ -176,6 +181,20 @@ public class FolderInfo extends CollectionInfo {
      */
     public void setCoverMode(boolean enable, @Nullable ModelWriter modelWriter) {
         setOption(FLAG_COVER_MODE, enable, modelWriter);
+    }
+
+    /**
+     * Lawnchair: Returns whether this folder is enlarged to a 2x2 workspace card.
+     */
+    public boolean isEnlarged() {
+        return hasOption(FLAG_ENLARGED);
+    }
+
+    /**
+     * Lawnchair: Enables or disables Enlarged mode for this folder and persists it to the database.
+     */
+    public void setEnlarged(boolean enable, @Nullable ModelWriter modelWriter) {
+        setOption(FLAG_ENLARGED, enable, modelWriter);
     }
 
     /**

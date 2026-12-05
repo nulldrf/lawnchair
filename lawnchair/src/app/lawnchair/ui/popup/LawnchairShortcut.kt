@@ -111,6 +111,22 @@ class LawnchairShortcut {
                 }
             }
 
+        val ENLARGE_FOLDER =
+            SystemShortcut.Factory { activity: LawnchairLauncher, itemInfo, originalView ->
+                val prefs2 = PreferenceManager2.getInstance(activity)
+                if (prefs2.lockHomeScreen.firstCached()) {
+                    null
+                } else if (
+                    itemInfo is FolderInfo &&
+                    originalView is FolderIcon &&
+                    app.lawnchair.folder.EnlargedFolderController.canEnlarge(originalView)
+                ) {
+                    ToggleEnlargeFolder(activity, itemInfo, originalView)
+                } else {
+                    null
+                }
+            }
+
         private fun getAppInfo(launcher: LawnchairLauncher, itemInfo: ItemInfo): ModelAppInfo? {
             if (itemInfo is ModelAppInfo) return itemInfo
             if (itemInfo.itemType != ITEM_TYPE_APPLICATION) return null
@@ -265,6 +281,23 @@ class LawnchairShortcut {
         override fun onClick(v: View) {
             AbstractFloatingView.closeAllOpenViews(launcher)
             showCustomizeFolderSheet(launcher, folderInfo, folderIcon)
+        }
+    }
+
+    class ToggleEnlargeFolder(
+        private val launcher: LawnchairLauncher,
+        folderInfo: FolderInfo,
+        private val folderIcon: FolderIcon,
+    ) : SystemShortcut<LawnchairLauncher>(
+        if (folderInfo.isEnlarged) R.drawable.ic_shrink_folder else R.drawable.ic_enlarge_folder,
+        if (folderInfo.isEnlarged) R.string.shrink_folder_action else R.string.enlarge_folder_action,
+        launcher,
+        folderInfo,
+        folderIcon,
+    ) {
+        override fun onClick(v: View) {
+            AbstractFloatingView.closeAllOpenViews(launcher)
+            app.lawnchair.folder.EnlargedFolderController.toggleEnlarge(launcher, folderIcon)
         }
     }
 

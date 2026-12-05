@@ -77,10 +77,14 @@ data class IconAnimationData(
                 val previewIconScale = layoutRule.scaleForItem(numItemsOnPage, page)
                 val previewIconSize = layoutRule.iconSize * previewIconScale
                 val baseIconSize = getBubbleTextView(currentIcon).iconSize.toFloat()
-                val iconScale = previewIconSize / baseIconSize
+                    .takeIf { it.isFinite() && it > 0f } ?: 1f
+                val iconScale = (previewIconSize / baseIconSize).takeIf { it.isFinite() && it > 0f } ?: 1f
+                val safeFolderScale = folderAnimationData.folderScale
+                    .takeIf { it.isFinite() && it > 0f } ?: 1f
 
                 // Scale when folder closed
-                val initialIconScale = iconScale / folderAnimationData.folderScale
+                val initialIconScale = (iconScale / safeFolderScale)
+                    .takeIf { it.isFinite() && it > 0f } ?: 1f
                 // Scale when folder open
                 val finalIconScale = 1f
                 // Scale to start with in Animation
@@ -106,12 +110,12 @@ data class IconAnimationData(
                 // Calculate positions for each icon
                 val iconPositionX =
                     ((mTmpParams.transX - iconOffsetX + folderAnimationData.scaledPreviewOffsetX) /
-                            folderAnimationData.folderScale)
+                            safeFolderScale)
                         .toInt()
                 val paddingTop = currentIcon.paddingTop * iconScale
                 val iconPositionY =
                     ((mTmpParams.transY + folderAnimationData.folderRadiusDifference - paddingTop) /
-                            folderAnimationData.folderScale)
+                            safeFolderScale)
                         .toInt()
                 val xDistance = (iconPositionX - iconLayoutParams.x).toFloat()
                 val yDistance = (iconPositionY - iconLayoutParams.y).toFloat()

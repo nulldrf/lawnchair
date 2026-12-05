@@ -164,12 +164,23 @@ class EnlargedFolderRenderer(
 
         cardRect.set(left, top, left + cardSide, top + cardSide)
 
-        // Sync PreviewBackground metrics so FolderAnimationManager and getPreviewBounds match.
+        // Sync PreviewBackground & layoutRule metrics so FolderAnimationSpringBuilderManager,
+        // FolderAnimationManager, and getPreviewBounds match the enlarged 2x2 card cleanly
+        // even immediately after an activity recreate (e.g. changing folder shape).
+        val cardSidePx = cardSide.roundToInt()
         folderIcon.folderBackground.setEnlargedPreviewBounds(
-            cardSide.roundToInt(),
+            cardSidePx,
             left.roundToInt(),
             top.roundToInt(),
         )
+        if (cardSidePx > 0 && grid.folderChildIconSizePx > 0) {
+            folderIcon.layoutRule.init(
+                cardSidePx,
+                grid.folderChildIconSizePx.toFloat(),
+                Utilities.isRtl(context.resources),
+                grid.numFolderColumns,
+            )
+        }
 
         // Inner 2x2 quadrant geometry — slightly deeper inset for circular/clipped-corner shapes
         // so the 4 icons stay comfortably inside the folder shape.

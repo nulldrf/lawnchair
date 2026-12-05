@@ -27,8 +27,11 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +52,8 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.data.iconoverride.IconOverride
 import app.lawnchair.data.iconoverride.IconOverrideRepository
+import app.lawnchair.icons.FolderCustomIconHelper
+import app.lawnchair.icons.iconpack.CustomIconPack
 import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.icons.picker.IconEntry
@@ -78,6 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "SelectIconPreference"
+private const val MAX_FOLDER_QUICK_PICK_PER_PACK = 3
 
 @Composable
 fun SelectIconPreference(
@@ -161,11 +167,58 @@ fun SelectIconPreference(
 
     OnResult<IconPickerItem> { item -> applyItem(item) }
 
+    // For folder targets, pre-scan installed icon packs for up to 3 "folder" icons per pack
+    // (mirroring Lawnchair 9's EditIconActivity folder quick-pick), prioritizing active packs.
+    val folderQuickPickState by produceState<Pair<Boolean, List<Pair<IconPickerItem, Drawable>>>>(
+        initialValue = isFolder to emptyList(),
+        isFolder,
+        iconPacks,
+    ) {
+        if (!isFolder) {
+            value = false to emptyList()
+            return@produceState
+        }
+        val customPacks = iconPacks.filter { it.packageName.isNotEmpty() }
+        if (customPacks.isEmpty()) {
+            value = false to emptyList()
+            return@produceState
+        }
+        value = true to emptyList()
+        withContext(Dispatchers.IO) {
+            val prefs = app.lawnchair.preferences2.PreferenceManager2.getInstance(context)
+            val activeOrder = app.lawnchair.icons.iconpack
+                .parseIconPackPackages(prefs.iconPackPackage.firstCached())
+                .withIndex()
+                .associate { (idx, pkg) -> pkg to idx }
+            val orderedPacks = customPacks.sortedBy { activeOrder[it.packageName] ?: Int.MAX_VALUE }
+
+            val accumulated = mutableListOf<Pair<IconPickerItem, Drawable>>()
+            for (packInfo in orderedPacks) {
+                val pack = iconPackProvider.getIconPack(packInfo.packageName) as? CustomIconPack
+                    ?: continue
+                val matches = pack.findMatchingIcons("folder", MAX_FOLDER_QUICK_PICK_PER_PACK)
+                var addedAny = false
+                for (item in matches) {
+                    val drawable = pack.getIcon(item.toIconEntry(), 0) ?: continue
+                    accumulated.add(item to drawable)
+                    addedAny = true
+                }
+                if (addedAny) {
+                    value = true to ArrayList(accumulated)
+                }
+            }
+            value = false to ArrayList(accumulated)
+        }
+    }
+    val (folderQuickPickLoading, folderQuickPickItems) = folderQuickPickState
+    val showFolderQuickPick = isFolder && (folderQuickPickLoading || folderQuickPickItems.isNotEmpty())
+    val showQuickPick = !isFolder || showFolderQuickPick
+
     PreferenceLayoutLazyColumn(
         label = label,
         modifier = modifier,
     ) {
-        // ── Quick-pick strip (app targets only) ──────────────────────────────
+        // ── Quick-pick strip (apps & folders) ────────────────────────────────
         if (!isFolder) {
             item {
                 // Resolve all packs up front, filter to only those with a real mapping
@@ -344,11 +397,128 @@ fun SelectIconPreference(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
+        } else if (showFolderQuickPick) {
+            item {
+                val folderId = remember(componentKey) {
+                    CustomImageIconHelper.extractFolderId(componentKey)
+                }
+                val currentFolderDrawable by produceState<Drawable?>(
+                    initialValue = null,
+                    folderId,
+                    overrideItem,
+                ) {
+                    value = if (folderId != null && overrideItem != null) {
+                        withContext(Dispatchers.IO) {
+                            FolderCustomIconHelper.resolvePreviewDrawableBlocking(context, folderId)
+                        }
+                    } else {
+                        null
+                    }
+                }
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(id = R.string.pick_icon_quick_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 32.dp)
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .padding(start = 12.dp, end = 8.dp)
+                                    .size(64.dp),
+                            ) {
+                                if (currentFolderDrawable != null) {
+                                    Image(
+                                        painter = rememberDrawablePainter(currentFolderDrawable),
+                                        contentDescription = label,
+                                        modifier = Modifier
+                                            .padding(4.dp)
+                                            .aspectRatio(1f),
+                                    )
+                                } else {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(52.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Folder,
+                                            contentDescription = label,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Thin vertical divider
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(48.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant),
+                            )
+
+                            // Scrollable folder icons from installed icon packs (up to 3 per pack)
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                items(
+                                    items = folderQuickPickItems,
+                                    key = { (item, _) -> "${item.packPackageName}/${item.drawableName}" },
+                                ) { (item, drawable) ->
+                                    QuickPickStripItem(
+                                        drawable = drawable,
+                                        contentDescription = item.label,
+                                        onClick = { applyItem(item) },
+                                    )
+                                }
+                                if (folderQuickPickLoading) {
+                                    item(key = "folder_quick_pick_loading") {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.size(64.dp),
+                                        ) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(24.dp),
+                                                strokeWidth = 2.dp,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
         }
 
         // ── Reset to default ─────────────────────────────────────────────────
         if (hasOverride) {
-            preferenceGroupItems(1, isFirstChild = isFolder) {
+            preferenceGroupItems(1, isFirstChild = !showQuickPick) {
                 ClickablePreference(
                     label = stringResource(id = R.string.icon_picker_reset_to_default),
                     onClick = { resetOverride() },
@@ -359,7 +529,7 @@ fun SelectIconPreference(
         // ── Custom image from device ─────────────────────────────────────────
         preferenceGroupItems(
             count = 1,
-            isFirstChild = isFolder && !hasOverride,
+            isFirstChild = !showQuickPick && !hasOverride,
         ) {
             PreferenceTemplate(
                 title = { Text(text = stringResource(id = R.string.custom_image_icon_label)) },

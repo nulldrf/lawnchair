@@ -223,15 +223,27 @@ fun SelectIconPreference(
                                         }
                                         iconPackProvider.getDrawable(entry, 0, componentKey.user)
                                     } else {
-                                        // 2. Active icon pack — exactly what LawnchairIconProvider
-                                        //    does: read iconPackPackage pref, get that single pack
-                                        val activePackName = prefs.iconPackPackage.firstCached()
-                                        val activePack = iconPackProvider
-                                            .getIconPack(activePackName)
-                                            ?.also { it.loadBlocking() }
-                                        val entry = activePack?.getCalendar(component)
-                                            ?: activePack?.getIcon(component)
-                                        entry?.let { iconPackProvider.getDrawable(it, 0, componentKey.user) }
+                                        // 2. Active icon packs in priority order — mirrors
+                                        //    LawnchairIconProvider multi-pack fallback resolution.
+                                        val activePackNames = app.lawnchair.icons.iconpack
+                                            .parseIconPackPackages(prefs.iconPackPackage.firstCached())
+                                        var packDrawable: Drawable? = null
+                                        for (activePackName in activePackNames) {
+                                            val activePack = iconPackProvider
+                                                .getIconPack(activePackName)
+                                                ?.also { it.loadBlocking() }
+                                                ?: continue
+                                            val entry = activePack.getCalendar(component)
+                                                ?: activePack.getIcon(component)
+                                                ?: continue
+                                            packDrawable = iconPackProvider.getDrawable(
+                                                entry,
+                                                0,
+                                                componentKey.user,
+                                            )
+                                            if (packDrawable != null) break
+                                        }
+                                        packDrawable
                                     }
                                 } catch (_: Exception) {
                                     null

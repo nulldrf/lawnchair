@@ -116,6 +116,7 @@ object EnlargedFolderController {
 
         cellLayout.markCellsAsUnoccupiedForView(folderIcon)
 
+        info.setEnlargedOrigin(curX, curY)
         info.cellX = finalX
         info.cellY = finalY
         info.spanX = ENLARGED_SPAN
@@ -158,16 +159,35 @@ object EnlargedFolderController {
 
         cellLayout.markCellsAsUnoccupiedForView(folderIcon)
 
+        var targetX = lp.cellX
+        var targetY = lp.cellY
+        if (info.hasEnlargedOrigin()) {
+            val originX = info.enlargedOriginX
+            val originY = info.enlargedOriginY
+            if (originX in 0 until cellLayout.countX &&
+                originY in 0 until cellLayout.countY &&
+                cellLayout.isRegionVacant(originX, originY, 1, 1)
+            ) {
+                targetX = originX
+                targetY = originY
+            }
+        }
+
+        info.clearEnlargedOrigin()
+        info.cellX = targetX
+        info.cellY = targetY
         info.spanX = 1
         info.spanY = 1
         info.minSpanX = 1
         info.minSpanY = 1
         info.setEnlarged(false, null)
 
+        lp.cellX = targetX
+        lp.cellY = targetY
+        lp.tmpCellX = targetX
+        lp.tmpCellY = targetY
         lp.cellHSpan = 1
         lp.cellVSpan = 1
-        lp.tmpCellX = lp.cellX
-        lp.tmpCellY = lp.cellY
         lp.useTmpCoords = false
 
         cellLayout.markCellsAsOccupiedForView(folderIcon)
@@ -176,8 +196,8 @@ object EnlargedFolderController {
             info,
             info.container,
             info.screenId,
-            lp.cellX,
-            lp.cellY,
+            targetX,
+            targetY,
             1,
             1,
         )

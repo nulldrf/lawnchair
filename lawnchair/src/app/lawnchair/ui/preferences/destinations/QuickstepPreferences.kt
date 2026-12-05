@@ -82,7 +82,7 @@ fun QuickstepPreferences(
             ScrollAnchor(ScrollKeys.QS_TRANSLUCENT, scrollState) {
                 SwitchPreference(
                     adapter = prefs2.recentsTranslucentBackground.getAdapter(),
-                    label = stringResource(id = R.string.translucent_background),
+                    label = stringResource(id = R.string.custom_translucent_background_alpha_label),
                 )
             }
             ExpandAndShrink(visible = recentsTranslucentBackground) {
@@ -91,7 +91,7 @@ fun QuickstepPreferences(
                         adapter = prefs2.recentsTranslucentBackgroundAlpha.getAdapter(),
                         label = stringResource(id = R.string.translucent_background_alpha),
                         step = 0.05f,
-                        valueRange = 0f..0.95f,
+                        valueRange = 0f..1f,
                         showAsPercentage = true,
                     )
                 }

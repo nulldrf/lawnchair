@@ -957,7 +957,7 @@ fun PreferencesDashboard(
             fun q(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
                 if (visible) add(SearchableEntry(label, kw, labelQuickstep, R.drawable.ic_quickstep, Quickstep, sk, toggle))
             }
-            q(stringResource(R.string.translucent_background), "recents translucent transparent background", ScrollKeys.QS_TRANSLUCENT, toggle = recentsTranslucentBackgroundAdapter.toToggle())
+            q(stringResource(R.string.custom_translucent_background_alpha_label), "recents translucent transparent background", ScrollKeys.QS_TRANSLUCENT, toggle = recentsTranslucentBackgroundAdapter.toToggle())
             q(stringResource(R.string.translucent_background_alpha), "recents background opacity transparency alpha", ScrollKeys.QS_TRANSLUCENT_ALPHA, visible = recentsTranslucentBackground)
             q(stringResource(R.string.action_screenshot), "recents quick actions screenshot", ScrollKeys.QS_RECENTS_ACTIONS, visible = !isOnePlusStock, toggle = recentsActionScreenshotAdapter.toToggle())
             q(stringResource(R.string.action_share), "recents quick actions share", ScrollKeys.QS_RECENTS_ACTIONS, toggle = recentsActionShareAdapter.toToggle())

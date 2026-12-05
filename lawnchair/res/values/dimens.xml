@@ -134,4 +134,6 @@
     <!-- App launch transition (Lawnchair 9 Pie animation) -->
     <dimen name="content_trans_y">50dp</dimen>
 
+    <!-- See dimen/navigation_bar_frame_height and dimen/navigation_bar_height of AOSP -->
+    <dimen name="taskbar_phone_size">48dp</dimen>
 </resources>

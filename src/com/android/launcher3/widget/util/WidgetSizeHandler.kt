@@ -25,6 +25,7 @@ import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_SIZES
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.util.SizeF
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.util.Executors
@@ -53,6 +54,7 @@ open class WidgetSizeHandler @Inject constructor(@ApplicationContext private val
             try {
                 val widgetManager = AppWidgetManager.getInstance(context)
                 val sizeOptions = WidgetSizes.getWidgetSizeOptions(context, info.provider, spanX, spanY) ?: return@execute
+
                 val currentOptions = widgetManager.getAppWidgetOptions(widgetId)
                 val newSizes = sizeOptions.getWidgetSizeList()
                 val needsUpdate = if (newSizes != null) {
@@ -72,7 +74,8 @@ open class WidgetSizeHandler @Inject constructor(@ApplicationContext private val
                     widgetManager.updateAppWidgetOptions(widgetId, sizeOptions)
                 }
             } catch (e: Exception) {
-                // Ignore widget options update errors (e.g. invalid or stale widget id)
+                // LC-Note: Ignore widget options update errors (e.g., invalid or stale widget id)
+                Log.w("LC-WidgetSizeHandler", "Ignore widget options update errors", e)
             }
         }
     }

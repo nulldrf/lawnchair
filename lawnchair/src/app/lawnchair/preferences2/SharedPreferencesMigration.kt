@@ -153,6 +153,7 @@ class SharedPreferencesMigration(private val context: Context) {
         "pref_drawerListOrder" to KeySpec("drawer_list_order", TargetType.STRING),
         "pref_drawerList" to KeySpec("drawer_list", TargetType.BOOLEAN),
         "pref_hideFolderApps" to KeySpec("folder_apps", TargetType.BOOLEAN),
+        "pref_hideSingleAppFolders" to KeySpec("hide_single_app_folders", TargetType.BOOLEAN),
         "pref_recentsActionScreenshot" to KeySpec("recents_action_screenshot", TargetType.BOOLEAN),
         "pref_recentsActionShare" to KeySpec("recents_action_share", TargetType.BOOLEAN),
         "pref_recentsActionLens" to KeySpec("recents_action_lens", TargetType.BOOLEAN),

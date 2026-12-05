@@ -46,6 +46,7 @@ class LawnchairOverviewActionsView @JvmOverloads constructor(
 
         shareAction.setOnClickListener { mCallbacks?.onShare() }
         lensAction.setOnClickListener { mCallbacks?.onLens() }
+        lockedAction.setOnClickListener { mCallbacks?.onLocked() }
 
         repeatOnAttached {
             merge(
@@ -103,6 +104,12 @@ class LawnchairOverviewActionsView @JvmOverloads constructor(
         return Space(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1).apply { weight = 1f }
         }
+    }
+
+    fun updateLockAction(isLocked: Boolean) {
+        lockedAction.setText(if (isLocked) R.string.action_unlock else R.string.action_lock)
+        val iconRes = if (isLocked) R.drawable.ic_unlocked_recents else R.drawable.ic_locked_recents
+        lockedAction.setCompoundDrawablesRelativeWithIntrinsicBounds(iconRes, 0, 0, 0)
     }
 
     override fun setClearAllClickListener(clearAllClickListener: OnClickListener?) {

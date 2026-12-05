@@ -33,6 +33,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
+import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.data.Converters
 import app.lawnchair.font.FontCache
 import app.lawnchair.gestures.config.GestureHandlerConfig
@@ -199,6 +200,13 @@ class PreferenceManager2 @Inject constructor(
         onSet = {
             reloadHelper.reloadIcons()
         },
+    )
+
+    val folderAnimationSpeed = preference(
+        key = stringPreferencesKey(name = "folder_animation_speed"),
+        defaultValue = FolderAnimationSpeed.NORMAL,
+        parse = { FolderAnimationSpeed.fromString(it) ?: FolderAnimationSpeed.NORMAL },
+        save = { it.toString() },
     )
 
     val customIconShape = preference(
@@ -456,6 +464,11 @@ class PreferenceManager2 @Inject constructor(
     val defaultHomePage = preference(
         key = intPreferencesKey(name = "default_home_page"),
         defaultValue = Workspace.DEFAULT_PAGE,
+    )
+
+    val alwaysUseDefaultHomePage = preference(
+        key = booleanPreferencesKey(name = "always_use_default_home_page"),
+        defaultValue = context.resources.getBoolean(R.bool.config_default_always_use_default_home_page),
     )
 
     val legacyPopupOptionsMigrated = preference(
@@ -1620,6 +1633,12 @@ class PreferenceManager2 @Inject constructor(
 
     val folderApps = preference(
         key = booleanPreferencesKey(name = "folder_apps"),
+        defaultValue = true,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
+    val hideSingleAppFolders = preference(
+        key = booleanPreferencesKey(name = "hide_single_app_folders"),
         defaultValue = true,
         onSet = { reloadHelper.reloadGrid() },
     )

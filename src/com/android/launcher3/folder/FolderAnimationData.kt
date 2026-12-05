@@ -63,6 +63,10 @@ data class FolderAnimationData(
             val layoutParams = layoutParams as BaseDragLayer.LayoutParams
             val previewBackground = folderIcon.mBackground
 
+            if (folderIcon.layoutRule.iconSize <= 0f) {
+                folderIcon.previewItemManager.recomputePreviewDrawingParams()
+            }
+
             // Get items in Preview and their scaling
             val itemsInPreview: List<View> = getPreviewIconsOnPage(this, 0)
             val previewScale: Float = folderIcon.layoutRule.scaleForItem(itemsInPreview.size, 0)
@@ -74,15 +78,22 @@ data class FolderAnimationData(
                 mActivityContext.dragLayer.getDescendantRectRelativeToSelf(
                     folderIcon,
                     folderIconWorkspacePosition,
-                )
+                ).takeIf { it.isFinite() && it > 0f } ?: 1f
             val scaledFolderRadius: Int = previewBackground.scaledRadius
             // The preview can be empty when the folder has no bound child views yet. Fall back
             // to the device profile icon size so that opening the folder does not crash.
             val baseIconSize: Float =
-                itemsInPreview.firstOrNull()?.let { getBubbleTextView(it).iconSize.toFloat() }
-                    ?: mActivityContext.deviceProfile.iconSizePx.toFloat()
+                (itemsInPreview.firstOrNull()?.let { getBubbleTextView(it).iconSize.toFloat() }
+                    ?: mActivityContext.deviceProfile.iconSizePx.toFloat())
+                    .takeIf { it.isFinite() && it > 0f } ?: 1f
             val initialFolderSize = (scaledFolderRadius * 2) * scaleRelativeToDragLayer
-            val initialFolderScale = previewSize / baseIconSize * scaleRelativeToDragLayer
+            val rawInitialFolderScale = previewSize / baseIconSize * scaleRelativeToDragLayer
+            val initialFolderScale =
+                if (rawInitialFolderScale.isFinite() && rawInitialFolderScale > 0f) {
+                    rawInitialFolderScale
+                } else {
+                    1f
+                }
 
             // Get offsets for Previews and Content
             val initialPreviewItemOffsetX =
@@ -116,7 +127,8 @@ data class FolderAnimationData(
             return FolderAnimationData(
                 isOpening = isOpening,
                 startScale = if (isOpening) initialFolderScale else 1f,
-                folderScale = initialFolderScale / scaleRelativeToDragLayer,
+                folderScale = (initialFolderScale / scaleRelativeToDragLayer)
+                    .takeIf { it.isFinite() && it > 0f } ?: 1f,
                 xDistance = (initialX - layoutParams.x).toFloat(),
                 yDistance = (initialY - layoutParams.y).toFloat(),
                 contentHeightDifference = contentHeightDifference,

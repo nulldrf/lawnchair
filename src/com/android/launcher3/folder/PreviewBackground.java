@@ -199,7 +199,9 @@ public class PreviewBackground extends DelegatedCellDrawing {
 
         DeviceProfile grid = activity.getDeviceProfile();
         // Lawnchair: Find the correct icon size depending on which parent owned them
-        if (invalidateDelegate instanceof FolderIcon && ((FolderIcon) invalidateDelegate).isInAppDrawer()) {
+        if (invalidateDelegate instanceof FolderIcon folderIcon && folderIcon.isEnlargedActive()) {
+            // Enlarged 2x2 folder metrics are managed by EnlargedFolderRenderer.computeLayout().
+        } else if (invalidateDelegate instanceof FolderIcon && ((FolderIcon) invalidateDelegate).isInAppDrawer()) {
             int allAppsIconSize = grid.getAllAppsProfile().getIconSizePx();
             previewSize = Math.round(allAppsIconSize * ICON_VISIBLE_AREA_FACTOR);
             basePreviewOffsetX = (availableSpaceX - previewSize) / 2;
@@ -233,6 +235,16 @@ public class PreviewBackground extends DelegatedCellDrawing {
         int right = left + previewSize;
         int bottom = top + previewSize;
         outBounds.set(left, top, right, bottom);
+    }
+
+    /**
+     * Lawnchair: Syncs preview bounds to an enlarged 2x2 folder card so folder open/close
+     * reveal animations zoom cleanly from the enlarged card bounds.
+     */
+    public void setEnlargedPreviewBounds(int size, int offsetX, int offsetY) {
+        previewSize = size;
+        basePreviewOffsetX = offsetX;
+        basePreviewOffsetY = offsetY;
     }
 
     public int getRadius() {

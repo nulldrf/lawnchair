@@ -300,6 +300,7 @@ class LawnchairLauncher : QuickstepLauncher() {
             Stream.of(
                 LawnchairShortcut.UNINSTALL,
                 LawnchairShortcut.CUSTOMIZE,
+                LawnchairShortcut.ENLARGE_FOLDER,
                 LawnchairShortcut.OPEN_FOLDER,
                 LawnchairShortcut.OPEN_IN_STORE,
                 app.lawnchair.widget.shortcut.WidgetStackShortcut.FACTORY,

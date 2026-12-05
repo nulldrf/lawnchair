@@ -141,6 +141,21 @@ public class ItemClickHandler {
         if (!(v instanceof FolderIcon folderIcon)) {
             return;
         }
+        if (folderIcon.isEnlargedActive()) {
+            ItemInfo touchedItem = folderIcon.getEnlargedTouchedItem();
+            if (touchedItem != null) {
+                Launcher launcher = Launcher.getLauncher(v.getContext());
+                if (touchedItem instanceof WorkspaceItemInfo workspaceItem) {
+                    onClickAppShortcut(folderIcon, workspaceItem, launcher);
+                    return;
+                } else if (touchedItem instanceof AppInfo appInfo) {
+                    startAppShortcutOrInfoActivity(folderIcon, appInfo, launcher);
+                    return;
+                }
+            }
+            openFolder(folderIcon);
+            return;
+        }
         if (folderIcon.isCoverModeActive()) {
             ItemInfoWithIcon coverInfo = folderIcon.getCoverInfo();
             Launcher launcher = Launcher.getLauncher(v.getContext());

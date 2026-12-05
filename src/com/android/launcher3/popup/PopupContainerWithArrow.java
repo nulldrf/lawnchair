@@ -340,6 +340,7 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
                 .map(s -> s.getShortcut(launcher, item, folderIcon))
                 .filter(Objects::nonNull)
                 .filter(s -> s instanceof app.lawnchair.ui.popup.LawnchairShortcut.CustomizeFolder
+                        || s instanceof app.lawnchair.ui.popup.LawnchairShortcut.ToggleEnlargeFolder
                         || s instanceof app.lawnchair.ui.popup.LawnchairShortcut.OpenFolder)
                 .collect(Collectors.toList());
         if (systemShortcuts.isEmpty()) {

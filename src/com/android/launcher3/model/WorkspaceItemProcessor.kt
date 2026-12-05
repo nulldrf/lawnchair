@@ -524,6 +524,12 @@ class WorkspaceItemProcessor(
         collection.spanY = 1
         if (collection is FolderInfo) {
             collection.options = c.options
+            if (collection.isEnlarged() && collection.container == Favorites.CONTAINER_DESKTOP) {
+                collection.spanX = maxOf(2, c.spanX)
+                collection.spanY = maxOf(2, c.spanY)
+                collection.minSpanX = collection.spanX
+                collection.minSpanY = collection.spanY
+            }
         } else {
             // An app pair may be inside another folder, so it needs to preserve rank information.
             collection.rank = c.rank

@@ -368,9 +368,9 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                         isReversed = !isOpening,
                     )
                 )
-                if (!isOpening) {
-                    // Clip reveal for folder content icons.
-                    // Only necessary while closing, where content is not affected by clipPath.
+                if (!isOpening && !folder.folderIcon.isEnlargedActive) {
+                    // Clip reveal for folder content icons (1x1 folders only; enlarged folders
+                    // clip background, content, and footer together in Folder.dispatchDraw).
                     animatorSet.play(
                         shapeDelegate.createRevealAnimator(
                             target = folder.content,

@@ -258,7 +258,12 @@ public class IconCache extends BaseIconCache {
 
         CancellableTask<ItemInfoWithIcon> request = new CancellableTask<>(
                 task, MAIN_EXECUTOR, caller::reapplyItemInfo, endRunnable);
-        Utilities.postAsyncCallback(workerHandler, request);
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            // Prioritize visible UI icon loads ahead of bulk background DB/widget tasks.
+            workerHandler.postAtFrontOfQueue(request);
+        } else {
+            Utilities.postAsyncCallback(workerHandler, request);
+        }
         return request;
     }
 
@@ -578,7 +583,8 @@ public class IconCache extends BaseIconCache {
             boolean loadFallbackTitle = !loadedFromDatabase || TextUtils.isEmpty(itemInfo.title);
             boolean loadFallbackIcon = icon == null
                     || isDefaultIcon(icon, itemInfo.user)
-                    || icon == BitmapInfo.LOW_RES_INFO;
+                    || icon == BitmapInfo.LOW_RES_INFO
+                    || (!sectionKey.second.useLowRes() && icon.isLowRes());
 
             if (loadFallbackTitle || loadFallbackIcon) {
                 Log.i(TAG,

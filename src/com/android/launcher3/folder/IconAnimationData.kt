@@ -81,8 +81,15 @@ data class IconAnimationData(
             val safeFolderScale =
                 folderAnimationData.folderScale.takeIf { it.isFinite() && it > 0f } ?: 1f
 
-            // We delay the animation of each icon from top left to bottom right
-            var iconDelay = if (isOpening) 0 else (numItemsOnPage * ICON_DELAY_INCREMENT)
+            // We delay the animation of each icon from top left to bottom right for 1x1 folders.
+            // Enlarged 2x2 folders keep zero delay so icons stay in exact lockstep with content
+            // scaling during open and close.
+            var iconDelay =
+                when {
+                    isEnlarged -> 0
+                    isOpening -> 0
+                    else -> numItemsOnPage * ICON_DELAY_INCREMENT
+                }
             val iconDataList = mutableListOf<IconAnimationData>()
 
             for (i in 0..<numItemsOnPage) {
@@ -218,10 +225,12 @@ data class IconAnimationData(
                         isOpening = isOpening,
                     )
                 )
-                if (isOpening) {
-                    iconDelay += ICON_DELAY_INCREMENT
-                } else {
-                    iconDelay -= ICON_DELAY_INCREMENT
+                if (!isEnlarged) {
+                    if (isOpening) {
+                        iconDelay += ICON_DELAY_INCREMENT
+                    } else {
+                        iconDelay -= ICON_DELAY_INCREMENT
+                    }
                 }
             }
             return iconDataList

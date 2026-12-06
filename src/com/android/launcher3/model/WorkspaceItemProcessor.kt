@@ -170,7 +170,10 @@ class WorkspaceItemProcessor(
         }
 
         c.markRestored()
-        val useLowResIcon = !c.isOnWorkspaceOrHotseat
+        // Lawnchair: Load folder items at full resolution in the single bulk workspace query
+        // instead of low-res tinted placeholders (PlaceHolderIconDrawable) that pollute IconCache
+        // and wait behind LoaderTask before upgrading.
+        val useLowResIcon = false
         iconRequestInfos.add(c.createIconRequestInfo(info, useLowResIcon))
         c.applyCommonProperties(info)
         info.intent = intent
@@ -359,7 +362,9 @@ class WorkspaceItemProcessor(
             // or something which is ready to be used)
             c.markRestored()
         }
-        val useLowResIcon = !c.isOnWorkspaceOrHotseat
+        // Lawnchair: Load folder items at full resolution in the single bulk workspace query
+        // instead of low-res tinted placeholders (PlaceHolderIconDrawable).
+        val useLowResIcon = false
         val info: WorkspaceItemInfo?
         when {
             c.restoreFlag != 0 -> {

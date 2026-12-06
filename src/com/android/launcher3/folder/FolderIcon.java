@@ -910,6 +910,21 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Updates both relative (start/end) and resolved (left/right) horizontal margins
+     * immediately so {@link FrameLayout#onMeasure} always sees the new offsets on the same pass,
+     * preventing stale margins after orientation changes or folder resizing.
+     */
+    private void applyLabelHorizontalMargins(
+            FrameLayout.LayoutParams lp, int startMargin, int endMargin) {
+        boolean isRtl = Utilities.isRtl(getResources());
+        lp.setMarginStart(startMargin);
+        lp.setMarginEnd(endMargin);
+        lp.leftMargin = isRtl ? endMargin : startMargin;
+        lp.rightMargin = isRtl ? startMargin : endMargin;
+        lp.resolveLayoutDirection(getLayoutDirection());
+    }
+
+    /**
      * Lawnchair: Synchronizes {@link #mFolderName}'s layout, compound icon, dot state, and swipe
      * gesture listener with the current custom folder icon / Cover Mode state without modifying
      * the folder's title.
@@ -928,20 +943,28 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (isEnlargedActive()) {
             if (isEnlargedHorizontalLayout()) {
                 lp.topMargin = 0;
-                lp.setMarginStart(mEnlargedRenderer != null
+                int startMargin = mEnlargedRenderer != null
                         ? mEnlargedRenderer.getLabelStartMarginPx()
-                        : 0);
+                        : 0;
+                int endMargin = mEnlargedRenderer != null
+                        ? mEnlargedRenderer.getLabelEndMarginPx()
+                        : 0;
+                applyLabelHorizontalMargins(lp, startMargin, endMargin);
                 lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                 mFolderName.setLayoutHorizontal(false);
+                mFolderName.setSingleLine(false);
+                mFolderName.setMaxLines(2);
                 mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
             } else {
-                lp.setMarginStart(0);
+                applyLabelHorizontalMargins(lp, 0, 0);
                 lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 if (mEnlargedRenderer != null && mEnlargedRenderer.getLabelTopMarginPx() > 0) {
                     lp.topMargin = mEnlargedRenderer.getLabelTopMarginPx();
                 }
                 mFolderName.setLayoutHorizontal(false);
+                mFolderName.setSingleLine(true);
+                mFolderName.setMaxLines(1);
                 mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
                 mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
             }
@@ -962,10 +985,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         if (customIcon || coverMode) {
             lp.topMargin = 0;
-            lp.setMarginStart(0);
+            applyLabelHorizontalMargins(lp, 0, 0);
             lp.height = horizontal
                     ? ViewGroup.LayoutParams.MATCH_PARENT
                     : ViewGroup.LayoutParams.WRAP_CONTENT;
+            mFolderName.setSingleLine(true);
+            mFolderName.setMaxLines(1);
             mFolderName.setLayoutHorizontal(horizontal);
             if (isInAppDrawer()) {
                 mFolderName.setCompoundDrawablePadding(
@@ -1021,16 +1046,20 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                     : grid.iconDrawablePaddingPx;
             if (horizontal) {
                 lp.topMargin = 0;
-                lp.setMarginStart(iconSize + drawablePadding);
+                applyLabelHorizontalMargins(lp, iconSize + drawablePadding, 0);
                 lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                 mFolderName.setLayoutHorizontal(false);
+                mFolderName.setSingleLine(true);
+                mFolderName.setMaxLines(1);
                 mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
             } else {
                 lp.topMargin = iconSize + drawablePadding;
-                lp.setMarginStart(0);
+                applyLabelHorizontalMargins(lp, 0, 0);
                 lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 mFolderName.setLayoutHorizontal(false);
+                mFolderName.setSingleLine(true);
+                mFolderName.setMaxLines(1);
                 mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
                 mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
             }
@@ -1157,14 +1186,21 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             if (lp != null) {
                 if (isEnlargedHorizontalLayout()) {
                     lp.topMargin = 0;
-                    lp.setMarginStart(mEnlargedRenderer.getLabelStartMarginPx());
+                    applyLabelHorizontalMargins(
+                            lp,
+                            mEnlargedRenderer.getLabelStartMarginPx(),
+                            mEnlargedRenderer.getLabelEndMarginPx());
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    mFolderName.setSingleLine(false);
+                    mFolderName.setMaxLines(2);
                     mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                     mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
                 } else {
                     lp.topMargin = labelTopMargin;
-                    lp.setMarginStart(0);
+                    applyLabelHorizontalMargins(lp, 0, 0);
                     lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    mFolderName.setSingleLine(true);
+                    mFolderName.setMaxLines(1);
                     mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
                     mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
                 }

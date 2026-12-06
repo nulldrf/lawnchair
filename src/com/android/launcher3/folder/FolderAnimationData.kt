@@ -92,16 +92,33 @@ data class FolderAnimationData(
                 if (isEnlarged) {
                     val enlargedSlotSize = folderIcon.enlargedAnimationBaseSlotSizePx
                     if (enlargedSlotSize > 0f) {
-                        // Normal 2x2 enlarged grid: match primary quadrant icon scale so quadrant
-                        // icons track smoothly at initialIconScale = 1 while mini-cluster icons
-                        // smoothly grow out of their bottom-right mini slots.
-                        (enlargedSlotSize / baseIconSize) * scaleRelativeToDragLayer
+                        // Normal 2x2 enlarged grid: match primary quadrant icon scale while
+                        // clamping below 1f (and within folder bounds) so closing never expands
+                        // folder content/footer larger than the open folder before snapping down.
+                        val slotScale = (enlargedSlotSize / baseIconSize) * scaleRelativeToDragLayer
+                        val maxScaleForWidth =
+                            if (content.paddingLeft > 0) {
+                                (layoutParams.width - initialFolderSize) /
+                                    content.paddingLeft.toFloat()
+                            } else {
+                                1f
+                            }
+                        val maxScaleForHeight =
+                            if (content.paddingTop > 0) {
+                                (layoutParams.height - initialFolderSize) /
+                                    content.paddingTop.toFloat()
+                            } else {
+                                1f
+                            }
+                        val maxEnlargedScale =
+                            minOf(0.85f, maxScaleForWidth, maxScaleForHeight).coerceIn(0.35f, 0.85f)
+                        minOf(slotScale, maxEnlargedScale)
                     } else {
                         // Enlarged Cover Mode / Custom Folder Icon: scale the folder content grid
                         // uniformly from the 2x2 card footprint into the opened folder.
                         val targetSpan =
                             maxOf(layoutParams.width, contentAreaHeight).coerceAtLeast(1).toFloat()
-                        (initialFolderSize / targetSpan).coerceIn(0.35f, 0.95f)
+                        (initialFolderSize / targetSpan).coerceIn(0.35f, 0.85f)
                     }
                 } else {
                     previewSize / baseIconSize * scaleRelativeToDragLayer

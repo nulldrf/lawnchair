@@ -147,6 +147,9 @@ public class PreviewItemManager {
     private int mPrevTotalHeight = -1;
 
     private void computePreviewDrawingParams(int drawableSize, int totalSize) {
+        if (mIcon.isEnlargedActive()) {
+            return;
+        }
         int totalHeight = mIcon.getMeasuredHeight();
         if (mIntrinsicIconSize != drawableSize || mTotalWidth != totalSize
                 || mPrevTotalHeight != totalHeight

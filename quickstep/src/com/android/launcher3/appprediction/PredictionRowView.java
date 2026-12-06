@@ -121,8 +121,14 @@ public class PredictionRowView<T extends Context & ActivityContext>
         mParent = parent;
     }
 
+    private boolean isPredictionsVisible() {
+        return mPredictionsEnabled
+                && !mActivityContext.getDeviceProfile().isVerticalBarLayout()
+                && PreferenceCacheExtensionsKt.firstCached(prefs2.getShowSuggestedAppsInDrawer());
+    }
+
     private void updateVisibility() {
-        boolean enabled = mPredictionsEnabled && PreferenceCacheExtensionsKt.firstCached(prefs2.getShowSuggestedAppsInDrawer());
+        boolean enabled = isPredictionsVisible();
         setVisibility(enabled ? VISIBLE : GONE);
         if (mActivityContext.getAppsView() != null) {
             if (enabled) {
@@ -168,7 +174,7 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     @Override
     public boolean hasVisibleContent() {
-        return mPredictionsEnabled;
+        return isPredictionsVisible();
     }
 
     @Override
@@ -209,6 +215,10 @@ public class PredictionRowView<T extends Context & ActivityContext>
         mNumPredictedAppsPerRow = dp.numShownAllAppsColumns;
         removeAllViews();
         applyPredictionApps();
+        updateVisibility();
+        if (mParent != null) {
+            mParent.onHeightUpdated();
+        }
     }
 
     /** Pause the prediction row UI update */

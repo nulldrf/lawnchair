@@ -1003,15 +1003,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         boolean searchBarAtBottom = PreferenceCacheExtensionsKt.firstCached(
                 pref2.getAppDrawerSearchBarAtBottom());
         if (searchBarAtBottom && !searching) {
+            int topMargin = 0;
+            if (mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()) {
+                // Reserve space for the bottom-sheet drag handle so icons never overlap it.
+                topMargin = getContext().getResources().getDimensionPixelSize(
+                        R.dimen.bottom_sheet_handle_area_height);
+            }
+            if (includeTabsMargin) {
+                topMargin += getContext().getResources().getDimensionPixelSize(
+                        R.dimen.all_apps_header_pill_height);
+            }
             if (rules[RelativeLayout.ALIGN_PARENT_TOP] == RelativeLayout.TRUE
                     && rules[RelativeLayout.ALIGN_TOP] == 0
                     && rules[RelativeLayout.ABOVE] == 0
-                    && lp.topMargin == 0) {
+                    && lp.topMargin == topMargin) {
                 return false;
             }
             removeCustomRules(v);
             lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-            lp.topMargin = 0;
+            lp.topMargin = topMargin;
             return true;
         }
 

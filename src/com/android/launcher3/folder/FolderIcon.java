@@ -881,6 +881,24 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Returns whether this enlarged 2x2 folder uses horizontal side-label layout
+     * in phone landscape.
+     */
+    public boolean isEnlargedHorizontalLayout() {
+        return isEnlargedActive()
+                && mActivity != null
+                && mActivity.getDeviceProfile().isHorizontalIconLayout();
+    }
+
+    /**
+     * Lawnchair: Returns whether this folder (either 1x1 or enlarged 2x2) is laid out with its
+     * icon/card on the start side and its label beside it in phone landscape.
+     */
+    public boolean isHorizontalOrEnlargedLandscape() {
+        return isHorizontalFolderLayout() || isEnlargedHorizontalLayout();
+    }
+
+    /**
      * Lawnchair: Refreshes folder label orientation and preview offsets when the folder moves
      * between containers (e.g. workspace <-> hotseat) in phone landscape.
      */
@@ -908,14 +926,25 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         boolean horizontal = isHorizontalFolderLayout();
 
         if (isEnlargedActive()) {
-            lp.setMarginStart(0);
-            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            if (mEnlargedRenderer != null && mEnlargedRenderer.getLabelTopMarginPx() > 0) {
-                lp.topMargin = mEnlargedRenderer.getLabelTopMarginPx();
+            if (isEnlargedHorizontalLayout()) {
+                lp.topMargin = 0;
+                lp.setMarginStart(mEnlargedRenderer != null
+                        ? mEnlargedRenderer.getLabelStartMarginPx()
+                        : 0);
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                mFolderName.setLayoutHorizontal(false);
+                mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+            } else {
+                lp.setMarginStart(0);
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                if (mEnlargedRenderer != null && mEnlargedRenderer.getLabelTopMarginPx() > 0) {
+                    lp.topMargin = mEnlargedRenderer.getLabelTopMarginPx();
+                }
+                mFolderName.setLayoutHorizontal(false);
+                mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+                mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
             }
-            mFolderName.setLayoutHorizontal(false);
-            mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-            mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
             mFolderName.setCompoundDrawablePadding(0);
             mFolderName.clearCoverIcon();
             mFolderName.setVisibility(mIsTextVisible ? VISIBLE : INVISIBLE);
@@ -1126,7 +1155,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                     labelHeightPx);
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
             if (lp != null) {
-                lp.topMargin = labelTopMargin;
+                if (isEnlargedHorizontalLayout()) {
+                    lp.topMargin = 0;
+                    lp.setMarginStart(mEnlargedRenderer.getLabelStartMarginPx());
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                    mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+                } else {
+                    lp.topMargin = labelTopMargin;
+                    lp.setMarginStart(0);
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+                    mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+                }
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             return;

@@ -155,6 +155,12 @@ public class DragPreviewProvider {
         return bounds;
     }
 
+    public static boolean isStartAlignedDragView(View view) {
+        return (view instanceof BubbleTextView btv && btv.isLayoutHorizontal())
+                || (view instanceof com.android.launcher3.folder.FolderIcon fi
+                        && fi.isHorizontalOrEnlargedLandscape());
+    }
+
     public float getScaleAndPosition(Drawable preview, int[] outPos) {
         float scale = ActivityContext.lookupContext(mView.getContext())
                 .getDragLayer().getLocationInDragLayer(mView, outPos);
@@ -166,8 +172,16 @@ public class DragPreviewProvider {
             scale /= stackView.getScaleToFit();
         }
 
-        outPos[0] = Math.round(outPos[0] -
-                (preview.getIntrinsicWidth() - scale * mView.getWidth() * mView.getScaleX()) / 2);
+        if (mView instanceof DraggableView dv && isStartAlignedDragView(mView)) {
+            dv.getSourceVisualDragBounds(mTempRect);
+            outPos[0] = Math.round(outPos[0]
+                    + scale * mTempRect.left * mView.getScaleX()
+                    - (1 - scale) * preview.getIntrinsicWidth() / 2
+                    - previewPadding / 2);
+        } else {
+            outPos[0] = Math.round(outPos[0] -
+                    (preview.getIntrinsicWidth() - scale * mView.getWidth() * mView.getScaleX()) / 2);
+        }
         outPos[1] = Math.round(outPos[1] - (1 - scale) * preview.getIntrinsicHeight() / 2
                 - previewPadding / 2);
         return scale;

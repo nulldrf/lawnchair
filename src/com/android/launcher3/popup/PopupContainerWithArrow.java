@@ -652,12 +652,28 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
     protected void getTargetObjectLocation(Rect outPos) {
         if (mOriginalIcon != null) {
             getPopupContainer().getDescendantRectRelativeToSelf(mOriginalIcon, outPos);
-            outPos.top += mOriginalIcon.getPaddingTop();
-            outPos.left += mOriginalIcon.getPaddingLeft();
-            outPos.right -= mOriginalIcon.getPaddingRight();
-            outPos.bottom = outPos.top + (mOriginalIcon.getIcon() != null
-                    ? mOriginalIcon.getIcon().getBounds().height()
-                    : mOriginalIcon.getHeight());
+            if (mOriginalIcon.isLayoutHorizontal()) {
+                Rect iconBounds = new Rect();
+                mOriginalIcon.getIconBounds(iconBounds);
+                int left = outPos.left + iconBounds.left;
+                int top = outPos.top + iconBounds.top;
+                outPos.set(left, top, left + iconBounds.width(), top + iconBounds.height());
+            } else {
+                outPos.top += mOriginalIcon.getPaddingTop();
+                outPos.left += mOriginalIcon.getPaddingLeft();
+                outPos.right -= mOriginalIcon.getPaddingRight();
+                outPos.bottom = outPos.top + (mOriginalIcon.getIcon() != null
+                        ? mOriginalIcon.getIcon().getBounds().height()
+                        : mOriginalIcon.getHeight());
+            }
+        } else if (mOriginalView instanceof com.android.launcher3.folder.FolderIcon folderIcon
+                && folderIcon.isHorizontalOrEnlargedLandscape()) {
+            getPopupContainer().getDescendantRectRelativeToSelf(folderIcon, outPos);
+            Rect iconBounds = new Rect();
+            folderIcon.getWorkspaceVisualDragBounds(iconBounds);
+            int left = outPos.left + iconBounds.left;
+            int top = outPos.top + iconBounds.top;
+            outPos.set(left, top, left + iconBounds.width(), top + iconBounds.height());
         } else if (mOriginalView != null) {
             getPopupContainer().getDescendantRectRelativeToSelf(mOriginalView, outPos);
         }
@@ -732,10 +748,18 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
 
             @Override
             public void onPreDragStart(DropTarget.DragObject dragObject) {
+                if (mOriginalView instanceof com.android.launcher3.folder.FolderIcon folderIcon
+                        && folderIcon.isHorizontalOrEnlargedLandscape()) {
+                    // Hide only the folder icon/card while the DragView overlays it in place,
+                    // keeping the side label visible.
+                    folderIcon.setIconVisible(false);
+                    folderIcon.setVisibility(VISIBLE);
+                    return;
+                }
                 if (!updateIconUi || mOriginalIcon == null) {
                     return;
                 }
-                if (mIsAboveIcon) {
+                if (mIsAboveIcon || mOriginalIcon.isLayoutHorizontal()) {
                     // Hide only the icon, keep the text visible.
                     mOriginalIcon.setIconVisible(false);
                     mOriginalIcon.setVisibility(VISIBLE);
@@ -747,6 +771,12 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
 
             @Override
             public void onPreDragEnd(DropTarget.DragObject dragObject, boolean dragStarted) {
+                if (mOriginalView instanceof com.android.launcher3.folder.FolderIcon folderIcon
+                        && folderIcon.isHorizontalOrEnlargedLandscape()) {
+                    folderIcon.setIconVisible(true);
+                    folderIcon.setVisibility(dragStarted ? INVISIBLE : VISIBLE);
+                    return;
+                }
                 if (!updateIconUi || mOriginalIcon == null) {
                     return;
                 }
@@ -758,7 +788,7 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
                     // TODO: add WW logging if want to add logging for long press on popup
                     //  container.
                     //  mLauncher.getUserEventDispatcher().logDeepShortcutsOpen(mOriginalIcon);
-                    if (!mIsAboveIcon) {
+                    if (!mIsAboveIcon && !mOriginalIcon.isLayoutHorizontal()) {
                         // Show the icon but keep the text hidden.
                         mOriginalIcon.setVisibility(VISIBLE);
                         mOriginalIcon.setTextVisibility(false);
@@ -814,6 +844,12 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
             if (openPopup == null || openPopup.mOriginalIcon != mOriginalIcon) {
                 mOriginalIcon.setTextVisibility(mOriginalIcon.shouldTextBeVisible());
                 mOriginalIcon.setForceHideDot(false);
+            }
+        }
+        if (mOriginalView instanceof com.android.launcher3.folder.FolderIcon folderIcon) {
+            PopupContainerWithArrow openPopup = getOpen(mActivityContext);
+            if (openPopup == null || openPopup.mOriginalView != mOriginalView) {
+                folderIcon.setIconVisible(true);
             }
         }
     }

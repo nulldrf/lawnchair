@@ -6,9 +6,16 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Process
 import android.provider.Settings
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TipsAndUpdates
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,9 +25,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import app.lawnchair.predictions.LawnchairPredictionManager
 import app.lawnchair.predictions.LawnchairPredictor
@@ -39,9 +48,11 @@ import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
+import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceScrollState
+import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
@@ -54,13 +65,39 @@ import com.android.launcher3.Utilities
 fun PredictionsPreferences(
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val idp = invariantDeviceProfile()
+    val isPhoneLandscape = remember(idp, configuration) {
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            idp.getDeviceProfile(context).isVerticalBarLayout()
+    }
     val scrollState = rememberPreferenceScrollState()
     PreferenceLayout(
         label = stringResource(id = R.string.suggestion_pref_screen_title),
         backArrowVisible = !LocalIsExpandedScreen.current,
         modifier = modifier,
     ) {
-        val context = LocalContext.current
+        if (isPhoneLandscape) {
+            PreferenceTemplate(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                title = {},
+                description = {
+                    Text(
+                        text = stringResource(id = R.string.suggestions_unavailable_landscape),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                startWidget = {
+                    Icon(
+                        imageVector = Icons.Rounded.TipsAndUpdates,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = null,
+                    )
+                },
+            )
+            return@PreferenceLayout
+        }
         val prefs2 = preferenceManager2()
         val enableGlobalPredictionAdapter = prefs2.enableGlobalPrediction.getAdapter()
 

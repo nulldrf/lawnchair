@@ -82,19 +82,28 @@ class SearchItemBackground(
         var bottom = child.bottom.toFloat() - searchDecorationPadding
 
         if (child is SearchResultIcon) {
-            val iconSize = child.iconSize.toFloat()
-            val desiredWidth = iconSize + 48.dpToPx(resources)
-            val cellWidth = child.width.toFloat()
-            if (desiredWidth < cellWidth) {
-                val inset = (cellWidth - desiredWidth) / 2
-                left += inset
-                right -= inset
+            if (child.isHorizontalSearchResult) {
+                val hInset = 4.dpToPx(resources)
+                val vInset = 2.dpToPx(resources)
+                left = child.left.toFloat() + hInset
+                right = child.right.toFloat() - hInset
+                top = child.top.toFloat() + vInset
+                bottom = child.bottom.toFloat() - vInset
+            } else {
+                val iconSize = child.iconSize.toFloat()
+                val desiredWidth = iconSize + 48.dpToPx(resources)
+                val cellWidth = child.width.toFloat()
+                if (desiredWidth < cellWidth) {
+                    val inset = (cellWidth - desiredWidth) / 2
+                    left += inset
+                    right -= inset
+                }
+                val isTwoLine = child.lineCount > 1
+                val insetTop = 6.dpToPx(resources)
+                val insetBottom = if (isTwoLine) 6.dpToPx(resources) else 0.dpToPx(resources)
+                top += insetTop
+                bottom -= insetBottom
             }
-            val isTwoLine = child.lineCount > 1
-            val insetTop = 6.dpToPx(resources)
-            val insetBottom = if (isTwoLine) 6.dpToPx(resources) else 0.dpToPx(resources)
-            top += insetTop
-            bottom -= insetBottom
         }
 
         tmpRect.set(left, top, right, bottom)

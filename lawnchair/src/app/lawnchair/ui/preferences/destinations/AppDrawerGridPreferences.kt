@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -622,11 +621,10 @@ private fun PreviewAppDrawerSearchBar(
     ) {
         if (matchHotseatStyle) {
             val iconRes = if (themedQsb) searchProvider.themedIcon else searchProvider.icon
-            Image(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                colorFilter = if (themedQsb) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
-                modifier = Modifier.size(11.dp),
+            PreviewQsbDrawableIcon(
+                resId = iconRes,
+                tint = if (themedQsb) MaterialTheme.colorScheme.primary else null,
+                size = 11.dp,
             )
         } else {
             Icon(
@@ -649,21 +647,39 @@ private fun PreviewAppDrawerSearchBar(
 
         if (matchHotseatStyle && hasVoice) {
             val micRes = if (themedQsb) R.drawable.ic_mic_flat else R.drawable.ic_mic_color
-            Image(
-                painter = painterResource(id = micRes),
-                contentDescription = null,
-                colorFilter = if (themedQsb) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
-                modifier = Modifier.size(10.dp),
+            PreviewQsbDrawableIcon(
+                resId = micRes,
+                tint = if (themedQsb) MaterialTheme.colorScheme.primary else null,
+                size = 10.dp,
             )
         }
         if (matchHotseatStyle && hasLens) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_lens_color),
-                contentDescription = null,
-                colorFilter = if (themedQsb) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
-                modifier = Modifier.size(10.dp),
+            PreviewQsbDrawableIcon(
+                resId = R.drawable.ic_lens_color,
+                tint = if (themedQsb) MaterialTheme.colorScheme.primary else null,
+                size = 10.dp,
             )
         }
+    }
+}
+
+@Composable
+private fun PreviewQsbDrawableIcon(
+    resId: Int,
+    tint: Color?,
+    size: Dp,
+) {
+    val context = LocalContext.current
+    val drawable = remember(context, resId) {
+        androidx.appcompat.content.res.AppCompatResources.getDrawable(context, resId)
+    }
+    if (drawable != null) {
+        Image(
+            painter = com.google.accompanist.drawablepainter.rememberDrawablePainter(drawable),
+            contentDescription = null,
+            colorFilter = tint?.let { ColorFilter.tint(it) },
+            modifier = Modifier.size(size),
+        )
     }
 }
 

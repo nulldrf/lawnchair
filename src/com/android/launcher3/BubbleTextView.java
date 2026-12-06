@@ -1303,7 +1303,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // DISPLAY_WORKSPACE (Lawnchair's two-line home screen label preference) in addition to
         // all_apps and device search.
         if (shouldUseTwoLine() && (mLastOriginalText != null)) {
-            int allowedVerticalSpace = mLayoutHorizontal
+            boolean isSideLabel = mLayoutHorizontal
+                    || (getParent() instanceof FolderIcon fi
+                            && fi.isHorizontalOrEnlargedLandscape());
+            int allowedVerticalSpace = isSideLabel
                     ? (height - getPaddingTop() - getPaddingBottom())
                     : (height - getPaddingTop() - getPaddingBottom()
                             - getTwoLineIconSizePx()
@@ -1335,6 +1338,18 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                     setMaxLines(1);
                 }
             }
+        } else if (mLastOriginalText != null
+                && !TextUtils.equals(mLastOriginalText, mLastModifiedText)) {
+            mLastModifiedText = mLastOriginalText;
+            if (Flags.useNewIconForArchivedApps()
+                    && getTag() instanceof ItemInfoWithIcon infoWithIcon
+                    && infoWithIcon.isInactiveArchive()) {
+                setTextWithArchivingIcon(mLastOriginalText);
+            } else {
+                setText(mLastOriginalText);
+            }
+            setSingleLine(true);
+            setMaxLines(1);
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }

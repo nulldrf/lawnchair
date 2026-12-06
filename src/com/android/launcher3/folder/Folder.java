@@ -2047,16 +2047,20 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     protected void dispatchDraw(Canvas canvas) {
         if (mClipPath != null) {
             // clipPath is non-null while clip reveal animation is playing
+            boolean clipContent = !mIsAnimatingClosed
+                    || (mFolderIcon != null && mFolderIcon.isEnlargedActive());
             int count = canvas.save();
             canvas.clipPath(mClipPath.getPath());
             mBackground.draw(canvas);
-            if (!mIsAnimatingClosed) {
-                // If animating open, clip the content to the clip path to keep in bounds.
+            if (clipContent) {
+                // If animating open (or closing an enlarged 2x2 folder whose icons sit inside the
+                // card), clip content and footer to the single card clip path.
                 super.dispatchDraw(canvas);
             }
             canvas.restoreToCount(count);
-            if (mIsAnimatingClosed) {
-                // If animating closed, avoid clipping content as preview items protrude past clip.
+            if (!clipContent) {
+                // If animating closed for a 1x1 folder, avoid clipping content as preview items
+                // protrude past clip.
                 super.dispatchDraw(canvas);
             }
         } else {

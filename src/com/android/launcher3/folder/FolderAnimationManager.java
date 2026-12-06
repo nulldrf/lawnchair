@@ -170,10 +170,19 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         if (isEnlarged) {
             float enlargedSlotSize = mFolderIcon.getEnlargedAnimationBaseSlotSizePx();
             if (enlargedSlotSize > 0f) {
-                rawInitialScale = (enlargedSlotSize / baseIconSize) * scaleRelativeToDragLayer;
+                float slotScale = (enlargedSlotSize / baseIconSize) * scaleRelativeToDragLayer;
+                float maxScaleForWidth = mContent.getPaddingLeft() > 0
+                        ? (lp.width - initialSize) / (float) mContent.getPaddingLeft()
+                        : 1f;
+                float maxScaleForHeight = mContent.getPaddingTop() > 0
+                        ? (lp.height - initialSize) / (float) mContent.getPaddingTop()
+                        : 1f;
+                float maxEnlargedScale = Math.max(0.35f,
+                        Math.min(0.85f, Math.min(maxScaleForWidth, maxScaleForHeight)));
+                rawInitialScale = Math.min(slotScale, maxEnlargedScale);
             } else {
                 float targetSpan = Math.max(1, Math.max(lp.width, mFolder.getContentAreaHeight()));
-                rawInitialScale = Math.max(0.35f, Math.min(0.95f, initialSize / targetSpan));
+                rawInitialScale = Math.max(0.35f, Math.min(0.85f, initialSize / targetSpan));
             }
         } else {
             rawInitialScale = previewSize / baseIconSize * scaleRelativeToDragLayer;
@@ -509,7 +518,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
             scaleAnimator.setInterpolator(previewItemInterpolator);
             play(animatorSet, scaleAnimator);
 
-            if (mFolder.getItemCount() > MAX_NUM_ITEMS_IN_PREVIEW) {
+            if (!isEnlarged && mFolder.getItemCount() > MAX_NUM_ITEMS_IN_PREVIEW) {
                 // These delays allows the preview items to move as part of the Folder's motion,
                 // and its only necessary for large folders because of differing interpolators.
                 int delay = mIsOpening ? mDelay : mDelay * 2;

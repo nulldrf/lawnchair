@@ -37,7 +37,9 @@ import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.CacheableShortcutInfo
 import com.android.launcher3.icons.DotRenderer
 import com.android.launcher3.icons.LauncherIcons
+import com.android.launcher3.icons.PlaceHolderIconDrawable
 import com.android.launcher3.icons.ThemedBitmap
+import com.android.launcher3.icons.cache.CacheLookupFlag
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -92,6 +94,7 @@ class EnlargedFolderRenderer(
     private val dotParams = DotRenderer.DrawParams()
     private val overflowDotInfo = FolderDotInfo()
     private val drawableCache = IdentityHashMap<ItemInfo, Drawable>()
+    private val lowResUpgradePending = IdentityHashMap<ItemInfoWithIcon, Boolean>()
     private val quadrantHighResCache = IdentityHashMap<ItemInfo, Pair<String, HeroIconVisual>>()
     private val quadrantHighResLoading = IdentityHashMap<ItemInfo, String>()
 
@@ -109,9 +112,11 @@ class EnlargedFolderRenderer(
     private var cachedUsesTightCornerInset: Boolean = false
     private var labelTopMarginPx = 0
     private var labelStartMarginPx = 0
+    private var labelEndMarginPx = 0
 
     fun invalidateDrawables() {
         drawableCache.clear()
+        lowResUpgradePending.clear()
         quadrantHighResCache.clear()
         quadrantHighResLoading.clear()
         heroVisual = null
@@ -270,7 +275,7 @@ class EnlargedFolderRenderer(
         if (horizontalLandscape) {
             val density = context.resources.displayMetrics.density
             val padV = (2f * density).roundToInt()
-            val padH = (2f * density).roundToInt()
+            val padH = max(grid.workspaceCellPaddingXPx, (4f * density).roundToInt())
             val insetLeft = paddingLeft + padH
             val insetTop = paddingTop + padV
             val insetRight = paddingRight + padH
@@ -278,7 +283,9 @@ class EnlargedFolderRenderer(
 
             val availW = max(0, width - insetLeft - insetRight).toFloat()
             val availH = max(0, height - insetTop - insetBottom).toFloat()
-            val maxCardW = if (textVisible) availW * 0.62f else availW
+            // Cap the square card to ~52% of the 2x2 width when the label is visible so the side
+            // label gets generous breathing room instead of squeezing against the outer edge.
+            val maxCardW = if (textVisible) availW * 0.52f else availW
             cardSide = min(availH, maxCardW)
             val isRtl = Utilities.isRtl(context.resources)
             left = if (isRtl) {
@@ -288,9 +295,10 @@ class EnlargedFolderRenderer(
             }
             top = insetTop + (availH - cardSide) / 2f
 
-            val gapPx = max(grid.iconDrawablePaddingPx, (8f * density).roundToInt())
+            val gapPx = max(grid.iconDrawablePaddingPx, (6f * density).roundToInt())
             labelTopMarginPx = 0
             labelStartMarginPx = (padH + cardSide + gapPx).roundToInt()
+            labelEndMarginPx = padH
         } else {
             val wp = grid.widgetPadding
             val insetLeft = paddingLeft + wp.left
@@ -314,6 +322,7 @@ class EnlargedFolderRenderer(
 
             labelTopMarginPx = (top + cardSide + grid.iconDrawablePaddingPx).roundToInt()
             labelStartMarginPx = 0
+            labelEndMarginPx = 0
         }
 
         cardRect.set(left, top, left + cardSide, top + cardSide)
@@ -379,6 +388,8 @@ class EnlargedFolderRenderer(
     fun getLabelTopMarginPx(): Int = labelTopMarginPx
 
     fun getLabelStartMarginPx(): Int = labelStartMarginPx
+
+    fun getLabelEndMarginPx(): Int = labelEndMarginPx
 
     fun getCardBounds(outRect: Rect) {
         outRect.set(
@@ -665,7 +676,7 @@ class EnlargedFolderRenderer(
         val useTheme = prefs.themedIcons.firstCached()
         val wrapAdaptive = prefs.wrapAdaptiveIcons.firstCached()
 
-        Executors.MODEL_EXECUTOR.execute {
+        Executors.UI_HELPER_EXECUTOR.execute {
             val resolved = if (customIcon) {
                 resolveCustomHeroVisual(appContext, folderId, useTheme, wrapAdaptive)
             } else if (coverInfo != null) {
@@ -933,7 +944,7 @@ class EnlargedFolderRenderer(
         val useTheme = prefs.themedIcons.firstCached()
         val wrapAdaptive = prefs.wrapAdaptiveIcons.firstCached()
 
-        Executors.MODEL_EXECUTOR.execute {
+        Executors.UI_HELPER_EXECUTOR.execute {
             val resolved = resolveCoverHeroVisual(
                 appContext = appContext,
                 coverInfo = item,
@@ -971,11 +982,28 @@ class EnlargedFolderRenderer(
     }
 
     private fun getOrCreateDrawable(item: ItemInfo): Drawable? {
-        drawableCache[item]?.let { return it }
+        val cached = drawableCache[item]
+        if (cached != null) {
+            // Never stay stuck on a cached PlaceHolderIconDrawable once the real bitmap loads.
+            if (cached !is PlaceHolderIconDrawable ||
+                (item is ItemInfoWithIcon && item.bitmap.isLowRes)
+            ) {
+                if (item is ItemInfoWithIcon && item.bitmap.isLowRes) {
+                    requestHighResUpgrade(item)
+                }
+                return cached
+            }
+            drawableCache.remove(item)
+        }
         val prefs = PreferenceManager2.getInstance(context)
         val flags = if (prefs.themedIcons.firstCached()) BitmapInfo.FLAG_THEMED else 0
         val created = when (item) {
-            is ItemInfoWithIcon -> item.newIcon(context, flags)
+            is ItemInfoWithIcon -> {
+                if (item.bitmap.isLowRes) {
+                    requestHighResUpgrade(item)
+                }
+                item.newIcon(context, flags)
+            }
 
             is AppPairInfo -> {
                 val params = AppPairIconDrawingParams(context, BubbleTextView.DISPLAY_FOLDER)
@@ -984,10 +1012,26 @@ class EnlargedFolderRenderer(
 
             else -> null
         }
-        if (created != null) {
+        if (created != null && created !is PlaceHolderIconDrawable) {
             drawableCache[item] = created
         }
         return created
+    }
+
+    private fun requestHighResUpgrade(item: ItemInfoWithIcon) {
+        if (lowResUpgradePending.put(item, true) != null) return
+        val prefs = PreferenceManager2.getInstance(context)
+        val lookupFlag = CacheLookupFlag.DEFAULT_LOOKUP_FLAG.withThemeIcon(prefs.themedIcons.firstCached())
+        LauncherAppState.getInstance(context).iconCache.updateIconInBackground(
+            { updated ->
+                lowResUpgradePending.remove(item)
+                drawableCache.remove(updated)
+                quadrantHighResCache.remove(updated)
+                folderIcon.invalidate()
+            },
+            item,
+            lookupFlag,
+        )
     }
 
     private fun computeOverflowPillColor(bgColor: Int): Int {

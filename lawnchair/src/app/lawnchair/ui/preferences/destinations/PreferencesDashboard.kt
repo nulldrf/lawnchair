@@ -892,7 +892,7 @@ fun PreferencesDashboard(
             a(stringResource(R.string.hidden_apps_label), "hide apps from drawer hidden list", ScrollKeys.HIDDEN_APPS)
             a(stringResource(R.string.search_bar_settings), "app drawer search bar settings", ScrollKeys.DRAWER_SEARCH_ENTRY)
             a(stringResource(R.string.pref_app_drawer_search_bar_at_bottom), "search bar at bottom app drawer", ScrollKeys.DRAWER_SEARCH_AT_BOTTOM, toggle = appDrawerSearchBarAtBottomAdapter.toToggle())
-            a(stringResource(R.string.suggestion_pref_screen_title), "suggestions predictions apps content", ScrollKeys.DRAWER_SUGGESTIONS)
+            a(stringResource(R.string.suggestion_pref_screen_title), "suggestions predictions apps content", ScrollKeys.DRAWER_SUGGESTIONS, visible = !isPhoneLandscape)
             a(stringResource(R.string.app_drawer_haptic_feedback_label), "haptic feedback vibration app drawer", ScrollKeys.DRAWER_HAPTIC_FEEDBACK, visible = drawerHapticSupported, toggle = appDrawerHapticFeedbackAdapter.toToggle())
             a(stringResource(R.string.app_drawer_bg_color_label), "background color app drawer", ScrollKeys.DRAWER_BG_COLOR)
             a(stringResource(R.string.background_opacity), "background opacity app drawer", ScrollKeys.DRAWER_BG_OPACITY)
@@ -915,11 +915,13 @@ fun PreferencesDashboard(
             a(stringResource(R.string.pref_all_apps_remember_position_title), "remember position scroll app drawer keep", ScrollKeys.DRAWER_REMEMBER, toggle = rememberPositionAdapter.toToggle())
             a(stringResource(R.string.pref_all_apps_show_scrollbar_title), "scrollbar show hide fast scroll", ScrollKeys.DRAWER_SCROLLBAR, visible = !drawerHorizontalEnabled, toggle = showScrollbarAdapter.toToggle())
 
-            val breadcrumbPredictions = "$labelAppDrawer › $labelSuggestions"
-            a(stringResource(R.string.global_predictions_label), "predictions suggestions enable toggle", route = Predictions, breadcrumb = breadcrumbPredictions, toggle = enableGlobalPredictionAdapter.toToggle())
-            a(stringResource(R.string.prediction_mode_label), "prediction mode provider system lawnchair", ScrollKeys.PREDICTION_MODE, visible = globalPredictionEnabled, route = Predictions, breadcrumb = breadcrumbPredictions)
-            a(stringResource(R.string.prediction_weighted_usage_stats_label), "weighted usage stats predictions", ScrollKeys.PREDICTION_WEIGHTED_USAGE, visible = globalPredictionEnabled && predictionModeValue == LawnchairPredictor, route = Predictions, breadcrumb = breadcrumbPredictions)
-            a(stringResource(R.string.dismissed_prediction_apps_label), "dismissed prediction apps hidden suggestions", ScrollKeys.PREDICTION_DISMISSED_APPS, visible = globalPredictionEnabled && predictionModeValue == LawnchairPredictor, route = Predictions, breadcrumb = breadcrumbPredictions)
+            if (!isPhoneLandscape) {
+                val breadcrumbPredictions = "$labelAppDrawer › $labelSuggestions"
+                a(stringResource(R.string.global_predictions_label), "predictions suggestions enable toggle", route = Predictions, breadcrumb = breadcrumbPredictions, toggle = enableGlobalPredictionAdapter.toToggle())
+                a(stringResource(R.string.prediction_mode_label), "prediction mode provider system lawnchair", ScrollKeys.PREDICTION_MODE, visible = globalPredictionEnabled, route = Predictions, breadcrumb = breadcrumbPredictions)
+                a(stringResource(R.string.prediction_weighted_usage_stats_label), "weighted usage stats predictions", ScrollKeys.PREDICTION_WEIGHTED_USAGE, visible = globalPredictionEnabled && predictionModeValue == LawnchairPredictor, route = Predictions, breadcrumb = breadcrumbPredictions)
+                a(stringResource(R.string.dismissed_prediction_apps_label), "dismissed prediction apps hidden suggestions", ScrollKeys.PREDICTION_DISMISSED_APPS, visible = globalPredictionEnabled && predictionModeValue == LawnchairPredictor, route = Predictions, breadcrumb = breadcrumbPredictions)
+            }
         }
 
         fun sd(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {

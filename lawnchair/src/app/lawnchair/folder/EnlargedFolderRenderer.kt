@@ -108,6 +108,7 @@ class EnlargedFolderRenderer(
     private var cachedShape: ShapeDelegate? = null
     private var cachedUsesTightCornerInset: Boolean = false
     private var labelTopMarginPx = 0
+    private var labelStartMarginPx = 0
 
     fun invalidateDrawables() {
         drawableCache.clear()
@@ -262,25 +263,58 @@ class EnlargedFolderRenderer(
     ): Int {
         currentFolderShape()
 
-        val wp = grid.widgetPadding
-        val insetLeft = paddingLeft + wp.left
-        val insetTop = paddingTop + wp.top
-        val insetRight = paddingRight + wp.right
-        val insetBottom = paddingBottom + wp.bottom
+        val horizontalLandscape = grid.isHorizontalIconLayout()
+        val cardSide: Float
+        val left: Float
+        val top: Float
+        if (horizontalLandscape) {
+            val density = context.resources.displayMetrics.density
+            val padV = (2f * density).roundToInt()
+            val padH = (2f * density).roundToInt()
+            val insetLeft = paddingLeft + padH
+            val insetTop = paddingTop + padV
+            val insetRight = paddingRight + padH
+            val insetBottom = paddingBottom + padV
 
-        val availW = max(0, width - insetLeft - insetRight).toFloat()
-        val labelSpace = if (textVisible) {
-            (labelHeightPx + grid.iconDrawablePaddingPx).toFloat()
+            val availW = max(0, width - insetLeft - insetRight).toFloat()
+            val availH = max(0, height - insetTop - insetBottom).toFloat()
+            val maxCardW = if (textVisible) availW * 0.62f else availW
+            cardSide = min(availH, maxCardW)
+            val isRtl = Utilities.isRtl(context.resources)
+            left = if (isRtl) {
+                width - insetRight - cardSide
+            } else {
+                insetLeft.toFloat()
+            }
+            top = insetTop + (availH - cardSide) / 2f
+
+            val gapPx = max(grid.iconDrawablePaddingPx, (8f * density).roundToInt())
+            labelTopMarginPx = 0
+            labelStartMarginPx = (padH + cardSide + gapPx).roundToInt()
         } else {
-            0f
-        }
-        val availH = max(0f, height - insetTop - insetBottom - labelSpace)
+            val wp = grid.widgetPadding
+            val insetLeft = paddingLeft + wp.left
+            val insetTop = paddingTop + wp.top
+            val insetRight = paddingRight + wp.right
+            val insetBottom = paddingBottom + wp.bottom
 
-        // Fill the full 2x2 widget-aligned square footprint so proportions match 2x2 widgets
-        // while keeping the user's folder/icon shape undistorted.
-        val cardSide = min(availW, availH)
-        val left = insetLeft + (availW - cardSide) / 2f
-        val top = insetTop + (availH - cardSide) / 2f
+            val availW = max(0, width - insetLeft - insetRight).toFloat()
+            val labelSpace = if (textVisible) {
+                (labelHeightPx + grid.iconDrawablePaddingPx).toFloat()
+            } else {
+                0f
+            }
+            val availH = max(0f, height - insetTop - insetBottom - labelSpace)
+
+            // Fill the full 2x2 widget-aligned square footprint so proportions match 2x2 widgets
+            // while keeping the user's folder/icon shape undistorted.
+            cardSide = min(availW, availH)
+            left = insetLeft + (availW - cardSide) / 2f
+            top = insetTop + (availH - cardSide) / 2f
+
+            labelTopMarginPx = (top + cardSide + grid.iconDrawablePaddingPx).roundToInt()
+            labelStartMarginPx = 0
+        }
 
         cardRect.set(left, top, left + cardSide, top + cardSide)
 
@@ -339,11 +373,12 @@ class EnlargedFolderRenderer(
             miniSlotRects[i].set(mLeft, mTop, mLeft + miniSize, mTop + miniSize)
         }
 
-        labelTopMarginPx = (cardRect.bottom + grid.iconDrawablePaddingPx).roundToInt()
         return labelTopMarginPx
     }
 
     fun getLabelTopMarginPx(): Int = labelTopMarginPx
+
+    fun getLabelStartMarginPx(): Int = labelStartMarginPx
 
     fun getCardBounds(outRect: Rect) {
         outRect.set(

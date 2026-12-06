@@ -1266,6 +1266,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     /**
+     * Returns whether this icon renders horizontally (icon on start, label on side).
+     */
+    public boolean isLayoutHorizontal() {
+        return mLayoutHorizontal;
+    }
+
+    /**
      * Sets whether to vertically center the content.
      */
     public void setCenterVertically(boolean centerVertically) {

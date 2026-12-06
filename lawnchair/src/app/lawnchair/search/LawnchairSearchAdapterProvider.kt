@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.util.contains
 import app.lawnchair.allapps.views.SearchItemDecorator
+import app.lawnchair.allapps.views.SearchResultIcon
 import app.lawnchair.allapps.views.SearchResultView
 import app.lawnchair.search.adapter.SearchAdapterItem
 import com.android.app.search.LayoutType
@@ -74,6 +75,9 @@ class LawnchairSearchAdapterProvider(
         val leftMargin = grid.allAppsPadding.left
         val rightMargin = grid.allAppsPadding.right
 
+        if (viewType == SEARCH_RESULT_ICON && view is SearchResultIcon && grid.isVerticalBarLayout()) {
+            view.enableHorizontalSearchResultLayout()
+        }
         if (viewType != SEARCH_RESULT_ICON) {
             val layoutParams = ViewGroup.MarginLayoutParams(view.layoutParams)
             layoutParams.leftMargin = 0

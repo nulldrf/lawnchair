@@ -8,9 +8,11 @@ import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.view.View
 import app.lawnchair.allapps.views.SearchItemBackground
+import app.lawnchair.allapps.views.SearchResultIcon
 import app.lawnchair.search.LawnchairSearchAdapterProvider
 import com.android.launcher3.R
 import com.android.launcher3.allapps.BaseAllAppsAdapter
+import com.android.systemui.util.dpToPx
 
 data class SearchAdapterItem(
     val searchTarget: SearchTargetCompat,
@@ -34,8 +36,14 @@ data class SearchAdapterItem(
             paint.color = Color.WHITE
         }
         val rippleColor = background?.focusHighlight ?: background?.groupHighlight ?: 0
-        val inset = child.resources.getDimensionPixelSize(R.dimen.search_decoration_padding)
-        val insetMask = InsetDrawable(maskDrawable, 0, inset, 0, inset)
+        val insetMask = if (child is SearchResultIcon && child.isHorizontalSearchResult) {
+            val hInset = 4.dpToPx(child.resources).toInt()
+            val vInset = 2.dpToPx(child.resources).toInt()
+            InsetDrawable(maskDrawable, hInset, vInset, hInset, vInset)
+        } else {
+            val inset = child.resources.getDimensionPixelSize(R.dimen.search_decoration_padding)
+            InsetDrawable(maskDrawable, 0, inset, 0, inset)
+        }
         child.background = RippleDrawable(ColorStateList.valueOf(rippleColor), null, insetMask)
     }
 

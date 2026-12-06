@@ -1006,6 +1006,8 @@
 
     <string name="dock_search_unavailable_landscape">Dock search bar is hidden in landscape mode on phones</string>
 
+    <string name="suggestions_unavailable_landscape">App suggestions are hidden in landscape mode on phones</string>
+
     <string name="search_bar_label">Search bar</string>
     <string name="search_bar_settings">Search bar settings</string>
     <string name="hotseat_mode_label">Search bar widget</string>

@@ -63,6 +63,40 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
     @Volatile
     var forceCircleIcon = false
 
+    /**
+     * When true (phone landscape grid search results), renders the icon on the start side with
+     * the label beside it and full-cell highlight framing.
+     */
+    var isHorizontalSearchResult = false
+        private set
+
+    fun enableHorizontalSearchResultLayout() {
+        isHorizontalSearchResult = true
+        val dp = launcher.deviceProfile
+        val allAppsProfile = dp.allAppsProfile
+        setCenterVertically(false)
+        minLines = 1
+        setLayoutHorizontal(true)
+        if (allAppsProfile.iconTextSizePx <= 0f) {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+        }
+        val minGapPx = 6.dpToPx(resources).toInt()
+        compoundDrawablePadding = maxOf(allAppsProfile.iconDrawablePaddingPx, minGapPx)
+        val padH = 10.dpToPx(resources).toInt()
+        val padV = 6.dpToPx(resources).toInt()
+        setPadding(padH, padV, padH, padV)
+        defaultPaddingLeft = padH
+        defaultPaddingRight = padH
+        val targetHeight = maxOf(
+            allAppsProfile.cellHeightPx,
+            iconSize + 16.dpToPx(resources).toInt(),
+        )
+        layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            targetHeight,
+        )
+    }
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         setLongPressTimeoutFactor(1f)
@@ -83,7 +117,9 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
             defaultPaddingLeft = paddingLeft
             defaultPaddingRight = paddingRight
         }
-        val isLayoutHorizontal = compoundDrawablesRelative[0] != null || compoundDrawablesRelative[2] != null
+        val isLayoutHorizontal = isHorizontalSearchResult ||
+            compoundDrawablesRelative[0] != null ||
+            compoundDrawablesRelative[2] != null
         if (isLayoutHorizontal) {
             if (paddingLeft != defaultPaddingLeft || paddingRight != defaultPaddingRight) {
                 setPadding(defaultPaddingLeft, paddingTop, defaultPaddingRight, paddingBottom)
@@ -117,6 +153,10 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
         flags = getFlags(target.extras)
         reset()
         setForceHideDot(true)
+        if (isHorizontalSearchResult) {
+            setLayoutHorizontal(true)
+            setTextVisibility(true)
+        }
 
         val extras = target.extras
         val iconComponentKey = extras.getString(SearchResultView.EXTRA_ICON_COMPONENT_KEY)

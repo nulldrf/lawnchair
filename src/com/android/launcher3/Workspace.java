@@ -2031,6 +2031,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (draggableView != null) {
             draggableView.getSourceVisualDragBounds(dragRect);
             dragLayerY += dragRect.top;
+            if (DragPreviewProvider.isStartAlignedDragView(child)) {
+                int halfPad = previewProvider.previewPadding / 2;
+                dragRect.offsetTo(halfPad, halfPad);
+            }
         }
 
 

@@ -1461,7 +1461,13 @@ public class DeviceProfile {
         }
         boolean hideSearchBar = PreferenceCacheExtensionsKt.firstCached(
                 preferenceManager2.getHideAppDrawerSearchBar());
-        int reservedVerticalPx = mInsets.top + mInsets.bottom
+        boolean searchBarAtBottom = PreferenceCacheExtensionsKt.firstCached(
+                preferenceManager2.getAppDrawerSearchBarAtBottom());
+        int handleReservePx = (shouldShowAllAppsOnSheet() && (hideSearchBar || searchBarAtBottom))
+                ? context.getResources().getDimensionPixelSize(
+                        R.dimen.bottom_sheet_handle_area_height)
+                : 0;
+        int reservedVerticalPx = mInsets.top + mInsets.bottom + handleReservePx
                 + context.getResources().getDimensionPixelSize(
                         R.dimen.all_apps_horizontal_page_indicator_height)
                 + context.getResources().getDimensionPixelSize(

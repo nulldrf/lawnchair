@@ -144,11 +144,16 @@ public class PreviewItemManager {
         computePreviewDrawingParams(savedIconSize, savedTotalWidth);
     }
 
+    private int mPrevTotalHeight = -1;
+
     private void computePreviewDrawingParams(int drawableSize, int totalSize) {
-        if (mIntrinsicIconSize != drawableSize || mTotalWidth != totalSize ||
-                mPrevTopPadding != mIcon.getPaddingTop()) {
+        int totalHeight = mIcon.getMeasuredHeight();
+        if (mIntrinsicIconSize != drawableSize || mTotalWidth != totalSize
+                || mPrevTotalHeight != totalHeight
+                || mPrevTopPadding != mIcon.getPaddingTop()) {
             mIntrinsicIconSize = drawableSize;
             mTotalWidth = totalSize;
+            mPrevTotalHeight = totalHeight;
             mPrevTopPadding = mIcon.getPaddingTop();
 
             mIcon.mBackground.setup(mIcon.getContext(), mIcon.mActivity, mIcon, mTotalWidth,

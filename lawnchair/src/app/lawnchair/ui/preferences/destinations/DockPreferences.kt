@@ -68,6 +68,13 @@ import com.android.launcher3.R
 @Composable
 fun DockPreferences(modifier: Modifier = Modifier) {
     val prefs2 = preferenceManager2()
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val idp = invariantDeviceProfile()
+    val isPhoneLandscape = remember(idp, configuration) {
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            idp.getDeviceProfile(context).isVerticalBarLayout()
+    }
 
     val scrollState = rememberPreferenceScrollState()
     PreferenceLayout(
@@ -92,24 +99,28 @@ fun DockPreferences(modifier: Modifier = Modifier) {
                     HotseatBackgroundSettings(prefs2, scrollState = scrollState)
                 }
             }
-            ScrollAnchor(ScrollKeys.DOCK_SEARCH, scrollState) {
-                SearchBarPreference(SearchRoute.DOCK_SEARCH)
+            if (!isPhoneLandscape) {
+                ScrollAnchor(ScrollKeys.DOCK_SEARCH, scrollState) {
+                    SearchBarPreference(SearchRoute.DOCK_SEARCH)
+                }
             }
             GridSettings(prefs2, scrollState)
-            PreferenceGroup(heading = stringResource(id = R.string.icons)) {
-                val enableLabelInDockAdapter = prefs2.enableLabelInDock.getAdapter()
-                ScrollAnchor(ScrollKeys.DOCK_SHOW_LABELS, scrollState) {
-                    SwitchPreference(
-                        adapter = enableLabelInDockAdapter,
-                        label = stringResource(id = R.string.show_labels),
-                    )
-                }
-                ExpandAndShrink(visible = enableLabelInDockAdapter.state.value) {
-                    ScrollAnchor(ScrollKeys.DOCK_TWO_LINE, scrollState) {
+            if (!isPhoneLandscape) {
+                PreferenceGroup(heading = stringResource(id = R.string.icons)) {
+                    val enableLabelInDockAdapter = prefs2.enableLabelInDock.getAdapter()
+                    ScrollAnchor(ScrollKeys.DOCK_SHOW_LABELS, scrollState) {
                         SwitchPreference(
-                            adapter = prefs2.twoLineDock.getAdapter(),
-                            label = stringResource(id = R.string.dock_two_line_label),
+                            adapter = enableLabelInDockAdapter,
+                            label = stringResource(id = R.string.show_labels),
                         )
+                    }
+                    ExpandAndShrink(visible = enableLabelInDockAdapter.state.value) {
+                        ScrollAnchor(ScrollKeys.DOCK_TWO_LINE, scrollState) {
+                            SwitchPreference(
+                                adapter = prefs2.twoLineDock.getAdapter(),
+                                label = stringResource(id = R.string.dock_two_line_label),
+                            )
+                        }
                     }
                 }
             }

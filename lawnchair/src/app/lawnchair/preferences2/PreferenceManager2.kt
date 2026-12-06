@@ -912,7 +912,10 @@ class PreferenceManager2 @Inject constructor(
     val drawerHorizontalScroll = preference(
         key = booleanPreferencesKey(name = "drawer_horizontal_scroll"),
         defaultValue = false,
-        onSet = { reloadHelper.recreate() },
+        onSet = {
+            reloadHelper.reloadGrid()
+            reloadHelper.recreate()
+        },
     )
 
     val drawerColumns = idpPreference(

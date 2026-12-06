@@ -41,6 +41,7 @@ import android.os.Looper;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.Property;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -866,6 +867,31 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Returns whether this 1x1 folder should use Samsung-style horizontal
+     * icon-left / label-right layout in phone landscape (workspace or horizontal app drawer).
+     */
+    public boolean isHorizontalFolderLayout() {
+        if (mActivity == null || isEnlargedActive() || isInHotseat()) {
+            return false;
+        }
+        DeviceProfile grid = mActivity.getDeviceProfile();
+        return isInAppDrawer()
+                ? grid.isHorizontalAllAppsIconLayout()
+                : grid.isHorizontalIconLayout();
+    }
+
+    /**
+     * Lawnchair: Refreshes folder label orientation and preview offsets when the folder moves
+     * between containers (e.g. workspace <-> hotseat) in phone landscape.
+     */
+    public void refreshHorizontalLayout() {
+        mPreviewItemManager.invalidateColors();
+        updateCoverMode();
+        requestLayout();
+        invalidate();
+    }
+
+    /**
      * Lawnchair: Synchronizes {@link #mFolderName}'s layout, compound icon, dot state, and swipe
      * gesture listener with the current custom folder icon / Cover Mode state without modifying
      * the folder's title.
@@ -879,11 +905,17 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         boolean customIcon = hasCustomIcon();
         boolean coverMode = isCoverModeActive();
+        boolean horizontal = isHorizontalFolderLayout();
 
         if (isEnlargedActive()) {
+            lp.setMarginStart(0);
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             if (mEnlargedRenderer != null && mEnlargedRenderer.getLabelTopMarginPx() > 0) {
                 lp.topMargin = mEnlargedRenderer.getLabelTopMarginPx();
             }
+            mFolderName.setLayoutHorizontal(false);
+            mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
             mFolderName.setCompoundDrawablePadding(0);
             mFolderName.clearCoverIcon();
             mFolderName.setVisibility(mIsTextVisible ? VISIBLE : INVISIBLE);
@@ -901,6 +933,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         if (customIcon || coverMode) {
             lp.topMargin = 0;
+            lp.setMarginStart(0);
+            lp.height = horizontal
+                    ? ViewGroup.LayoutParams.MATCH_PARENT
+                    : ViewGroup.LayoutParams.WRAP_CONTENT;
+            mFolderName.setLayoutHorizontal(horizontal);
             if (isInAppDrawer()) {
                 mFolderName.setCompoundDrawablePadding(
                         grid.getAllAppsProfile().getIconDrawablePaddingPx());
@@ -947,11 +984,26 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 mShouldHandleCoverSwipeTouch = false;
             }
         } else {
-            if (isInAppDrawer()) {
-                lp.topMargin = grid.getAllAppsProfile().getIconSizePx()
-                        + grid.getAllAppsProfile().getIconDrawablePaddingPx();
+            int iconSize = isInAppDrawer()
+                    ? grid.getAllAppsProfile().getIconSizePx()
+                    : grid.iconSizePx;
+            int drawablePadding = isInAppDrawer()
+                    ? grid.getAllAppsProfile().getIconDrawablePaddingPx()
+                    : grid.iconDrawablePaddingPx;
+            if (horizontal) {
+                lp.topMargin = 0;
+                lp.setMarginStart(iconSize + drawablePadding);
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                mFolderName.setLayoutHorizontal(false);
+                mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
             } else {
-                lp.topMargin = grid.iconSizePx + grid.iconDrawablePaddingPx;
+                lp.topMargin = iconSize + drawablePadding;
+                lp.setMarginStart(0);
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                mFolderName.setLayoutHorizontal(false);
+                mFolderName.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+                mFolderName.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
             }
             mFolderName.setCompoundDrawablePadding(0);
             mFolderName.clearCoverIcon();
@@ -1033,15 +1085,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     public void drawDot(Canvas canvas) {
         if (!mForceHideDot && ((mDotInfo != null && mDotInfo.hasDot()) || mDotScale > 0)) {
             Rect iconBounds = mDotParams.iconBounds;
-            // FolderIcon draws the icon to be top-aligned (with padding) & horizontally-centered
-            int iconSize = mActivity.getDeviceProfile().iconSizePx;
-            iconBounds.left = (getWidth() - iconSize) / 2;
-            iconBounds.right = iconBounds.left + iconSize;
-            iconBounds.top = getPaddingTop();
-            iconBounds.bottom = iconBounds.top + iconSize;
+            if (isHorizontalFolderLayout()) {
+                mBackground.getBounds(iconBounds);
+            } else {
+                // FolderIcon draws the icon to be top-aligned (with padding) & horizontally-centered
+                int iconSize = mActivity.getDeviceProfile().iconSizePx;
+                iconBounds.left = (getWidth() - iconSize) / 2;
+                iconBounds.right = iconBounds.left + iconSize;
+                iconBounds.top = getPaddingTop();
+                iconBounds.bottom = iconBounds.top + iconSize;
 
-            float iconScale = (float) mBackground.previewSize / iconSize;
-            Utilities.scaleRectAboutCenter(iconBounds, iconScale);
+                float iconScale = (float) mBackground.previewSize / iconSize;
+                Utilities.scaleRectAboutCenter(iconBounds, iconScale);
+            }
 
             // If we are animating to the accepting state, animate the dot out.
             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
@@ -1075,7 +1131,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             return;
         }
-        boolean shouldCenterIcon = grid.iconCenterVertically;
+        boolean shouldCenterIcon = grid.iconCenterVertically && !isHorizontalFolderLayout();
         if (shouldCenterIcon) {
             int iconSize = grid.iconSizePx;
             Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();

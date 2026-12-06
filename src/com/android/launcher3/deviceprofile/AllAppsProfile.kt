@@ -51,6 +51,28 @@ data class AllAppsProfile(
         return copy(cellHeightPx = newCellHeightPx)
     }
 
+    /**
+     * Lawnchair: Returns a copy sized for Samsung-style horizontal icon+label cells in phone
+     * landscape when horizontal app drawer is enabled.
+     */
+    fun copyForHorizontalLayout(
+        iconSizePx: Int,
+        iconTextSizePx: Float,
+        iconDrawablePaddingPx: Int,
+        maxAllAppsTextLineCount: Int,
+        cellWidthPx: Int,
+        cellHeightPx: Int,
+    ): AllAppsProfile {
+        return copy(
+            iconSizePx = iconSizePx,
+            iconTextSizePx = iconTextSizePx,
+            iconDrawablePaddingPx = iconDrawablePaddingPx,
+            maxAllAppsTextLineCount = maxAllAppsTextLineCount,
+            cellWidthPx = cellWidthPx,
+            cellHeightPx = cellHeightPx,
+        )
+    }
+
     companion object Factory {
 
         private fun calculateAllAppsBorderSpacePx(

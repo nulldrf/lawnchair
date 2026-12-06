@@ -907,7 +907,8 @@ public class DeviceProfile {
 
     /** Updates hotseatCellHeightPx and hotseatBarSizePx */
     private void updateHotseatSizes(int hotseatIconSizePx) {
-        boolean isLabelInDock = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableLabelInDock());
+        boolean isLabelInDock = !isVerticalBarLayout()
+                && PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableLabelInDock());
         // Lawnchair: maxHotseatTextLineCount mirrors maxIconTextLineCount but for the dock —
         // see getHotseatIconTextLineCount() above. Only set to 2 when labels are shown in the
         // dock at all, since that's the only case any extra height is budgeted for below;
@@ -1160,7 +1161,10 @@ public class DeviceProfile {
      * Returns the amount of extra (or unused) vertical space.
      */
     private int updateAvailableDimensions(Context context) {
-        iconCenterVertically = (mIsScalableGrid || mIsResponsiveGrid) && isVerticalBarLayout();
+        // Lawnchair: In phone landscape (isVerticalBarLayout), workspace icons use Samsung-style
+        // side-by-side horizontal layout centered via Gravity.CENTER_VERTICAL rather than vertical
+        // stack top-padding.
+        iconCenterVertically = false;
 
         if (mIsResponsiveGrid) {
             iconSizePx = getResponsiveIconSizePx();
@@ -1168,6 +1172,13 @@ public class DeviceProfile {
                     * mTextFactors.getIconTextSizeFactor());
             mIconDrawablePaddingOriginalPx = mResponsiveWorkspaceCellSpec.getIconDrawablePadding();
             maxIconTextLineCount = mResponsiveWorkspaceCellSpec.getIconTextMaxLineCount();
+            updateIconSize(1f, context);
+            updateWorkspacePadding();
+            return 0;
+        }
+
+        if (isVerticalBarLayout()) {
+            updateWorkspacePadding();
             updateIconSize(1f, context);
             updateWorkspacePadding();
             return 0;
@@ -1336,11 +1347,231 @@ public class DeviceProfile {
      * margin, so single-line sizing is completely unaffected.
      */
     private int getHomeIconTextHeightPx(int lineCount) {
-        int perLineTextHeight = Utilities.calculateTextHeight(iconTextSizePx);
+        return getHomeIconTextHeightPxForSize(iconTextSizePx, lineCount);
+    }
+
+    private int getHomeIconTextHeightPxForSize(int textSizePx, int lineCount) {
+        if (textSizePx <= 0 || lineCount <= 0) {
+            return 0;
+        }
+        int perLineTextHeight = Utilities.calculateTextHeight(textSizePx);
         int extraLines = Math.max(0, lineCount - 1);
         // A quarter of one line's height, per extra line, as slack.
         int marginPx = (extraLines * perLineTextHeight) / 4;
         return (perLineTextHeight * lineCount) + marginPx;
+    }
+
+    /**
+     * Lawnchair: Computes Samsung-style horizontal icon-left / label-right dimensions for a single
+     * phone-landscape workspace cell. Establishes a 100% baseline that fits cleanly inside
+     * {@code (actualCellWidth x actualCellHeight)} and then applies the user's icon-size and
+     * label-size scale factors relative to that baseline.
+     */
+    private void applyHorizontalLandscapeWorkspaceSizing(
+            int actualCellWidth,
+            int actualCellHeight,
+            int unscaledIconPx,
+            int unscaledTextPx,
+            int unscaledPaddingPx) {
+        int safeCellW = Math.max(1, actualCellWidth);
+        int safeCellH = Math.max(1, actualCellHeight);
+
+        float iconFactor = Math.max(0.1f,
+                PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHomeIconSizeFactor()));
+        float labelFactor = mTextFactors.getIconTextSizeFactor();
+        boolean showLabels = labelFactor > 0f;
+
+        int minGapPx = pxFromDp(4, mMetrics);
+        int maxGapPx = pxFromDp(10, mMetrics);
+        int gapPx = Math.max(minGapPx, Math.min(unscaledPaddingPx, maxGapPx));
+        int cellPadX = pxFromDp(4, mMetrics);
+        int usableCellW = Math.max(1, safeCellW - 2 * cellPadX);
+
+        // 1. 100% baseline icon size that fits inside one horizontal landscape cell.
+        int maxBaselineIconH = Math.max(1, Math.round(safeCellH * 0.84f));
+        int maxBaselineIconW = showLabels
+                ? Math.max(1, Math.round(usableCellW * 0.44f))
+                : Math.max(1, Math.round(usableCellW * 0.84f));
+        int baselineIconPx = Math.max(1,
+                Math.min(Math.max(1, unscaledIconPx), Math.min(maxBaselineIconH, maxBaselineIconW)));
+
+        // 2. 100% baseline label size that fits comfortably beside the icon.
+        int baselineTextPx = 0;
+        if (showLabels) {
+            baselineTextPx = Math.max(1, unscaledTextPx);
+            int maxBaselineTextH = Math.max(1, Math.round(safeCellH * 0.78f));
+            int singleLineH = Utilities.calculateTextHeight(baselineTextPx);
+            if (singleLineH > maxBaselineTextH && singleLineH > 0) {
+                baselineTextPx = Math.max(1,
+                        Math.round(baselineTextPx * ((float) maxBaselineTextH / singleLineH)));
+            }
+        }
+
+        // 3. Apply user icon/label size factors relative to the fitted 100% baseline.
+        int hardMaxIconH = Math.max(1, safeCellH - pxFromDp(2, mMetrics));
+        int hardMaxIconW = showLabels
+                ? Math.max(1, Math.round(usableCellW * 0.58f))
+                : Math.max(1, usableCellW - pxFromDp(2, mMetrics));
+        iconSizePx = Math.max(1,
+                Math.min(Math.round(baselineIconPx * iconFactor),
+                        Math.min(hardMaxIconH, hardMaxIconW)));
+
+        if (!showLabels) {
+            iconTextSizePx = 0;
+            iconDrawablePaddingPx = 0;
+            maxIconTextLineCount = 0;
+        } else {
+            int scaledTextPx = Math.max(1, Math.round(baselineTextPx * labelFactor));
+            int maxLabelHeight = Math.max(1, safeCellH - pxFromDp(2, mMetrics));
+            int desiredLines = getHomeIconTextLineCount(1);
+            if (desiredLines >= 2
+                    && getHomeIconTextHeightPxForSize(scaledTextPx, 2) > maxLabelHeight) {
+                desiredLines = 1;
+            }
+            int oneLineH = Utilities.calculateTextHeight(scaledTextPx);
+            if (oneLineH > maxLabelHeight && oneLineH > 0) {
+                scaledTextPx = Math.max(1,
+                        Math.round(scaledTextPx * ((float) maxLabelHeight / oneLineH)));
+            }
+            iconTextSizePx = scaledTextPx;
+            maxIconTextLineCount = desiredLines;
+            iconDrawablePaddingPx = Math.max(minGapPx,
+                    getNormalizedIconDrawablePadding(iconSizePx, gapPx));
+        }
+
+        cellWidthPx = safeCellW;
+        cellHeightPx = safeCellH;
+        cellYPaddingPx = showLabels ? 0 : Math.max(0, (safeCellH - iconSizePx) / 2);
+        workspaceCellPaddingXPx = cellPadX;
+    }
+
+    /**
+     * Lawnchair: Computes Samsung-style horizontal icon-left / label-right dimensions for the
+     * Horizontal App Drawer in phone landscape using the same fitted 100% baseline + user factor
+     * model as the workspace.
+     */
+    private void applyHorizontalLandscapeAllAppsSizing(Context context) {
+        if (mAllAppsProfile == null) {
+            return;
+        }
+        int availW = mDeviceProperties.getAvailableWidthPx()
+                - allAppsPadding.left - allAppsPadding.right - allAppsLeftRightMargin * 2;
+        if (availW <= 0) {
+            availW = mDeviceProperties.getAvailableWidthPx();
+        }
+        boolean hideSearchBar = PreferenceCacheExtensionsKt.firstCached(
+                preferenceManager2.getHideAppDrawerSearchBar());
+        int reservedVerticalPx = mInsets.top + mInsets.bottom
+                + context.getResources().getDimensionPixelSize(
+                        R.dimen.all_apps_horizontal_page_indicator_height)
+                + context.getResources().getDimensionPixelSize(
+                        R.dimen.all_apps_horizontal_page_indicator_bottom_margin)
+                + (hideSearchBar ? pxFromDp(12, mMetrics) : pxFromDp(64, mMetrics));
+        int availH = Math.max(1, mDeviceProperties.getHeightPx() - reservedVerticalPx);
+
+        int cols = Math.max(1, numShownAllAppsColumns);
+        int rows = Math.max(1, numShownAllAppsRows);
+        int cellW = Math.max(1, availW / cols);
+        int maxRowH = Math.max(1, availH / rows);
+        float heightFactor = Math.max(0.3f, Math.min(1.5f, getAllAppsCellHeightMultiplier()));
+        int cellH = heightFactor < 1f
+                ? Math.max(1, Math.min(maxRowH, Math.round(maxRowH * heightFactor)))
+                : maxRowH;
+
+        float iconFactor = Math.max(0.1f,
+                PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getDrawerIconSizeFactor()));
+        boolean showDrawerLabels = PreferenceCacheExtensionsKt.firstCached(
+                preferenceManager2.getShowIconLabelsInDrawer());
+        float labelFactor = showDrawerLabels
+                ? Math.max(0f, PreferenceCacheExtensionsKt.firstCached(
+                        preferenceManager2.getDrawerIconLabelSizeFactor()))
+                : 0f;
+        boolean showLabels = labelFactor > 0f;
+
+        int unscaledIconPx;
+        int unscaledTextPx;
+        int unscaledPaddingPx;
+        if (mIsResponsiveGrid && mResponsiveAllAppsCellSpec != null) {
+            unscaledIconPx = mResponsiveAllAppsCellSpec.getIconSize();
+            unscaledTextPx = mResponsiveAllAppsCellSpec.getIconTextSize();
+            unscaledPaddingPx = mResponsiveAllAppsCellSpec.getIconDrawablePadding();
+        } else {
+            unscaledIconPx = Math.max(1, Math.round(
+                    pxFromDp(inv.allAppsIconSize[InvariantDeviceProfile.INDEX_DEFAULT], mMetrics)
+                            / iconFactor));
+            float textDivisor = labelFactor > 0f ? labelFactor : 1f;
+            unscaledTextPx = Math.max(1, Math.round(
+                    pxFromSp(inv.allAppsIconTextSize[InvariantDeviceProfile.INDEX_DEFAULT], mMetrics)
+                            / textDivisor));
+            unscaledPaddingPx = mIconDrawablePaddingOriginalPx;
+        }
+
+        int minGapPx = pxFromDp(4, mMetrics);
+        int maxGapPx = pxFromDp(10, mMetrics);
+        int gapPx = Math.max(minGapPx, Math.min(unscaledPaddingPx, maxGapPx));
+        int cellPadX = context.getResources().getDimensionPixelSize(
+                R.dimen.dynamic_grid_cell_padding_x);
+        int usableCellW = Math.max(1, cellW - 2 * cellPadX);
+
+        int maxBaselineIconH = Math.max(1, Math.round(cellH * 0.84f));
+        int maxBaselineIconW = showLabels
+                ? Math.max(1, Math.round(usableCellW * 0.44f))
+                : Math.max(1, Math.round(usableCellW * 0.84f));
+        int baselineIconPx = Math.max(1,
+                Math.min(unscaledIconPx, Math.min(maxBaselineIconH, maxBaselineIconW)));
+
+        int baselineTextPx = 0;
+        if (showLabels) {
+            baselineTextPx = Math.max(1, unscaledTextPx);
+            int maxBaselineTextH = Math.max(1, Math.round(cellH * 0.78f));
+            int singleLineH = Utilities.calculateTextHeight(baselineTextPx);
+            if (singleLineH > maxBaselineTextH && singleLineH > 0) {
+                baselineTextPx = Math.max(1,
+                        Math.round(baselineTextPx * ((float) maxBaselineTextH / singleLineH)));
+            }
+        }
+
+        int hardMaxIconH = Math.max(1, cellH - pxFromDp(2, mMetrics));
+        int hardMaxIconW = showLabels
+                ? Math.max(1, Math.round(usableCellW * 0.58f))
+                : Math.max(1, usableCellW - pxFromDp(2, mMetrics));
+        int finalIconPx = Math.max(1,
+                Math.min(Math.round(baselineIconPx * iconFactor),
+                        Math.min(hardMaxIconH, hardMaxIconW)));
+
+        float finalTextPx;
+        int finalPaddingPx;
+        int finalMaxLines;
+        if (!showLabels) {
+            finalTextPx = 0f;
+            finalPaddingPx = 0;
+            finalMaxLines = 0;
+        } else {
+            int scaledTextPx = Math.max(1, Math.round(baselineTextPx * labelFactor));
+            int maxLabelHeight = Math.max(1, cellH - pxFromDp(2, mMetrics));
+            int desiredLines = inv.enableTwoLinesInAllApps ? 2 : 1;
+            if (desiredLines >= 2
+                    && getHomeIconTextHeightPxForSize(scaledTextPx, 2) > maxLabelHeight) {
+                desiredLines = 1;
+            }
+            int oneLineH = Utilities.calculateTextHeight(scaledTextPx);
+            if (oneLineH > maxLabelHeight && oneLineH > 0) {
+                scaledTextPx = Math.max(1,
+                        Math.round(scaledTextPx * ((float) maxLabelHeight / oneLineH)));
+            }
+            finalTextPx = scaledTextPx;
+            finalMaxLines = desiredLines;
+            finalPaddingPx = Math.max(minGapPx,
+                    getNormalizedIconDrawablePadding(finalIconPx, gapPx));
+        }
+
+        mAllAppsProfile = mAllAppsProfile.copyForHorizontalLayout(
+                finalIconPx,
+                finalTextPx,
+                finalPaddingPx,
+                finalMaxLines,
+                cellW,
+                cellH);
     }
 
     /**
@@ -1473,45 +1704,65 @@ public class DeviceProfile {
             if (actualCellWidth > 0 && actualCellWidth < cellWidthPx) {
                 cellWidthPx = actualCellWidth;
             }
-            // Lawnchair: see getHomeIconTextLineCount() — passes the spec's own declared max
-            // line count as a floor, bumping it to at least 2 when the user has enabled
-            // two-line home screen labels. CellContentDimensions.resizeToFitCellHeight() below
-            // can only shrink this back down (never grow it), so it safely self-corrects to 1
-            // line if cellHeightPx (computed by the responsive height-spec system, untouched
-            // here) doesn't actually have room for 2 at the current icon/text size.
-            maxIconTextLineCount =
-                    getHomeIconTextLineCount(mResponsiveWorkspaceCellSpec.getIconTextMaxLineCount());
-
-            if (cellWidthPx > 0 && cellWidthPx < iconSizePx) {
-                // get a smaller icon size; clamp to cellWidthPx when denser grids drop below the
-                // minimum icon_size_steps floor (52dp).
-                iconSizePx = Math.min(cellWidthPx, mIconSizeSteps.getIconSmallerThan(cellWidthPx));
-            }
-
             if (isVerticalLayout) {
-                iconDrawablePaddingPx = 0;
-                iconTextSizePx = 0;
-                maxIconTextLineCount = 0;
+                applyHorizontalLandscapeWorkspaceSizing(
+                        cellWidthPx,
+                        cellHeightPx,
+                        mResponsiveWorkspaceCellSpec.getIconSize(),
+                        mResponsiveWorkspaceCellSpec.getIconTextSize(),
+                        mResponsiveWorkspaceCellSpec.getIconDrawablePadding());
             } else {
+                // Lawnchair: see getHomeIconTextLineCount() — passes the spec's own declared max
+                // line count as a floor, bumping it to at least 2 when the user has enabled
+                // two-line home screen labels. CellContentDimensions.resizeToFitCellHeight() below
+                // can only shrink this back down (never grow it), so it safely self-corrects to 1
+                // line if cellHeightPx (computed by the responsive height-spec system, untouched
+                // here) doesn't actually have room for 2 at the current icon/text size.
+                maxIconTextLineCount =
+                        getHomeIconTextLineCount(
+                                mResponsiveWorkspaceCellSpec.getIconTextMaxLineCount());
+
+                if (cellWidthPx > 0 && cellWidthPx < iconSizePx) {
+                    // get a smaller icon size; clamp to cellWidthPx when denser grids drop below
+                    // the minimum icon_size_steps floor (52dp).
+                    iconSizePx = Math.min(
+                            cellWidthPx, mIconSizeSteps.getIconSmallerThan(cellWidthPx));
+                }
+
                 iconDrawablePaddingPx = getNormalizedIconDrawablePadding();
-            }
 
-            CellContentDimensions cellContentDimensions = new CellContentDimensions(iconSizePx,
-                    iconDrawablePaddingPx,
-                    iconTextSizePx,
-                    maxIconTextLineCount);
-            int cellContentHeight = cellContentDimensions.resizeToFitCellHeight(cellHeightPx,
-                    mIconSizeSteps);
-            iconSizePx = cellContentDimensions.getIconSizePx();
-            iconDrawablePaddingPx = cellContentDimensions.getIconDrawablePaddingPx();
-            iconTextSizePx = cellContentDimensions.getIconTextSizePx();
-            maxIconTextLineCount = cellContentDimensions.getMaxLineCount();
+                CellContentDimensions cellContentDimensions = new CellContentDimensions(iconSizePx,
+                        iconDrawablePaddingPx,
+                        iconTextSizePx,
+                        maxIconTextLineCount);
+                int cellContentHeight = cellContentDimensions.resizeToFitCellHeight(cellHeightPx,
+                        mIconSizeSteps);
+                iconSizePx = cellContentDimensions.getIconSizePx();
+                iconDrawablePaddingPx = cellContentDimensions.getIconDrawablePaddingPx();
+                iconTextSizePx = cellContentDimensions.getIconTextSizePx();
+                maxIconTextLineCount = cellContentDimensions.getMaxLineCount();
 
-            if (isVerticalLayout) {
-                cellYPaddingPx = Math.max(0, getCellSize().y - getIconSizeWithOverlap(iconSizePx))
-                        / 2;
-            } else {
                 cellYPaddingPx = Math.max(0, cellHeightPx - cellContentHeight) / 2;
+            }
+        } else if (isVerticalLayout) {
+            Point actualCellSize = getCellSize();
+            float iconFactor = Math.max(0.1f,
+                    PreferenceCacheExtensionsKt.firstCached(
+                            preferenceManager2.getHomeIconSizeFactor()));
+            int unscaledIconPx = Math.max(1, Math.round(
+                    pxFromDp(inv.iconSize[InvariantDeviceProfile.INDEX_DEFAULT], mMetrics)
+                            / iconFactor));
+            int unscaledTextPx = Math.max(1,
+                    pxFromSp(inv.iconTextSize[InvariantDeviceProfile.INDEX_DEFAULT], mMetrics));
+            applyHorizontalLandscapeWorkspaceSizing(
+                    actualCellSize.x,
+                    actualCellSize.y,
+                    unscaledIconPx,
+                    unscaledTextPx,
+                    mIconDrawablePaddingOriginalPx);
+            if (mIsScalableGrid) {
+                desiredWorkspaceHorizontalMarginPx =
+                        (int) (desiredWorkspaceHorizontalMarginOriginalPx * scale);
             }
         } else if (mIsScalableGrid) {
             iconDrawablePaddingPx = (int) (getNormalizedIconDrawablePadding() * iconScale);
@@ -1616,11 +1867,14 @@ public class DeviceProfile {
             );
         }
         updateAllAppsContainerWidth();
-        if (isVerticalLayout && !mIsResponsiveGrid) {
-            hideWorkspaceLabelsIfNotEnoughSpace();
+        if (isVerticalLayout
+                && PreferenceCacheExtensionsKt.firstCached(
+                        preferenceManager2.getDrawerHorizontalScroll())) {
+            applyHorizontalLandscapeAllAppsSizing(context);
         }
 
         if (inv.enableTwoLinesInAllApps
+                && !isHorizontalAllAppsIconLayout()
                 && !(mIsResponsiveGrid && getAllAppsProfile().getMaxAllAppsTextLineCount() == 2)) {
             // Add extra textHeight to the existing allAppsCellHeight.
             mAllAppsProfile = getAllAppsProfile().copyWithCellHeightPx(
@@ -2402,6 +2656,26 @@ public class DeviceProfile {
      */
     public boolean isVerticalBarLayout() {
         return mDeviceProperties.isLandscape() && mDeviceProperties.getTransposeLayoutWithOrientation();
+    }
+
+    /**
+     * Lawnchair: Returns whether workspace icons should render in Samsung-style horizontal
+     * side-by-side layout (icon on start, label beside it) in phone landscape (left or right).
+     */
+    public boolean isHorizontalIconLayout() {
+        return isVerticalBarLayout() && iconTextSizePx > 0;
+    }
+
+    /**
+     * Lawnchair: Returns whether Horizontal App Drawer icons should render in Samsung-style
+     * horizontal side-by-side layout in phone landscape (left or right).
+     */
+    public boolean isHorizontalAllAppsIconLayout() {
+        return isVerticalBarLayout()
+                && PreferenceCacheExtensionsKt.firstCached(
+                        preferenceManager2.getDrawerHorizontalScroll())
+                && mAllAppsProfile != null
+                && mAllAppsProfile.getIconTextSizePx() > 0f;
     }
 
     public boolean isSeascape() {

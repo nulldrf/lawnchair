@@ -367,8 +367,15 @@ public abstract class AbstractStateChangeTouchController
         }
         mCurrentAnimation.setEndAction(() -> onSwipeInteractionCompleted(targetState));
         ValueAnimator anim = mCurrentAnimation.getAnimationPlayer();
-        anim.setFloatValues(startProgress, endProgress);
-        updateSwipeCompleteAnimation(anim, duration, targetState, velocity, fling);
+        boolean useAllAppsOpenSpring = targetState == LauncherState.ALL_APPS
+                && mToState == LauncherState.ALL_APPS
+                && progress < 1f
+                && duration > 0
+                && mProgressMultiplier != 0f;
+        if (!useAllAppsOpenSpring) {
+            anim.setFloatValues(startProgress, endProgress);
+            updateSwipeCompleteAnimation(anim, duration, targetState, velocity, fling);
+        }
         mCurrentAnimation.dispatchOnStart();
         if (targetState == LauncherState.ALL_APPS) {
             if (mAllAppsOvershootStarted) {
@@ -378,7 +385,18 @@ public abstract class AbstractStateChangeTouchController
                 mLauncher.getAppsView().addSpringFromFlingUpdateListener(anim, velocity, progress);
             }
         }
-        anim.start();
+        if (useAllAppsOpenSpring) {
+            float endDistance = Math.abs(1f / mProgressMultiplier);
+            float forwardVelocityPxPerMs = Math.max(0f, progressVelocity * endDistance);
+            mCurrentAnimation.startWithVelocity(
+                    mLauncher,
+                    true /* goingToEnd */,
+                    forwardVelocityPxPerMs,
+                    endDistance,
+                    duration);
+        } else {
+            anim.start();
+        }
     }
 
     protected void updateSwipeCompleteAnimation(ValueAnimator animator, long expectedDuration,

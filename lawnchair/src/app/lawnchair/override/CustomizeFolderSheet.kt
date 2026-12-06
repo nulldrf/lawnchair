@@ -120,8 +120,14 @@ fun showCustomizeFolderSheet(
                 FolderCustomIconHelper.resolvePreviewDrawableBlocking(launcher, folderInfo.id)
             }
         }
-        val previewData = remember(basePreviewData, customIconDrawable) {
-            basePreviewData.copy(customIconDrawable = customIconDrawable)
+        val liveFolderBgColor = remember(folderIcon) {
+            folderIcon.folderBackground.bgColor
+        }
+        val previewData = remember(basePreviewData, customIconDrawable, liveFolderBgColor) {
+            basePreviewData.copy(
+                customIconDrawable = customIconDrawable,
+                folderBgColor = liveFolderBgColor,
+            )
         }
 
         val scope = rememberCoroutineScope()
@@ -134,6 +140,7 @@ fun showCustomizeFolderSheet(
                 previewDrawables = basePreviewData.previewDrawables,
                 coverDrawable = basePreviewData.coverDrawable,
                 isCoverMode = coverMode,
+                bgColor = liveFolderBgColor,
             )
             val label = title.trim().ifEmpty { launcher.getString(R.string.folder_hint_text) }
             val route = SelectIcon(
@@ -182,6 +189,7 @@ data class FolderPreviewData(
     val coverDrawable: Drawable?,
     val coverAppLabel: String?,
     val customIconDrawable: Drawable? = null,
+    val folderBgColor: Int? = null,
 )
 
 private fun resolveFolderPreviewData(
@@ -397,6 +405,7 @@ private fun FolderPreviewCard(
                         else -> {
                             FolderGridPreviewIcon(
                                 drawables = previewData.previewDrawables,
+                                bgColor = previewData.folderBgColor,
                             )
                         }
                     }
@@ -489,8 +498,10 @@ fun FolderGridPreviewIcon(
     drawables: List<Drawable>,
     modifier: Modifier = Modifier,
     size: Dp = 60.dp,
+    bgColor: Int? = null,
 ) {
     val context = LocalContext.current
+    val isDark = app.lawnchair.ui.theme.isSelectedThemeDark
     val folderShape = remember(context) {
         val iconShape = PreferenceManager2.getInstance(context).folderShape.firstCached()
         GenericShape { shapeSize, _ ->
@@ -502,14 +513,9 @@ fun FolderGridPreviewIcon(
             addPath(androidPath.asComposePath())
         }
     }
-    val fallbackBg = MaterialTheme.colorScheme.surfaceContainerHighest
-    val bgColor = remember(context, fallbackBg) {
-        val resolved = resolveFolderPreviewColor(context)
-        if (android.graphics.Color.alpha(resolved) < 16) {
-            fallbackBg
-        } else {
-            Color(resolved)
-        }
+    val resolvedBgColor = remember(context, isDark, bgColor) {
+        val colorInt = bgColor ?: resolveFolderPreviewColor(context, isDark)
+        Color(colorInt)
     }
     val innerPadding = size * (8f / 60f)
     val iconGap = size * (4f / 60f)
@@ -519,7 +525,7 @@ fun FolderGridPreviewIcon(
         modifier = modifier
             .size(size)
             .clip(folderShape)
-            .background(bgColor)
+            .background(resolvedBgColor)
             .padding(innerPadding),
         contentAlignment = Alignment.Center,
     ) {

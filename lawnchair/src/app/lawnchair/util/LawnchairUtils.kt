@@ -268,7 +268,11 @@ fun getFolderBackgroundAlpha(context: Context): Int {
  *
  * Note: pure black (`#FF000000`) is a valid custom color and is not treated as default.
  */
-fun getCustomFolderColor(context: Context): Int {
+@JvmOverloads
+fun getCustomFolderColor(
+    context: Context,
+    isDark: Boolean = Utilities.isDarkTheme(context),
+): Int {
     val prefs2 = PreferenceManager2.getInstance(context)
     val option = prefs2.folderColor.firstCached()
     val entry = option.colorPreferenceEntry
@@ -279,7 +283,7 @@ fun getCustomFolderColor(context: Context): Int {
     // A colour the user picked by hand is used exactly as picked. Only the dynamic sources
     // (system accent, wallpaper) carry a meaningful separate dark variant.
     if (option is ColorOption.CustomColor) return lightColor
-    return if (Utilities.isDarkTheme(context)) entry.darkColor(context) else lightColor
+    return if (isDark) entry.darkColor(context) else lightColor
 }
 
 /** Closed-folder preview circle color (includes preview opacity). */
@@ -289,6 +293,21 @@ fun resolveFolderPreviewColor(context: Context): Int {
         custom
     } else {
         ColorTokens.FolderPreviewColor.resolveColor(context)
+    }
+    return ColorUtils.setAlphaComponent(base, getFolderPreviewAlpha(context))
+}
+
+/**
+ * Closed-folder preview color resolved explicitly for [isDark], safe to call from
+ * `PreferenceActivity` where `R.attr.uiColorMode` is not attached to the activity theme.
+ */
+fun resolveFolderPreviewColor(context: Context, isDark: Boolean): Int {
+    val custom = getCustomFolderColor(context, isDark)
+    val base = if (custom != 0) {
+        custom
+    } else {
+        val uiColorMode = if (isDark) app.lawnchair.theme.UiColorMode.Dark else app.lawnchair.theme.UiColorMode.Light
+        ColorTokens.FolderPreviewColor.resolveColor(context, uiColorMode)
     }
     return ColorUtils.setAlphaComponent(base, getFolderPreviewAlpha(context))
 }

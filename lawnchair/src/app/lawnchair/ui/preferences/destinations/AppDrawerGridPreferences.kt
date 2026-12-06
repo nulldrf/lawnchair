@@ -1,6 +1,8 @@
 package app.lawnchair.ui.preferences.destinations
 
+import android.content.pm.LauncherApps
 import android.content.res.Configuration
+import android.os.Process
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,9 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -31,25 +36,37 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lawnchair.preferences.asPreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.qsb.LawnQsbLayout.Companion.getLensIntent
+import app.lawnchair.qsb.LawnQsbLayout.Companion.getSearchProvider
+import app.lawnchair.qsb.LawnQsbLayout.Companion.getVoiceIntent
+import app.lawnchair.qsb.providers.Google
+import app.lawnchair.qsb.providers.PixelSearch
+import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
+import app.lawnchair.theme.UiColorMode
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
@@ -60,16 +77,28 @@ import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
-import app.lawnchair.util.App
-import app.lawnchair.util.appsState
+import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.util.getAllAppsBackgroundColor
+import com.android.launcher3.AppFilter
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
+import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
+import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.Themes
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val MIN_DRAWER_GRID_SIZE = 3
 private const val MAX_DRAWER_GRID_SIZE = 10
+private const val INITIAL_PREVIEW_BATCH_SIZE = 30
+
+private data class PreviewDrawerApp(
+    val label: String,
+    val icon: ImageBitmap,
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -96,10 +125,6 @@ fun AppDrawerGridPreferences(
         val topPaddingFactor = prefs.drawerPaddingTopFactor.getAdapter().state.value
         val drawerBlurEnabled by prefs.drawerBlurBackground.asState()
         val hiddenApps by prefs.hiddenApps.asState()
-        val allApps by appsState()
-        val previewApps = remember(allApps, hiddenApps) {
-            allApps.filterNot { hiddenApps.contains(it.key.toString()) }
-        }
         val isFoldable = InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
 
         val originalColumns = remember {
@@ -118,6 +143,12 @@ fun AppDrawerGridPreferences(
         val columnsUnfolded = rememberSaveable {
             mutableIntStateOf(originalColumnsUnfolded.coerceAtLeast(originalColumns))
         }
+
+        val neededAppCount = (columns.intValue * rows.intValue).coerceIn(1, MAX_DRAWER_GRID_SIZE * MAX_DRAWER_GRID_SIZE)
+        val previewApps = rememberPreviewDrawerApps(
+            neededCount = neededAppCount,
+            hiddenApps = hiddenApps,
+        )
 
         LaunchedEffect(columns.intValue) {
             if (columnsUnfolded.intValue < columns.intValue) {
@@ -236,6 +267,73 @@ fun AppDrawerGridPreferences(
     }
 }
 
+/**
+ * Loads only the visible [neededCount] app icons for the grid preview (instead of decoding all
+ * installed apps), emitting the first batch immediately so icons appear almost instantaneously.
+ */
+@Composable
+private fun rememberPreviewDrawerApps(
+    neededCount: Int,
+    hiddenApps: Set<String>,
+): List<PreviewDrawerApp> {
+    val context = LocalContext.current
+    val apps by produceState<List<PreviewDrawerApp>>(
+        initialValue = emptyList(),
+        neededCount,
+        hiddenApps,
+    ) {
+        if (value.size >= neededCount) return@produceState
+        withContext(Dispatchers.IO) {
+            val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return@withContext
+            val filter = AppFilter(context)
+            val iconCache = LauncherAppState.getInstance(context).iconCache
+            val user = Process.myUserHandle()
+            val sortedActivities = try {
+                launcherApps.getActivityList(null, user)
+            } catch (_: SecurityException) {
+                emptyList()
+            }
+                .filter { info ->
+                    filter.shouldShowApp(info.componentName) &&
+                        !hiddenApps.contains(ComponentKey(info.componentName, info.user).toString())
+                }
+                .sortedBy { it.label.toString().lowercase(Locale.getDefault()) }
+                .take(neededCount)
+
+            val loaded = ArrayList<PreviewDrawerApp>(sortedActivities.size)
+            val firstBatchEnd = minOf(INITIAL_PREVIEW_BATCH_SIZE, sortedActivities.size)
+            for (i in 0 until firstBatchEnd) {
+                val info = sortedActivities[i]
+                val appInfo = AppInfo(context, info, info.user)
+                iconCache.getTitleAndIcon(appInfo, DEFAULT_LOOKUP_FLAG)
+                loaded.add(
+                    PreviewDrawerApp(
+                        label = info.label.toString(),
+                        icon = appInfo.bitmap.icon.asImageBitmap(),
+                    ),
+                )
+            }
+            value = ArrayList(loaded)
+
+            if (firstBatchEnd < sortedActivities.size) {
+                for (i in firstBatchEnd until sortedActivities.size) {
+                    val info = sortedActivities[i]
+                    val appInfo = AppInfo(context, info, info.user)
+                    iconCache.getTitleAndIcon(appInfo, DEFAULT_LOOKUP_FLAG)
+                    loaded.add(
+                        PreviewDrawerApp(
+                            label = info.label.toString(),
+                            icon = appInfo.bitmap.icon.asImageBitmap(),
+                        ),
+                    )
+                }
+                value = ArrayList(loaded)
+            }
+        }
+    }
+    return apps
+}
+
 @Composable
 private fun AppDrawerGridMockup(
     isPortrait: Boolean,
@@ -248,18 +346,19 @@ private fun AppDrawerGridMockup(
     horizontalPaddingFactor: Float,
     topPaddingFactor: Float,
     drawerBlurEnabled: Boolean,
-    previewApps: List<App>,
+    previewApps: List<PreviewDrawerApp>,
 ) {
     val context = LocalContext.current
+    val isDark = isSelectedThemeDark
+    val uiColorMode = if (isDark) UiColorMode.Dark else UiColorMode.Light
     val primary = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
     val phoneShape = RoundedCornerShape(28.dp)
     val sheetShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     val borderColor = primary.copy(alpha = 0.25f)
     val widthFraction = if (isPortrait) 0.65f else 0.45f
-    val drawerScrimColor = remember(context, drawerBlurEnabled) {
-        val defaultColor = ColorTokens.AllAppsScrimColor.resolveColor(context)
+    val drawerScrimColor = remember(context, isDark, drawerBlurEnabled) {
+        val defaultColor = ColorTokens.AllAppsScrimColor.resolveColor(context, uiColorMode)
         val resolved = Color(getAllAppsBackgroundColor(context, defaultColor))
         if (drawerBlurEnabled && resolved.alpha > 0.72f) {
             resolved.copy(alpha = 0.72f)
@@ -327,7 +426,10 @@ private fun AppDrawerGridMockup(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             if (!hideSearchBar && !searchBarAtBottom) {
-                                PreviewSearchPill(surfaceVariant = surfaceVariant)
+                                PreviewAppDrawerSearchBar(
+                                    uiColorMode = uiColorMode,
+                                    drawerBlurEnabled = drawerBlurEnabled,
+                                )
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
@@ -377,7 +479,7 @@ private fun AppDrawerGridMockup(
                                                         PreviewAppIcon(
                                                             app = app,
                                                             iconSize = iconSize,
-                                                            fallbackColor = primary.copy(alpha = 0.35f),
+                                                            fallbackColor = primary.copy(alpha = 0.25f),
                                                             fallbackCorner = iconCorner,
                                                         )
                                                         if (app != null) {
@@ -404,7 +506,7 @@ private fun AppDrawerGridMockup(
                                                         PreviewAppIcon(
                                                             app = app,
                                                             iconSize = iconSize,
-                                                            fallbackColor = primary.copy(alpha = 0.35f),
+                                                            fallbackColor = primary.copy(alpha = 0.25f),
                                                             fallbackCorner = iconCorner,
                                                         )
                                                         if (labelReserve > 0.dp && app != null) {
@@ -433,7 +535,10 @@ private fun AppDrawerGridMockup(
 
                             if (!hideSearchBar && searchBarAtBottom) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                PreviewSearchPill(surfaceVariant = surfaceVariant)
+                                PreviewAppDrawerSearchBar(
+                                    uiColorMode = uiColorMode,
+                                    drawerBlurEnabled = drawerBlurEnabled,
+                                )
                             }
                         }
                     }
@@ -445,15 +550,14 @@ private fun AppDrawerGridMockup(
 
 @Composable
 private fun PreviewAppIcon(
-    app: App?,
-    iconSize: androidx.compose.ui.unit.Dp,
+    app: PreviewDrawerApp?,
+    iconSize: Dp,
     fallbackColor: Color,
-    fallbackCorner: androidx.compose.ui.unit.Dp,
+    fallbackCorner: Dp,
 ) {
     if (app != null) {
-        val imageBitmap = remember(app.icon) { app.icon.asImageBitmap() }
         Image(
-            bitmap = imageBitmap,
+            bitmap = app.icon,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(iconSize),
@@ -467,17 +571,99 @@ private fun PreviewAppIcon(
     }
 }
 
+/**
+ * Miniature representation of Lawnchair's real App Drawer search bar (`AllAppsSearchInput`),
+ * matching its pill background token, search/provider icon, hint text, and voice/lens icons.
+ */
 @Composable
-private fun PreviewSearchPill(surfaceVariant: Color) {
-    Box(
+private fun PreviewAppDrawerSearchBar(
+    uiColorMode: UiColorMode,
+    drawerBlurEnabled: Boolean,
+) {
+    val context = LocalContext.current
+    val prefs = preferenceManager2()
+    val searchProviderPref by prefs.hotseatQsbProvider.asState()
+    val themedQsb by prefs.themedHotseatQsb.asState()
+    val matchHotseatStyle by prefs.matchHotseatQsbStyle.asState()
+    val searchAlgorithm by prefs.searchAlgorithm.asState()
+
+    val searchProvider = remember(searchProviderPref, context) {
+        getSearchProvider(context, searchProviderPref)
+    }
+    val supportsLens = searchProvider == Google || searchProvider == PixelSearch
+    val hasVoice = remember(searchProvider, context) { getVoiceIntent(searchProvider, context) != null }
+    val hasLens = remember(supportsLens, context) { supportsLens && getLensIntent(context) != null }
+
+    val pillBgColor = remember(context, uiColorMode, drawerBlurEnabled) {
+        val token = if (drawerBlurEnabled) {
+            ColorTokens.SearchboxHighlightBlur
+        } else {
+            ColorTokens.SearchboxHighlight
+        }
+        Color(token.resolveColor(context, uiColorMode))
+    }
+    val hintRes = if (searchAlgorithm != LawnchairSearchAlgorithm.APP_SEARCH) {
+        R.string.all_apps_device_search_hint
+    } else {
+        R.string.all_apps_search_bar_hint
+    }
+    val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(20.dp)
-            .background(
-                surfaceVariant.copy(alpha = 0.85f),
-                RoundedCornerShape(10.dp),
-            ),
-    )
+            .height(22.dp)
+            .clip(CircleShape)
+            .background(pillBgColor)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (matchHotseatStyle) {
+            val iconRes = if (themedQsb) searchProvider.themedIcon else searchProvider.icon
+            Image(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                colorFilter = if (themedQsb) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.size(11.dp),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(11.dp),
+            )
+        }
+
+        Text(
+            text = stringResource(id = hintRes),
+            color = iconTint.copy(alpha = 0.78f),
+            fontSize = 7.5.sp,
+            lineHeight = 9.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+
+        if (matchHotseatStyle && hasVoice) {
+            val micRes = if (themedQsb) R.drawable.ic_mic_flat else R.drawable.ic_mic_color
+            Image(
+                painter = painterResource(id = micRes),
+                contentDescription = null,
+                colorFilter = if (themedQsb) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.size(10.dp),
+            )
+        }
+        if (matchHotseatStyle && hasLens) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_lens_color),
+                contentDescription = null,
+                colorFilter = if (themedQsb) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.size(10.dp),
+            )
+        }
+    }
 }
 
 @Composable

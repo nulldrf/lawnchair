@@ -194,7 +194,13 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
         updatePoolSize();
+        ActivityAllAppsContainerView<?> appsView =
+                ActivityContext.lookupContext(getContext()).getAppsView();
+        if (appsView != null) {
+            appsView.updateRecyclerViewClipBounds();
+        }
     }
 
     public void onSearchResultsChanged() {

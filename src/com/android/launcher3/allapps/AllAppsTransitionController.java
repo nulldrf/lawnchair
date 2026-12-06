@@ -50,9 +50,12 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.anim.PropertySetter;
+import com.android.launcher3.anim.SpringAnimationBuilder;
+import com.android.launcher3.anim.SpringProperty;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
 import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.touch.AllAppsSwipeController;
@@ -84,6 +87,11 @@ public class AllAppsTransitionController
     // This constant should match the second derivative of the animator interpolator.
     public static final float INTERP_COEFF = 1.7f;
     public static final int REVERT_SWIPE_ALL_APPS_TO_HOME_ANIMATION_DURATION_MS = 200;
+
+    // Material 3 Expressive default spatial spring parameters (subtle overshoot on open,
+    // tuned to pair cleanly with edge-stretch absorption without double-bouncing).
+    private static final float M3E_OPEN_DAMPING_RATIO = 0.80f;
+    private static final float M3E_OPEN_STIFFNESS = 380f;
 
     private static final float NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD = 0.1f;
     private static final float SWIPE_DRAG_COMMIT_THRESHOLD =
@@ -240,9 +248,10 @@ public class AllAppsTransitionController
         // Allow apps panel to shift the full screen if coming from another app.
         float shiftRange = fromBackground ? mLauncher.getDeviceProfile().getDeviceProperties().getHeightPx() : mShiftRange;
         getAppsViewProgressTranslationY().setValue(mProgress * shiftRange);
-        mLauncher.onAllAppsTransition(1 - progress);
+        float clampedProgress = Utilities.boundToRange(progress, 0f, 1f);
+        mLauncher.onAllAppsTransition(1 - clampedProgress);
 
-        boolean hasScrim = progress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD
+        boolean hasScrim = clampedProgress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD
                 && mLauncher.getAppsView().getNavBarScrimHeight() > 0;
         mLauncher.getSystemUiController().updateUiState(
                 UI_STATE_ALL_APPS, hasScrim ? mNavScrimFlag : 0);
@@ -389,6 +398,7 @@ public class AllAppsTransitionController
         }
 
         // need to decide depending on the release velocity
+        boolean openingAllApps = ALL_APPS.equals(toState);
         Interpolator verticalProgressInterpolator = config.getInterpolator(ANIM_VERTICAL_PROGRESS,
                 config.isUserControlled() ? LINEAR : DECELERATE_1_7);
         Animator anim = createSpringAnimation(mProgress, targetProgress);
@@ -398,8 +408,26 @@ public class AllAppsTransitionController
                 setProgress(targetProgress);
             }
         });
-        anim.setInterpolator(verticalProgressInterpolator);
-        builder.add(anim);
+        if (openingAllApps && config.isUserControlled()) {
+            SpringProperty openSpring = new SpringProperty(SpringProperty.FLAG_CAN_SPRING_ON_END)
+                    .setDampingRatio(M3E_OPEN_DAMPING_RATIO)
+                    .setStiffness(M3E_OPEN_STIFFNESS);
+            builder.add(anim, verticalProgressInterpolator, openSpring);
+        } else if (openingAllApps) {
+            SpringAnimationBuilder spring = new SpringAnimationBuilder(mLauncher)
+                    .setStartValue(0f)
+                    .setEndValue(1f)
+                    .setDampingRatio(M3E_OPEN_DAMPING_RATIO)
+                    .setStiffness(M3E_OPEN_STIFFNESS)
+                    .setMinimumVisibleChange(1f / Math.max(1f, mShiftRange))
+                    .computeParams();
+            Interpolator springInterpolator = t -> t >= 1f ? 1f : spring.getInterpolatedValue(t);
+            anim.setInterpolator(springInterpolator);
+            builder.add(anim);
+        } else {
+            anim.setInterpolator(verticalProgressInterpolator);
+            builder.add(anim);
+        }
 
         setAlphas(toState, config, builder);
         // This controls both haptics for tapping on QSB and going to all apps.

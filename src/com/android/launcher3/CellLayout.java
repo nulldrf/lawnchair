@@ -443,6 +443,8 @@ public class CellLayout extends ViewGroup {
      */
     public void resetCellSize(DeviceProfile deviceProfile) {
         resetCellSizeInternal(deviceProfile);
+        mShortcutsAndWidgets.forceLayout();
+        mShortcutsAndWidgets.requestLayout();
         requestLayout();
     }
 

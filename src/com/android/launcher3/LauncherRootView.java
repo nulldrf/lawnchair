@@ -193,12 +193,43 @@ public class LauncherRootView extends InsettableFrameLayout {
         super.dispatchDraw(canvas);
     }
 
+    private boolean mPendingRotationSync;
+
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
         SYSTEM_GESTURE_EXCLUSION_RECT.get(0).set(l, t, r, b);
         setDisallowBackGesture(mDisallowBackGesture);
         mSysUiScrim.setSize(r - l, b - t);
+
+        // Self-heal if an orientation or 90<->270 rotation callback raced ahead of WindowMetrics
+        // and left DeviceProfile out of sync with the actual laid-out window bounds.
+        int viewW = r - l;
+        int viewH = b - t;
+        if (viewW > 0 && viewH > 0) {
+            DeviceProfile dp = mStatefulContainer.getDeviceProfile();
+            if (dp != null && (dp.inv == null || !dp.inv.isFixedLandscape)
+                    && !dp.getDeviceProperties().isMultiWindowMode()) {
+                boolean viewLandscape = viewW > viewH;
+                boolean profileLandscape = dp.getDeviceProperties().isLandscape();
+                int rotation = WindowManagerProxy.INSTANCE.get(getContext())
+                        .getRotation(getContext());
+                boolean seascapeMismatch = viewLandscape && profileLandscape
+                        && dp.getDeviceProperties().getRotationHint() != rotation;
+                if ((viewLandscape != profileLandscape || seascapeMismatch)
+                        && !mPendingRotationSync) {
+                    mPendingRotationSync = true;
+                    post(() -> {
+                        mPendingRotationSync = false;
+                        if (isAttachedToWindow()) {
+                            mStatefulContainer.handleConfigurationChanged(
+                                    mStatefulContainer.asContext().getResources()
+                                            .getConfiguration());
+                        }
+                    });
+                }
+            }
+        }
     }
 
     public void setForceHideBackArrow(boolean forceHideBackArrow) {

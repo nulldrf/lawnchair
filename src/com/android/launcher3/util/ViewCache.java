@@ -36,6 +36,11 @@ public class ViewCache {
         mCache.put(layoutId, new CacheEntry(size));
     }
 
+    /** Clears all cached views (e.g. on configuration/orientation change). */
+    public void clear() {
+        mCache.clear();
+    }
+
     public <T extends View> T getView(int layoutId, Context context, ViewGroup parent) {
         CacheEntry entry = mCache.get(layoutId);
         if (entry == null) {

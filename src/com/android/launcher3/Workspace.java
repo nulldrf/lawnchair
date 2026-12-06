@@ -237,6 +237,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * The CellLayout which will be dropped to
      */
     private CellLayout mDropToLayout = null;
+    private boolean mIsShrinkingEnlargedDragView = false;
 
     @Thunk
     final Launcher mLauncher;
@@ -2124,7 +2125,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
             int spanX;
             int spanY;
-            if (mDragInfo != null) {
+            if (shouldAutoShrinkEnlargedFolderForLayout(d.dragInfo, dropTargetLayout)) {
+                spanX = 1;
+                spanY = 1;
+            } else if (mDragInfo != null) {
                 final CellInfo dragCellInfo = mDragInfo;
                 spanX = dragCellInfo.spanX;
                 spanY = dragCellInfo.spanY;
@@ -2350,11 +2354,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // Move internally
                 boolean hasMovedLayouts = (getParentCellLayoutForView(cell) != dropTargetLayout);
                 boolean hasMovedIntoHotseat = mLauncher.isHotseatLayout(dropTargetLayout);
+                boolean autoShrinkEnlarged =
+                        shouldAutoShrinkEnlargedFolderForLayout(d.dragInfo, dropTargetLayout);
                 int container = hasMovedIntoHotseat ? CONTAINER_HOTSEAT : CONTAINER_DESKTOP;
                 int screenId = (mTargetCell[0] < 0) ?
                         mDragInfo.screenId : getCellLayoutId(dropTargetLayout);
-                int spanX = mDragInfo != null ? mDragInfo.spanX : 1;
-                int spanY = mDragInfo != null ? mDragInfo.spanY : 1;
+                int spanX = autoShrinkEnlarged ? 1 : (mDragInfo != null ? mDragInfo.spanX : 1);
+                int spanY = autoShrinkEnlarged ? 1 : (mDragInfo != null ? mDragInfo.spanY : 1);
                 // First we find the cell nearest to point at which the item is
                 // dropped, without any consideration to whether there is an item there.
 
@@ -2387,9 +2393,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // Aside from the special case where we're dropping a shortcut onto a shortcut,
                 // we need to find the nearest cell location that is vacant
                 ItemInfo item = d.dragInfo;
-                int minSpanX = item.spanX;
-                int minSpanY = item.spanY;
-                if (item.minSpanX > 0 && item.minSpanY > 0) {
+                int minSpanX = autoShrinkEnlarged ? 1 : item.spanX;
+                int minSpanY = autoShrinkEnlarged ? 1 : item.spanY;
+                if (!autoShrinkEnlarged && item.minSpanX > 0 && item.minSpanY > 0) {
                     minSpanX = item.minSpanX;
                     minSpanY = item.minSpanY;
                 }
@@ -2438,6 +2444,20 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         snappedToNewPage = true;
                     }
                     final ItemInfo info = (ItemInfo) cell.getTag();
+                    boolean didAutoShrinkFolder = false;
+                    if (autoShrinkEnlarged && info instanceof FolderInfo folderInfo) {
+                        folderInfo.clearEnlargedOrigin();
+                        folderInfo.setEnlarged(false, null);
+                        folderInfo.spanX = 1;
+                        folderInfo.spanY = 1;
+                        folderInfo.minSpanX = 1;
+                        folderInfo.minSpanY = 1;
+                        item.spanX = 1;
+                        item.spanY = 1;
+                        item.minSpanX = 1;
+                        item.minSpanY = 1;
+                        didAutoShrinkFolder = true;
+                    }
                     if (hasMovedLayouts) {
                         // Reparent the view
                         CellLayout parentCell = getParentCellLayoutForView(cell);
@@ -2462,6 +2482,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     lp.cellVSpan = item.spanY;
                     lp.isLockedToGrid = true;
 
+                    if (didAutoShrinkFolder && cell instanceof FolderIcon folderIcon) {
+                        folderIcon.onEnlargedChanged();
+                    }
+
                     if (container != CONTAINER_HOTSEAT
                             && cell instanceof LauncherAppWidgetHostView) {
 
@@ -2480,15 +2504,17 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                 lp.getCellX(), lp.getCellY());
                     } else {
                         if (info instanceof FolderInfo folderInfo
-                                && folderInfo.isEnlarged()
-                                && !droppedOnOriginalCell) {
+                                && (didAutoShrinkFolder
+                                        || (folderInfo.isEnlarged() && !droppedOnOriginalCell))) {
                             folderInfo.clearEnlargedOrigin();
                             mLauncher.getModelWriter().updateItemInDatabase(folderInfo);
                         }
                         mLauncher.getModelWriter().modifyItemInDatabase(info, container, screenId,
                                 lp.getCellX(), lp.getCellY(), item.spanX, item.spanY);
                     }
+                    mIsShrinkingEnlargedDragView = false;
                 } else {
+                    updateEnlargedDragViewScale(d, false);
                     if (!returnToOriginalCellToPreventShuffling) {
                         onNoCellFound(dropTargetLayout, d.dragInfo, d.logInstanceId);
                     }
@@ -2509,6 +2535,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     }
                 }
             } else {
+                updateEnlargedDragViewScale(d, false);
                 // When drag is cancelled, reattach content view back to its original parent.
                 if (cell instanceof LauncherAppWidgetHostView) {
                     d.dragView.detachContentView(/* reattachToPreviousParent= */ true);
@@ -2758,6 +2785,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // Reset the previous drag target
         setCurrentDropLayout(null);
         setCurrentDragOverlappingLayout(null);
+        if (!d.dragComplete) {
+            updateEnlargedDragViewScale(d, false);
+        }
 
         mSpringLoadedDragController.cancel();
     }
@@ -2892,6 +2922,44 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 d.dragInfo instanceof PendingAddWidgetInfo);
     }
 
+    /**
+     * Lawnchair: Returns whether an enlarged 2x2 folder being dragged over {@code layout} must
+     * auto-shrink back to 1x1 (e.g. when dragged toward the hotseat or onto a grid too small for
+     * its enlarged span).
+     */
+    private boolean shouldAutoShrinkEnlargedFolderForLayout(
+            @Nullable ItemInfo item, @Nullable CellLayout layout) {
+        return item instanceof FolderInfo folderInfo
+                && folderInfo.isEnlarged()
+                && layout != null
+                && (mLauncher.isHotseatLayout(layout)
+                        || layout.getCountX() < item.spanX
+                        || layout.getCountY() < item.spanY);
+    }
+
+    private void updateEnlargedDragViewScale(DragObject d, boolean shouldShrink) {
+        if (mIsShrinkingEnlargedDragView == shouldShrink) {
+            return;
+        }
+        mIsShrinkingEnlargedDragView = shouldShrink;
+        if (d == null || d.dragView == null) {
+            return;
+        }
+        float targetScale = 1f;
+        if (shouldShrink) {
+            int dragWidth = d.dragView.getMeasuredWidth();
+            float iconSize = mLauncher.getDeviceProfile().iconSizePx;
+            targetScale = dragWidth > 0
+                    ? Math.max(0.35f, Math.min(0.65f, iconSize / dragWidth))
+                    : 0.55f;
+        }
+        d.dragView.animate()
+                .scaleX(targetScale)
+                .scaleY(targetScale)
+                .setDuration(150)
+                .start();
+    }
+
     public void onDragOver(DragObject d) {
         // Skip drag over events while we are dragging over side pages
         if (!transitionStateShouldAllowDrop()) return;
@@ -2917,20 +2985,26 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         }
 
+        boolean autoShrinkEnlarged =
+                shouldAutoShrinkEnlargedFolderForLayout(item, mDragTargetLayout);
+        updateEnlargedDragViewScale(d, autoShrinkEnlarged);
+
         // Handle the drag over
         if (mDragTargetLayout != null) {
             // We want the point to be mapped to the dragTarget.
             mapPointFromDropLayout(mDragTargetLayout, mDragViewVisualCenter);
 
-            int minSpanX = item.spanX;
-            int minSpanY = item.spanY;
-            if (item.minSpanX > 0 && item.minSpanY > 0) {
+            int effectiveSpanX = autoShrinkEnlarged ? 1 : item.spanX;
+            int effectiveSpanY = autoShrinkEnlarged ? 1 : item.spanY;
+            int minSpanX = effectiveSpanX;
+            int minSpanY = effectiveSpanY;
+            if (!autoShrinkEnlarged && item.minSpanX > 0 && item.minSpanY > 0) {
                 minSpanX = item.minSpanX;
                 minSpanY = item.minSpanY;
             }
 
             mTargetCell = findNearestArea((int) mDragViewVisualCenter[0],
-                    (int) mDragViewVisualCenter[1], item.spanX, item.spanY,
+                    (int) mDragViewVisualCenter[1], effectiveSpanX, effectiveSpanY,
                     mDragTargetLayout, mTargetCell);
             int reorderX = mTargetCell[0];
             int reorderY = mTargetCell[1];
@@ -2943,8 +3017,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             manageFolderFeedback(targetCellDistance, d);
 
             boolean nearestDropOccupied = mDragTargetLayout.isNearestDropLocationOccupied((int)
-                            mDragViewVisualCenter[0], (int) mDragViewVisualCenter[1], item.spanX,
-                    item.spanY, child, mTargetCell);
+                            mDragViewVisualCenter[0], (int) mDragViewVisualCenter[1],
+                    effectiveSpanX, effectiveSpanY, child, mTargetCell);
 
             manageReorderOnDragOver(d, targetCellDistance, nearestDropOccupied, minSpanX, minSpanY,
                     reorderX, reorderY);
@@ -2962,31 +3036,37 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             boolean nearestDropOccupied, int minSpanX, int minSpanY, int reorderX, int reorderY) {
 
         ItemInfo item = d.dragInfo;
+        boolean autoShrinkEnlarged =
+                shouldAutoShrinkEnlargedFolderForLayout(item, mDragTargetLayout);
+        int effectiveSpanX = autoShrinkEnlarged ? 1 : item.spanX;
+        int effectiveSpanY = autoShrinkEnlarged ? 1 : item.spanY;
         final View child = (mDragInfo == null) ? null : mDragInfo.cell;
         if (!nearestDropOccupied) {
             int[] span = new int[2];
             mDragTargetLayout.performReorder((int) mDragViewVisualCenter[0],
-                    (int) mDragViewVisualCenter[1], minSpanX, minSpanY, item.spanX, item.spanY,
+                    (int) mDragViewVisualCenter[1], minSpanX, minSpanY,
+                    effectiveSpanX, effectiveSpanY,
                     child, mTargetCell, span, CellLayout.MODE_SHOW_REORDER_HINT);
             mDragTargetLayout.visualizeDropLocation(mTargetCell[0], mTargetCell[1], span[0],
                     span[1], d);
             nearestDropOccupied = mDragTargetLayout.isNearestDropLocationOccupied((int)
-                            mDragViewVisualCenter[0], (int) mDragViewVisualCenter[1], item.spanX,
-                    item.spanY, child, mTargetCell);
+                            mDragViewVisualCenter[0], (int) mDragViewVisualCenter[1],
+                    effectiveSpanX, effectiveSpanY, child, mTargetCell);
         } else if ((mDragMode == DRAG_MODE_NONE || mDragMode == DRAG_MODE_REORDER)
                 && (mLastReorderX != reorderX || mLastReorderY != reorderY)
-                && targetCellDistance < mDragTargetLayout.getReorderRadius(mTargetCell, item.spanX,
-                item.spanY)) {
+                && targetCellDistance < mDragTargetLayout.getReorderRadius(mTargetCell,
+                        effectiveSpanX, effectiveSpanY)) {
             mReorderAlarm.cancelAlarm();
             mLastReorderX = reorderX;
             mLastReorderY = reorderY;
             mDragTargetLayout.performReorder((int) mDragViewVisualCenter[0],
-                    (int) mDragViewVisualCenter[1], minSpanX, minSpanY, item.spanX, item.spanY,
+                    (int) mDragViewVisualCenter[1], minSpanX, minSpanY,
+                    effectiveSpanX, effectiveSpanY,
                     child, mTargetCell, new int[2], CellLayout.MODE_SHOW_REORDER_HINT);
             // Otherwise, if we aren't adding to or creating a folder and there's no pending
             // reorder, then we schedule a reorder
             ReorderAlarmListener listener = new ReorderAlarmListener(mDragViewVisualCenter,
-                    minSpanX, minSpanY, item.spanX, item.spanY, d, child);
+                    minSpanX, minSpanY, effectiveSpanX, effectiveSpanY, d, child);
             mReorderAlarm.setOnAlarmListener(listener);
             mReorderAlarm.setAlarm(REORDER_TIMEOUT);
         }

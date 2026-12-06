@@ -584,7 +584,13 @@ public class LoaderCursor extends CursorWrapper {
             // cause the item loading to get skipped
             ShortcutKey.fromItemInfo(info);
         }
-        if (checkItemPlacement(info)) {
+        boolean placed = checkItemPlacement(info);
+        if (!placed && info instanceof FolderInfo folderInfo
+                && folderInfo.isEnlarged()
+                && folderInfo.container == Favorites.CONTAINER_DESKTOP) {
+            placed = tryAutoShrinkEnlargedFolder(folderInfo);
+        }
+        if (placed) {
             if (logger != null) {
                 logger.addLog(
                         Log.DEBUG,
@@ -613,6 +619,60 @@ public class LoaderCursor extends CursorWrapper {
         } else {
             markDeleted("Item position overlap", RestoreError.OVERLAPPING_ITEM);
         }
+    }
+
+    /**
+     * Lawnchair: Falls back an enlarged 2x2 desktop folder to 1x1 when the current grid can no
+     * longer fit its 2x2 footprint (e.g. after shrinking grid rows/columns or enabling Smartspace),
+     * persisting the shrunk state instead of deleting the folder.
+     */
+    private boolean tryAutoShrinkEnlargedFolder(FolderInfo folderInfo) {
+        final int countX = mIDP.numColumns;
+        final int countY = mIDP.numRows;
+        if (countX <= 0 || countY <= 0) {
+            return false;
+        }
+
+        final int origX = folderInfo.cellX;
+        final int origY = folderInfo.cellY;
+        folderInfo.spanX = 1;
+        folderInfo.spanY = 1;
+        folderInfo.minSpanX = 1;
+        folderInfo.minSpanY = 1;
+        folderInfo.clearEnlargedOrigin();
+        folderInfo.setEnlarged(false, null);
+
+        // 1. Try original top-left cell if in bounds, then clamped cell.
+        final int clampedX = Math.max(0, Math.min(origX, countX - 1));
+        final int clampedY = Math.max(0, Math.min(origY, countY - 1));
+        folderInfo.cellX = clampedX;
+        folderInfo.cellY = clampedY;
+        boolean placed = checkItemPlacement(folderInfo);
+
+        // 2. Otherwise search for any vacant 1x1 cell on the same screen.
+        if (!placed) {
+            for (int y = 0; y < countY && !placed; y++) {
+                for (int x = 0; x < countX && !placed; x++) {
+                    if (x == clampedX && y == clampedY) continue;
+                    folderInfo.cellX = x;
+                    folderInfo.cellY = y;
+                    placed = checkItemPlacement(folderInfo);
+                }
+            }
+        }
+
+        if (placed) {
+            updater()
+                    .put(Favorites.SPANX, 1)
+                    .put(Favorites.SPANY, 1)
+                    .put(Favorites.CELLX, folderInfo.cellX)
+                    .put(Favorites.CELLY, folderInfo.cellY)
+                    .put(Favorites.OPTIONS, folderInfo.options)
+                    .commit();
+            FileLog.d(TAG, "Auto-shrank enlarged folder to 1x1 to fit grid: " + folderInfo);
+            return true;
+        }
+        return false;
     }
 
     /**

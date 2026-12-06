@@ -360,7 +360,7 @@ fun AppDrawerPreferences(
                 }
             }
             ExpandAndShrink(
-                visible = showDrawerLabels.state.value,
+                visible = showDrawerLabels.state.value && !isPhoneLandscape,
             ) {
                 ScrollAnchor(ScrollKeys.DRAWER_TWO_LINE, scrollState) {
                     SwitchPreference(

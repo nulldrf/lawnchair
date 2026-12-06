@@ -952,8 +952,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 applyLabelHorizontalMargins(lp, startMargin, endMargin);
                 lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                 mFolderName.setLayoutHorizontal(false);
-                mFolderName.setSingleLine(false);
-                mFolderName.setMaxLines(2);
+                mFolderName.setSingleLine(true);
+                mFolderName.setMaxLines(1);
                 mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
             } else {
@@ -1191,8 +1191,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                             mEnlargedRenderer.getLabelStartMarginPx(),
                             mEnlargedRenderer.getLabelEndMarginPx());
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                    mFolderName.setSingleLine(false);
-                    mFolderName.setMaxLines(2);
+                    mFolderName.setSingleLine(true);
+                    mFolderName.setMaxLines(1);
                     mFolderName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                     mFolderName.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
                 } else {

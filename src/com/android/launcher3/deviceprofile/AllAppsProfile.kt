@@ -192,7 +192,8 @@ data class AllAppsProfile(
                     allAppsIconSizePx,
                     responsiveAllAppsCellSpec.iconDrawablePadding,
                 )
-            var maxAllAppsTextLineCount = responsiveAllAppsCellSpec.iconTextMaxLineCount
+            var maxAllAppsTextLineCount =
+                if (isVerticalBarLayout) 1 else responsiveAllAppsCellSpec.iconTextMaxLineCount
             val allAppsBorderSpacePx =
                 Point(responsiveAllAppsWidthSpec.gutterPx, responsiveAllAppsHeightSpec.gutterPx)
             var allAppsCellHeightPx = responsiveAllAppsHeightSpec.cellSizePx

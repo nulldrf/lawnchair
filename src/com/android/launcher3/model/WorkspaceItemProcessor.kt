@@ -524,11 +524,29 @@ class WorkspaceItemProcessor(
         collection.spanY = 1
         if (collection is FolderInfo) {
             collection.options = c.options
-            if (collection.isEnlarged() && collection.container == Favorites.CONTAINER_DESKTOP) {
-                collection.spanX = maxOf(2, c.spanX)
-                collection.spanY = maxOf(2, c.spanY)
-                collection.minSpanX = collection.spanX
-                collection.minSpanY = collection.spanY
+            if (collection.isEnlarged()) {
+                val gridSupportsEnlarged =
+                    collection.container == Favorites.CONTAINER_DESKTOP &&
+                        idp.numColumns >= 2 &&
+                        idp.numRows >= 2
+                if (gridSupportsEnlarged) {
+                    collection.spanX = maxOf(2, c.spanX)
+                    collection.spanY = maxOf(2, c.spanY)
+                    collection.minSpanX = collection.spanX
+                    collection.minSpanY = collection.spanY
+                } else {
+                    collection.clearEnlargedOrigin()
+                    collection.setEnlarged(false, null)
+                    collection.spanX = 1
+                    collection.spanY = 1
+                    collection.minSpanX = 1
+                    collection.minSpanY = 1
+                    c.updater()
+                        .put(Favorites.SPANX, 1)
+                        .put(Favorites.SPANY, 1)
+                        .put(Favorites.OPTIONS, collection.options)
+                        .commit()
+                }
             }
         } else {
             // An app pair may be inside another folder, so it needs to preserve rank information.

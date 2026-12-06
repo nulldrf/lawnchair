@@ -2,6 +2,7 @@ package app.lawnchair.override
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Matrix
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -23,16 +24,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -50,13 +49,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lawnchair.BlankActivity
 import app.lawnchair.LawnchairLauncher
-import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.FolderCustomIconHelper
 import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.preferences2.PreferenceManager2
@@ -66,8 +68,8 @@ import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
-import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.navigation.SelectIcon
+import app.lawnchair.util.resolveFolderPreviewColor
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
@@ -118,9 +120,6 @@ fun showCustomizeFolderSheet(
                 FolderCustomIconHelper.resolvePreviewDrawableBlocking(launcher, folderInfo.id)
             }
         }
-        val customIconDescription = remember(folderInfo.id, iconRefreshNonce) {
-            FolderCustomIconHelper.describeOverride(launcher, folderInfo.id)
-        }
         val previewData = remember(basePreviewData, customIconDrawable) {
             basePreviewData.copy(customIconDrawable = customIconDrawable)
         }
@@ -130,6 +129,12 @@ fun showCustomizeFolderSheet(
             CustomImageIconHelper.folderOverrideKey(folderInfo.id)
         }
         val openIconPicker = {
+            FolderCustomIconHelper.cacheFolderPreview(
+                folderId = folderInfo.id,
+                previewDrawables = basePreviewData.previewDrawables,
+                coverDrawable = basePreviewData.coverDrawable,
+                isCoverMode = coverMode,
+            )
             val label = title.trim().ifEmpty { launcher.getString(R.string.folder_hint_text) }
             val route = SelectIcon(
                 componentKey = folderKey.toString(),
@@ -145,25 +150,15 @@ fun showCustomizeFolderSheet(
             }
             Unit
         }
-        val resetFolderIcon = {
-            scope.launch {
-                IconOverrideRepository.INSTANCE.get(launcher).deleteOverride(folderKey)
-                folderIcon.onCustomIconChanged()
-                iconRefreshNonce++
-            }
-            Unit
-        }
 
         CustomizeFolderContent(
             title = title,
             initialTitle = initialTitle,
             coverMode = coverMode,
             previewData = previewData,
-            customIconDescription = customIconDescription,
             onTitleChange = { title = it },
             onCoverModeChange = { coverMode = it },
             onChangeIcon = openIconPicker,
-            onResetIcon = resetFolderIcon,
             onCancel = { close(true) },
             onSave = {
                 val trimmedTitle = title.trim()
@@ -234,11 +229,9 @@ fun CustomizeFolderContent(
     initialTitle: String,
     coverMode: Boolean,
     previewData: FolderPreviewData,
-    customIconDescription: String?,
     onTitleChange: (String) -> Unit,
     onCoverModeChange: (Boolean) -> Unit,
     onChangeIcon: () -> Unit,
-    onResetIcon: () -> Unit,
     onCancel: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
@@ -300,29 +293,6 @@ fun CustomizeFolderContent(
                     description = stringResource(R.string.folder_cover_mode_reorder_hint),
                     showDescription = isCoverPreview && !hasCustomIcon,
                 ) {
-                    PreferenceTemplate(
-                        title = { Text(text = stringResource(R.string.folder_icon_label)) },
-                        description = {
-                            Text(
-                                text = customIconDescription
-                                    ?: stringResource(R.string.folder_icon_default),
-                            )
-                        },
-                        endWidget = if (hasCustomIcon) {
-                            {
-                                IconButton(onClick = onResetIcon) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.RestartAlt,
-                                        contentDescription = stringResource(R.string.folder_icon_reset_cd),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        } else {
-                            null
-                        },
-                        onClick = onChangeIcon,
-                    )
                     SwitchPreference(
                         checked = coverMode,
                         onCheckedChange = onCoverModeChange,
@@ -515,29 +485,55 @@ private fun FolderPreviewCard(
 }
 
 @Composable
-private fun FolderGridPreviewIcon(
+fun FolderGridPreviewIcon(
     drawables: List<Drawable>,
     modifier: Modifier = Modifier,
+    size: Dp = 60.dp,
 ) {
+    val context = LocalContext.current
+    val folderShape = remember(context) {
+        val iconShape = PreferenceManager2.getInstance(context).folderShape.firstCached()
+        GenericShape { shapeSize, _ ->
+            val androidPath = iconShape.getMaskPath()
+            val matrix = Matrix().apply {
+                setScale(shapeSize.width / 100f, shapeSize.height / 100f)
+            }
+            androidPath.transform(matrix)
+            addPath(androidPath.asComposePath())
+        }
+    }
+    val fallbackBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val bgColor = remember(context, fallbackBg) {
+        val resolved = resolveFolderPreviewColor(context)
+        if (android.graphics.Color.alpha(resolved) < 16) {
+            fallbackBg
+        } else {
+            Color(resolved)
+        }
+    }
+    val innerPadding = size * (8f / 60f)
+    val iconGap = size * (4f / 60f)
+    val miniIconSize = size * (20f / 60f)
+
     Box(
         modifier = modifier
-            .size(60.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(8.dp),
+            .size(size)
+            .clip(folderShape)
+            .background(bgColor)
+            .padding(innerPadding),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(iconGap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MiniPreviewIcon(drawable = drawables.getOrNull(0))
-                MiniPreviewIcon(drawable = drawables.getOrNull(1))
+            Row(horizontalArrangement = Arrangement.spacedBy(iconGap)) {
+                MiniPreviewIcon(drawable = drawables.getOrNull(0), size = miniIconSize)
+                MiniPreviewIcon(drawable = drawables.getOrNull(1), size = miniIconSize)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MiniPreviewIcon(drawable = drawables.getOrNull(2))
-                MiniPreviewIcon(drawable = drawables.getOrNull(3))
+            Row(horizontalArrangement = Arrangement.spacedBy(iconGap)) {
+                MiniPreviewIcon(drawable = drawables.getOrNull(2), size = miniIconSize)
+                MiniPreviewIcon(drawable = drawables.getOrNull(3), size = miniIconSize)
             }
         }
     }
@@ -546,15 +542,16 @@ private fun FolderGridPreviewIcon(
 @Composable
 private fun MiniPreviewIcon(
     drawable: Drawable?,
+    size: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (drawable != null) {
         Image(
             painter = rememberDrawablePainter(drawable = drawable),
             contentDescription = null,
-            modifier = modifier.size(20.dp),
+            modifier = modifier.size(size),
         )
     } else {
-        Spacer(modifier = modifier.size(20.dp))
+        Spacer(modifier = modifier.size(size))
     }
 }

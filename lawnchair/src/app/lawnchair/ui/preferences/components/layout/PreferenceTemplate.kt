@@ -27,9 +27,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+/**
+ * Optional override for the container color of [PreferenceTemplate] items (e.g. set to
+ * `surfaceContainerHigh` inside modal bottom sheets so segmented list items match settings
+ * bottom sheet options).
+ */
+val LocalPreferenceContainerColor = compositionLocalOf<Color?> { null }
 
 /***
  * A template used to create most preference-related components in the Preference UI.
@@ -47,8 +56,10 @@ fun PreferenceTemplate(
     shapes: ListItemShapes = ListItemDefaults.shapes(),
     onClick: (() -> Unit)? = null,
     colors: ListItemColors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = LocalPreferenceContainerColor.current
+            ?: MaterialTheme.colorScheme.surfaceContainer,
+        disabledContainerColor = LocalPreferenceContainerColor.current
+            ?: MaterialTheme.colorScheme.surfaceContainer,
         supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ),
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),

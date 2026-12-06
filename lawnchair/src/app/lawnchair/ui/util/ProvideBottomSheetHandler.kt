@@ -263,7 +263,12 @@ fun LawnchairModalBottomSheet(
 
     val dismissDescription = stringResource(id = android.R.string.cancel)
 
-    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides effectiveBackOwner) {
+    val sheetItemContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    CompositionLocalProvider(
+        LocalOnBackPressedDispatcherOwner provides effectiveBackOwner,
+        app.lawnchair.ui.preferences.components.layout.LocalPreferenceContainerColor provides sheetItemContainerColor,
+    ) {
         Box(
             modifier = modifier
                 .fillMaxSize()

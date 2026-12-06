@@ -1,6 +1,7 @@
 package app.lawnchair.ui.preferences.destinations
 
 import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,12 +37,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.lawnchair.preferences.asPreferenceAdapter
 import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
@@ -52,6 +60,8 @@ import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.util.App
+import app.lawnchair.util.appsState
 import app.lawnchair.util.getAllAppsBackgroundColor
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
@@ -84,6 +94,12 @@ fun AppDrawerGridPreferences(
         val cellHeightFactor = prefs.drawerCellHeightFactor.getAdapter().state.value
         val horizontalPaddingFactor = prefs.drawerLeftRightMarginFactor.getAdapter().state.value
         val topPaddingFactor = prefs.drawerPaddingTopFactor.getAdapter().state.value
+        val drawerBlurEnabled by prefs.drawerBlurBackground.asState()
+        val hiddenApps by prefs.hiddenApps.asState()
+        val allApps by appsState()
+        val previewApps = remember(allApps, hiddenApps) {
+            allApps.filterNot { hiddenApps.contains(it.key.toString()) }
+        }
         val isFoldable = InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
 
         val originalColumns = remember {
@@ -120,6 +136,8 @@ fun AppDrawerGridPreferences(
                 cellHeightFactor = cellHeightFactor,
                 horizontalPaddingFactor = horizontalPaddingFactor,
                 topPaddingFactor = topPaddingFactor,
+                drawerBlurEnabled = drawerBlurEnabled,
+                previewApps = previewApps,
             )
 
             if (isFoldable) {
@@ -229,17 +247,25 @@ private fun AppDrawerGridMockup(
     cellHeightFactor: Float,
     horizontalPaddingFactor: Float,
     topPaddingFactor: Float,
+    drawerBlurEnabled: Boolean,
+    previewApps: List<App>,
 ) {
     val context = LocalContext.current
     val primary = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
     val phoneShape = RoundedCornerShape(28.dp)
+    val sheetShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     val borderColor = primary.copy(alpha = 0.25f)
     val widthFraction = if (isPortrait) 0.65f else 0.45f
-    val drawerScrimColor = remember(context) {
+    val drawerScrimColor = remember(context, drawerBlurEnabled) {
         val defaultColor = ColorTokens.AllAppsScrimColor.resolveColor(context)
-        Color(getAllAppsBackgroundColor(context, defaultColor))
+        val resolved = Color(getAllAppsBackgroundColor(context, defaultColor))
+        if (drawerBlurEnabled && resolved.alpha > 0.72f) {
+            resolved.copy(alpha = 0.72f)
+        } else {
+            resolved
+        }
     }
     val scrollHandleAccentColor = remember(context) {
         Color(Themes.getColorAccent(context))
@@ -265,13 +291,17 @@ private fun AppDrawerGridMockup(
                         wallpaper = wallpaper,
                         modifier = Modifier.fillMaxSize(),
                     )
+                    // Slight top inset lets the user's wallpaper peek above the drawer sheet
+                    // just like the real handheld All Apps bottom sheet.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .padding(top = 12.dp)
+                            .clip(sheetShape)
                             .background(drawerScrimColor),
                     ) {
                         val sidePadding = (8f + horizontalPaddingFactor.coerceIn(0f, 1.5f) * 14f).dp
-                        val topInset = (14f + (topPaddingFactor.coerceIn(1f, 2f) - 1f) * 18f).dp
+                        val topInset = (6f + (topPaddingFactor.coerceIn(1f, 2f) - 1f) * 14f).dp
                         val effectiveHeightFraction = cellHeightFactor.coerceIn(0.3f, 1f)
 
                         Column(
@@ -281,9 +311,21 @@ private fun AppDrawerGridMockup(
                                     start = sidePadding,
                                     end = sidePadding,
                                     top = topInset,
-                                    bottom = 12.dp,
+                                    bottom = 10.dp,
                                 ),
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .width(24.dp)
+                                    .height(3.dp)
+                                    .background(
+                                        onSurface.copy(alpha = 0.28f),
+                                        CircleShape,
+                                    ),
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
                             if (!hideSearchBar && !searchBarAtBottom) {
                                 PreviewSearchPill(surfaceVariant = surfaceVariant)
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -297,18 +339,24 @@ private fun AppDrawerGridMockup(
                                 val slotW = maxWidth / columns
                                 val maxSlotH = maxHeight / rows
                                 val slotH = maxSlotH * effectiveHeightFraction
-                                val labelReserve = if (showLabels && slotH > 22.dp) 6.dp else 0.dp
-                                val iconSize = minOf(
-                                    slotW * 0.66f,
-                                    (slotH - labelReserve) * 0.78f,
-                                ).coerceIn(6.dp, 26.dp)
+                                val useSideLabel = !isPortrait && showLabels
+                                val labelReserve = if (!useSideLabel && showLabels && slotH > 20.dp) 9.dp else 0.dp
+                                val iconSize = if (useSideLabel) {
+                                    minOf(slotW * 0.40f, slotH * 0.72f).coerceIn(8.dp, 24.dp)
+                                } else {
+                                    minOf(
+                                        slotW * 0.66f,
+                                        (slotH - labelReserve) * 0.78f,
+                                    ).coerceIn(8.dp, 26.dp)
+                                }
+                                val labelFontSize = (iconSize.value * 0.28f).coerceIn(5.5f, 7.5f).sp
                                 val iconCorner = (iconSize * 0.3f).coerceIn(2.dp, 8.dp)
 
                                 Column(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalArrangement = Arrangement.Top,
                                 ) {
-                                    repeat(rows) {
+                                    repeat(rows) { rowIndex ->
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -316,31 +364,62 @@ private fun AppDrawerGridMockup(
                                             horizontalArrangement = Arrangement.SpaceEvenly,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            repeat(columns) {
-                                                Column(
-                                                    modifier = Modifier.weight(1f),
-                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.Center,
-                                                ) {
-                                                    Box(
+                                            repeat(columns) { colIndex ->
+                                                val app = previewApps.getOrNull(rowIndex * columns + colIndex)
+                                                if (useSideLabel) {
+                                                    Row(
                                                         modifier = Modifier
-                                                            .size(iconSize)
-                                                            .background(
-                                                                primary.copy(alpha = 0.72f),
-                                                                RoundedCornerShape(iconCorner),
-                                                            ),
-                                                    )
-                                                    if (labelReserve > 0.dp) {
-                                                        Spacer(modifier = Modifier.height(2.dp))
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .width((iconSize * 0.9f).coerceAtLeast(6.dp))
-                                                                .height(2.dp)
-                                                                .background(
-                                                                    onSurface.copy(alpha = 0.45f),
-                                                                    RoundedCornerShape(1.dp),
-                                                                ),
+                                                            .weight(1f)
+                                                            .padding(horizontal = 2.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.Start,
+                                                    ) {
+                                                        PreviewAppIcon(
+                                                            app = app,
+                                                            iconSize = iconSize,
+                                                            fallbackColor = primary.copy(alpha = 0.35f),
+                                                            fallbackCorner = iconCorner,
                                                         )
+                                                        if (app != null) {
+                                                            Spacer(modifier = Modifier.width(3.dp))
+                                                            Text(
+                                                                text = app.label,
+                                                                color = onSurface.copy(alpha = 0.88f),
+                                                                fontSize = labelFontSize,
+                                                                lineHeight = (labelFontSize.value + 1.5f).sp,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                modifier = Modifier.weight(1f),
+                                                            )
+                                                        }
+                                                    }
+                                                } else {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .padding(horizontal = 1.dp),
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.Center,
+                                                    ) {
+                                                        PreviewAppIcon(
+                                                            app = app,
+                                                            iconSize = iconSize,
+                                                            fallbackColor = primary.copy(alpha = 0.35f),
+                                                            fallbackCorner = iconCorner,
+                                                        )
+                                                        if (labelReserve > 0.dp && app != null) {
+                                                            Spacer(modifier = Modifier.height(1.5.dp))
+                                                            Text(
+                                                                text = app.label,
+                                                                color = onSurface.copy(alpha = 0.88f),
+                                                                fontSize = labelFontSize,
+                                                                lineHeight = (labelFontSize.value + 1.5f).sp,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                textAlign = TextAlign.Center,
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
@@ -361,6 +440,30 @@ private fun AppDrawerGridMockup(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PreviewAppIcon(
+    app: App?,
+    iconSize: androidx.compose.ui.unit.Dp,
+    fallbackColor: Color,
+    fallbackCorner: androidx.compose.ui.unit.Dp,
+) {
+    if (app != null) {
+        val imageBitmap = remember(app.icon) { app.icon.asImageBitmap() }
+        Image(
+            bitmap = imageBitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(iconSize),
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .size(iconSize)
+                .background(fallbackColor, RoundedCornerShape(fallbackCorner)),
+        )
     }
 }
 

@@ -31,7 +31,36 @@ object FolderCustomIconHelper {
     private const val TAG = "FolderCustomIconHelper"
     private const val MAX_CACHED_FOLDER_ICONS = 32
 
+    data class FolderPreviewSnapshot(
+        val previewDrawables: List<Drawable>,
+        val coverDrawable: Drawable?,
+        val isCoverMode: Boolean,
+    )
+
     private val bitmapInfoCache = LruCache<String, BitmapInfo>(MAX_CACHED_FOLDER_ICONS)
+    private val previewSnapshotCache = LruCache<Int, FolderPreviewSnapshot>(8)
+
+    fun cacheFolderPreview(
+        folderId: Int,
+        previewDrawables: List<Drawable>,
+        coverDrawable: Drawable?,
+        isCoverMode: Boolean,
+    ) {
+        if (folderId < 0) return
+        previewSnapshotCache.put(
+            folderId,
+            FolderPreviewSnapshot(
+                previewDrawables = previewDrawables,
+                coverDrawable = coverDrawable,
+                isCoverMode = isCoverMode,
+            ),
+        )
+    }
+
+    fun getCachedFolderPreview(folderId: Int): FolderPreviewSnapshot? {
+        if (folderId < 0) return null
+        return previewSnapshotCache.get(folderId)
+    }
 
     @JvmStatic
     fun hasCustomIcon(context: Context, folderId: Int): Boolean {

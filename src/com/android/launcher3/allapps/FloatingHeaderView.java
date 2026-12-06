@@ -378,22 +378,35 @@ public class FloatingHeaderView extends LinearLayout implements
                 ? clipTop
                 : 0;
         mHeaderClip.top = clipTop;
+        mHeaderClip.right = getWidth() > 0 ? getWidth() : Integer.MAX_VALUE;
         // clipping on a draw might cause additional redraw
         setClipBounds(mHeaderClip);
-        if (mMainRV != null) {
-            mMainRV.setClipBounds(mRVClip.top > 0 ? mRVClip : null);
-        }
-        if (mWorkRV != null) {
-            mWorkRV.setClipBounds(mRVClip.top > 0 ? mRVClip : null);
-        }
-        if (mSearchRV != null) {
-            int searchClipTop = Math.min(mRVClip.top, mSearchRV.getPaddingTop());
-            if (searchClipTop > 0) {
-                mSearchRV.setClipBounds(
-                        new Rect(mRVClip.left, searchClipTop, mRVClip.right, mRVClip.bottom));
-            } else {
-                mSearchRV.setClipBounds(null);
+        if (getParent() instanceof ActivityAllAppsContainerView<?> parent) {
+            parent.updateRecyclerViewClipBounds(mRVClip.top);
+        } else {
+            applyFallbackRvClipBounds(mMainRV, mRVClip.top);
+            applyFallbackRvClipBounds(mWorkRV, mRVClip.top);
+            if (mSearchRV != null) {
+                applyFallbackRvClipBounds(
+                        mSearchRV, Math.min(mRVClip.top, mSearchRV.getPaddingTop()));
             }
+        }
+    }
+
+    private void applyFallbackRvClipBounds(@Nullable RecyclerView rv, int clipTop) {
+        if (rv == null) return;
+        int w = rv.getWidth();
+        int h = rv.getHeight();
+        if (w <= 0 || h <= 0) return;
+        rv.setClipBounds(new Rect(0, Math.max(0, clipTop), w, h));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (w != oldw && w > 0) {
+            mHeaderClip.right = w;
+            setClipBounds(mHeaderClip);
         }
     }
 

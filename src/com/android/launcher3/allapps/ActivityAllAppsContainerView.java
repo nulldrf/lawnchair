@@ -59,6 +59,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.Button;
@@ -204,6 +205,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private boolean mSearchContainerAnimating = false;
     private boolean mSearchContainerAnimatingToTop = false;
     private int mLastSearchContainerHeight = 0;
+    private int mHeaderRVClipTop = 0;
     public SearchRecyclerView mSearchRecyclerView;
     protected SearchAdapterProvider<?> mMainAdapterProvider;
     private View mBottomSheetHandleArea;
@@ -505,11 +507,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!mSearchContainerAnimating
                 && Math.abs(mSearchContainer.getTranslationY() - targetTranslationY) < 0.5f) {
             mSearchContainer.setTranslationY(targetTranslationY);
+            updateRecyclerViewClipBounds();
             return;
         }
         mSearchContainer.animate().setListener(null).cancel();
         mSearchContainerAnimating = true;
         mSearchContainerAnimatingToTop = searchBarAtTop;
+        updateRecyclerViewClipBounds();
         mSearchContainer.animate()
                 .translationY(targetTranslationY)
                 .setDuration(durationMs)
@@ -518,12 +522,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     public void onAnimationEnd(Animator animation) {
                         mSearchContainerAnimating = false;
                         mSearchContainer.animate().setListener(null);
+                        updateRecyclerViewClipBounds();
                     }
 
                     @Override
                     public void onAnimationCancel(Animator animation) {
                         mSearchContainerAnimating = false;
                         mSearchContainer.animate().setListener(null);
+                        updateRecyclerViewClipBounds();
                     }
                 })
                 .start();
@@ -834,12 +840,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             adapterHolder.mPadding.top = padding;
             adapterHolder.applyPadding();
             if (adapterHolder.mRecyclerView != null) {
-                if (!hasHeaderContent) {
-                    adapterHolder.mRecyclerView.setClipBounds(null);
-                }
                 adapterHolder.mRecyclerView.scrollToTop();
             }
         });
+        mHeader.applyVerticalMove();
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
         removeCustomRules(mHeader);
@@ -1080,11 +1084,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 pref2.getAppDrawerSearchBarAtBottom());
         if (!searchBarAtBottom || isSearchBarFloating() || isAppDrawerSearchBarHidden()) {
             mSearchContainer.setTranslationY(0f);
+            updateRecyclerViewClipBounds();
             return;
         }
         boolean searching = isSearchBarActiveForPositioning();
         mSearchContainer.setTranslationY(getSearchContainerRestingTranslationY(searching));
         updateContentTopMarginForSearchState(searching);
+        updateRecyclerViewClipBounds();
     }
 
     @Override
@@ -1100,6 +1106,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mLastSearchContainerHeight = searchHeight;
             applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
         }
+        updateRecyclerViewClipBounds();
     }
 
     private void removeCustomRules(View v) {
@@ -1442,8 +1449,87 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     || (!isAppDrawerSearchBarHidden() && mHeader.hasVisibleContent());
             mHeader.setVisibility(hasHeaderContent ? View.VISIBLE : View.GONE);
         }
-        if (mHeader.isSetUp()) mHeader.setActiveRV(getCurrentPage());
+        if (mHeader.isSetUp()) {
+            mHeader.setActiveRV(getCurrentPage());
+            mHeader.applyVerticalMove();
+        } else {
+            updateRecyclerViewClipBounds();
+        }
         updateHorizontalPageIndicatorForActiveTab();
+    }
+
+    /**
+     * Updates the header-driven top clip offset and re-applies finite clip bounds on all
+     * app drawer RecyclerViews.
+     */
+    void updateRecyclerViewClipBounds(int headerRVClipTop) {
+        mHeaderRVClipTop = Math.max(0, headerRVClipTop);
+        updateRecyclerViewClipBounds();
+    }
+
+    /**
+     * Clips each app drawer RecyclerView to its own horizontal bounds `[0, width]` and to the
+     * vertical bounds clear of the search bar and header, preventing scrolled icons/labels from
+     * bleeding behind the top/bottom search bar or outside the drawer sheet during horizontal
+     * page transitions (since this container disables `clipChildren` for predictive back).
+     */
+    void updateRecyclerViewClipBounds() {
+        int bottomOffsetPx = (int) (getMeasuredHeight() * PREDICTIVE_BACK_MIN_SCALE);
+        boolean searchBarAtBottom = PreferenceCacheExtensionsKt.firstCached(
+                pref2.getAppDrawerSearchBarAtBottom());
+        boolean clipAboveBottomSearch = searchBarAtBottom
+                && !isSearchBarFloating()
+                && !isAppDrawerSearchBarHidden()
+                && !isSearchBarActiveForPositioning()
+                && !(mSearchContainerAnimating && mSearchContainerAnimatingToTop)
+                && mSearchContainer != null
+                && mSearchContainer.getVisibility() == VISIBLE
+                && mSearchContainer.getHeight() > 0;
+        int bottomSearchReserve = clipAboveBottomSearch
+                ? Math.max(mInsets.bottom, mNavBarScrimHeight) + mSearchContainer.getHeight()
+                : 0;
+        boolean topSearchVisible = !clipAboveBottomSearch
+                && !isSearchBarFloating()
+                && !isAppDrawerSearchBarHidden()
+                && mSearchContainer != null
+                && mSearchContainer.getVisibility() == VISIBLE
+                && mSearchContainer.getTranslationY() < 0.5f;
+
+        for (AdapterHolder holder : mAH) {
+            if (holder == null || holder.mRecyclerView == null) continue;
+            AllAppsRecyclerView rv = holder.mRecyclerView;
+            int rvWidth = rv.getWidth();
+            int rvHeight = rv.getHeight();
+            if (rvWidth <= 0 || rvHeight <= 0) continue;
+
+            int clipTop = holder.isSearch()
+                    ? Math.min(mHeaderRVClipTop, rv.getPaddingTop())
+                    : mHeaderRVClipTop;
+            clipTop = Math.max(0, clipTop);
+
+            if (topSearchVisible) {
+                int searchOverlap = mSearchContainer.getBottom() - getViewTopInContainer(rv);
+                if (searchOverlap > clipTop) {
+                    clipTop = searchOverlap;
+                }
+            }
+
+            int clipBottom = (!holder.isSearch() && clipAboveBottomSearch)
+                    ? Math.max(clipTop, rvHeight - bottomSearchReserve)
+                    : rvHeight + bottomOffsetPx;
+
+            holder.applyClipBounds(0, clipTop, rvWidth, clipBottom);
+        }
+    }
+
+    private int getViewTopInContainer(View view) {
+        int top = view.getTop();
+        ViewParent parent = view.getParent();
+        while (parent instanceof View parentView && parentView != this) {
+            top += parentView.getTop();
+            parent = parentView.getParent();
+        }
+        return top;
     }
 
     private void applyAdapterSideAndBottomPaddings(DeviceProfile grid) {
@@ -1474,6 +1560,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             adapterHolder.applyPadding();
         });
         updateHorizontalPageIndicatorBottomMargin();
+        updateRecyclerViewClipBounds();
     }
 
     private boolean isActiveAppsTab(int holderType) {
@@ -1984,6 +2071,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         @Nullable final HorizontalPageSnapper mHorizontalPageSnapper;
         final AlphabeticalAppsList<T> mAppsList;
         final Rect mPadding = new Rect();
+        final Rect mClipBounds = new Rect();
+        boolean mHasClipBounds = false;
         AllAppsRecyclerView mRecyclerView;
         private OnFocusChangeListener mOnFocusChangeListener;
 
@@ -2017,6 +2106,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         void setup(@NonNull View rv, @Nullable Predicate<ItemInfo> matcher) {
             mAppsList.updateItemFilter(matcher);
             mRecyclerView = (AllAppsRecyclerView) rv;
+            mHasClipBounds = false;
             mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
             mRecyclerView.setEdgeEffectFactory(createEdgeEffectFactory());
             mRecyclerView.setApps(mAppsList);
@@ -2040,6 +2130,20 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mOnFocusChangeListener = focusedItemDecorator.getFocusListener();
             mAdapter.setIconFocusListener(mOnFocusChangeListener);
             applyPadding();
+        }
+
+        void applyClipBounds(int left, int top, int right, int bottom) {
+            if (mRecyclerView == null) return;
+            if (mHasClipBounds
+                    && mClipBounds.left == left
+                    && mClipBounds.top == top
+                    && mClipBounds.right == right
+                    && mClipBounds.bottom == bottom) {
+                return;
+            }
+            mClipBounds.set(left, top, right, bottom);
+            mHasClipBounds = true;
+            mRecyclerView.setClipBounds(mClipBounds);
         }
 
         void applyPadding() {

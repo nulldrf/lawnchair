@@ -158,10 +158,10 @@ class HorizontalPageSnapper : RecyclerView.OnFlingListener() {
 
     companion object {
         private const val DRAG_ADVANCE_THRESHOLD = 0.35f
-        private const val M3E_SNAP_DAMPING_RATIO = 0.80f
-        private const val M3E_SNAP_STIFFNESS = 380f
-        private const val MAX_NORMALIZED_START_VELOCITY = 6f
-        private const val MIN_SNAP_DURATION_MS = 220
-        private const val MAX_SNAP_DURATION_MS = 480
+        private const val M3E_SNAP_DAMPING_RATIO = 0.65f
+        private const val M3E_SNAP_STIFFNESS = 360f
+        private const val MAX_NORMALIZED_START_VELOCITY = 8f
+        private const val MIN_SNAP_DURATION_MS = 240
+        private const val MAX_SNAP_DURATION_MS = 560
     }
 }

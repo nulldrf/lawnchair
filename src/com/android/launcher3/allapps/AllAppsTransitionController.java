@@ -88,9 +88,9 @@ public class AllAppsTransitionController
     public static final float INTERP_COEFF = 1.7f;
     public static final int REVERT_SWIPE_ALL_APPS_TO_HOME_ANIMATION_DURATION_MS = 200;
 
-    // Material 3 Expressive default spatial spring parameters (subtle overshoot on open,
-    // tuned to pair cleanly with edge-stretch absorption without double-bouncing).
-    private static final float M3E_OPEN_DAMPING_RATIO = 0.80f;
+    // Material 3 Expressive spatial spring parameters (visible expressive bounce on open,
+    // paired cleanly with edge-stretch absorption).
+    private static final float M3E_OPEN_DAMPING_RATIO = 0.65f;
     private static final float M3E_OPEN_STIFFNESS = 380f;
 
     private static final float NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD = 0.1f;

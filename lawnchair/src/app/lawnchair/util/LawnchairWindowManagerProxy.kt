@@ -316,7 +316,30 @@ class LawnchairWindowManagerProxy @Inject constructor() : WindowManagerProxy(Uti
         }
     }
 
+    override fun getCurrentBounds(displayInfoContext: Context): Rect {
+        if (Utilities.ATLEAST_R) {
+            try {
+                val bounds = displayInfoContext.getSystemService(WindowManager::class.java)
+                    ?.currentWindowMetrics
+                    ?.bounds
+                if (bounds != null && !bounds.isEmpty) {
+                    return Rect(bounds)
+                }
+            } catch (_: Throwable) {
+                // Fall back to configuration-derived bounds for non-UI contexts.
+            }
+        }
+        return super.getCurrentBounds(displayInfoContext)
+    }
+
     override fun getRotation(context: Context): Int {
+        if (Utilities.ATLEAST_R) {
+            try {
+                context.display?.let { return it.rotation }
+            } catch (_: UnsupportedOperationException) {
+                // Non-display context; fall back below.
+            }
+        }
         val display = context.getSystemService(WindowManager::class.java)?.defaultDisplay
         return display?.rotation ?: Surface.ROTATION_0
     }

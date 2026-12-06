@@ -2111,7 +2111,10 @@ public class DeviceProfile {
     }
 
     public void updateInsets(Rect insets) {
-        mInsets.set(insets);
+        if (!mInsets.equals(insets)) {
+            mInsets.set(insets);
+            updateWorkspacePadding();
+        }
     }
 
     /**

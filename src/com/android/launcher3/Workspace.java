@@ -429,6 +429,17 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mPageIndicator.setLayoutParams(lp);
     }
 
+    /**
+     * Refreshes workspace cell layout metrics and widget size ranges on freshly bound pages
+     * (e.g. after an orientation change rebind).
+     */
+    public void refreshAfterBind() {
+        updateCellLayoutMeasures();
+        updateWorkspaceWidgetsSizes();
+        setPageIndicatorInset();
+        requestLayout();
+    }
+
     private void updateCellLayoutMeasures() {
         DeviceProfile grid = mLauncher.getDeviceProfile();
         Rect padding = grid.cellLayoutPaddingPx;

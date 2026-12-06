@@ -30,6 +30,7 @@ import android.view.View;
 import androidx.annotation.CallSuper;
 
 import com.android.launcher3.BaseActivity;
+import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.LauncherRootView;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
@@ -177,8 +178,8 @@ public abstract class StatefulActivity<STATE_TYPE extends BaseState<STATE_TYPE>>
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         Trace.beginSection("statefulActivity#onConfigurationChanged");
-        handleConfigurationChanged(newConfig);
         super.onConfigurationChanged(newConfig);
+        handleConfigurationChanged(newConfig);
         Trace.endSection();
     }
 
@@ -189,13 +190,38 @@ public abstract class StatefulActivity<STATE_TYPE extends BaseState<STATE_TYPE>>
     public void handleConfigurationChanged(Configuration newConfig) {
         int diff = newConfig.diff(mOldConfig);
         int rotation = WindowManagerProxy.INSTANCE.get(this).getRotation(this);
+        boolean profileMismatch = isDeviceProfileMismatched(newConfig, rotation);
         if ((diff & (CONFIG_ORIENTATION | CONFIG_SCREEN_SIZE)) != 0
-                || rotation != mOldRotation) {
+                || rotation != mOldRotation
+                || profileMismatch) {
             onHandleConfigurationChanged();
         }
 
-        mOldConfig.setTo(newConfig);
-        mOldRotation = rotation;
+        // Only latch config/rotation once DeviceProfile actually matches the new orientation and
+        // rotation; if an early mid-rotation inset callback fired before WindowMetrics updated,
+        // keeping the old values ensures the subsequent config/layout pass completes the switch.
+        if (!isDeviceProfileMismatched(newConfig, rotation)) {
+            mOldConfig.setTo(newConfig);
+            mOldRotation = rotation;
+        }
+    }
+
+    private boolean isDeviceProfileMismatched(Configuration config, int rotation) {
+        DeviceProfile dp = getDeviceProfile();
+        if (dp == null || isInMultiWindowMode()
+                || (dp.inv != null && dp.inv.isFixedLandscape)) {
+            return false;
+        }
+        boolean configLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        boolean configPortrait = config.orientation == Configuration.ORIENTATION_PORTRAIT;
+        if (configLandscape && !dp.getDeviceProperties().isLandscape()) {
+            return true;
+        }
+        if (configPortrait && dp.getDeviceProperties().isLandscape()) {
+            return true;
+        }
+        return configLandscape && dp.getDeviceProperties().isLandscape()
+                && dp.getDeviceProperties().getRotationHint() != rotation;
     }
 
     /**

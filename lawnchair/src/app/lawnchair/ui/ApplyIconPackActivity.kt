@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.iconPackIntents
 import app.lawnchair.ui.theme.EdgeToEdge
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.util.LawnchairModalBottomSheet
 import app.lawnchair.ui.util.rememberSheetState
 import com.android.launcher3.R
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -144,7 +144,7 @@ private fun ApplyIconPackSheet(
         }
     }
 
-    ModalBottomSheet(
+    LawnchairModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {

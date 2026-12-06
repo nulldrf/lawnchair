@@ -7,26 +7,29 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.ComposeView
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.theme.isSelectedThemeDark
+import app.lawnchair.ui.util.LawnchairModalBottomSheet
 import app.lawnchair.ui.util.rememberSheetState
 import app.lawnchair.util.ProvideLifecycleState
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Launcher
+import com.android.launcher3.util.SystemUiController
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
 import kotlinx.coroutines.launch
 
 /**
  * Lightweight [AbstractFloatingView] host that presents a canonical Material 3 Expressive
- * [ModalBottomSheet] above Launcher3's drag layer without relying on legacy [AbstractSlideInView]
- * animations or manual inset shifting.
+ * in-tree [LawnchairModalBottomSheet] directly inside Launcher3's drag layer without spawning a
+ * separate `ComponentDialog` window.
  */
 class ComposeBottomSheet<T>(
     context: Context,
@@ -40,7 +43,7 @@ class ComposeBottomSheet<T>(
     init {
         layoutParams = BaseDragLayer.LayoutParams(MATCH_PARENT, MATCH_PARENT)
             .apply { ignoreInsets = true }
-        addView(container)
+        addView(container, LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     fun show() {
@@ -50,6 +53,7 @@ class ComposeBottomSheet<T>(
         }
         isClosing = false
         activityContext.dragLayer.addView(this)
+        requestApplyInsets()
         mIsOpen = true
     }
 
@@ -100,6 +104,7 @@ class ComposeBottomSheet<T>(
         if (activityContext is Launcher) {
             activityContext.hideKeyboard()
         }
+        setSystemUiFlags(0)
         isClosing = false
         dismissHandler = null
         mIsOpen = false
@@ -108,9 +113,19 @@ class ComposeBottomSheet<T>(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        setSystemUiFlags(0)
         isClosing = false
         dismissHandler = null
         mIsOpen = false
+    }
+
+    private fun setSystemUiFlags(flags: Int) {
+        if (activityContext is Launcher) {
+            activityContext.systemUiController?.updateUiState(
+                SystemUiController.UI_STATE_WIDGET_BOTTOM_SHEET,
+                flags,
+            )
+        }
     }
 
     override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean = false
@@ -126,6 +141,17 @@ class ComposeBottomSheet<T>(
         content: @Composable () -> Unit,
     ) {
         LawnchairTheme {
+            val useLightNavBar = !isSelectedThemeDark
+            SideEffect {
+                setSystemUiFlags(
+                    if (useLightNavBar) {
+                        SystemUiController.FLAG_LIGHT_NAV
+                    } else {
+                        SystemUiController.FLAG_DARK_NAV
+                    },
+                )
+            }
+
             ProvideLifecycleState {
                 val sheetState = rememberSheetState(enabledValues = enabledValues)
                 val coroutineScope = rememberCoroutineScope()
@@ -148,9 +174,10 @@ class ComposeBottomSheet<T>(
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
-                    ModalBottomSheet(
+                    LawnchairModalBottomSheet(
                         onDismissRequest = { detachFromContainer() },
                         sheetState = sheetState,
+                        backHandlerEnabled = false,
                     ) {
                         content()
                     }

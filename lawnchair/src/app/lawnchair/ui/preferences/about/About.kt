@@ -34,9 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +58,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import app.lawnchair.ui.preferences.navigation.AboutLicenses
+import app.lawnchair.ui.util.bottomSheetHandler
 import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieDrawable
 import com.android.launcher3.BuildConfig
@@ -72,21 +71,9 @@ fun About(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-
-    var openBottomSheet by remember { mutableStateOf(false) }
+    val sheetHandler = bottomSheetHandler
 
     val prefs: PreferenceManager2 = PreferenceManager2.getInstance(context)
-
-    if (openBottomSheet) {
-        val updateState = uiState.updateState
-        if (updateState is UpdateState.Available) {
-            ChangesDialog(
-                changelogState = updateState.changelogState,
-                onDismiss = { openBottomSheet = false },
-                onDownload = { viewModel.downloadUpdate() },
-            )
-        }
-    }
 
     PreferenceLayoutLazyColumn(
         label = stringResource(id = R.string.about_label),
@@ -153,7 +140,19 @@ fun About(
                 onInstall = { viewModel.installUpdate(it) },
                 onForceInstall = { viewModel.installUpdate(it, forceInstall = true) },
                 onViewChanges = {
-                    openBottomSheet = true
+                    val updateState = uiState.updateState
+                    if (updateState is UpdateState.Available) {
+                        sheetHandler.show(allowPartialExpand = true) {
+                            ChangesDialogContent(
+                                changelogState = updateState.changelogState,
+                                onDismiss = { sheetHandler.hide() },
+                                onDownload = {
+                                    viewModel.downloadUpdate()
+                                    sheetHandler.hide()
+                                },
+                            )
+                        }
+                    }
                 },
                 onDismissMajorUpdate = { viewModel.resetToDownloaded(it) },
             )

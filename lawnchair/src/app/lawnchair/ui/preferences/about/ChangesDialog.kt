@@ -15,7 +15,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import androidx.core.net.toUri
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.util.LawnchairModalBottomSheet
 import app.lawnchair.ui.util.rememberSheetState
 import com.android.launcher3.R
 import java.time.Instant
@@ -48,9 +48,6 @@ fun ChangesDialog(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val commits = changelogState?.commits
-    val currentBuild = changelogState?.currentBuildNumber ?: 0
-    val latestBuild = changelogState?.latestBuildNumber ?: 0
     val sheetState = rememberSheetState(
         enabledValues = setOf(
             SheetValue.Hidden,
@@ -73,78 +70,97 @@ fun ChangesDialog(
         }
     }
 
-    ModalBottomSheet(
+    LawnchairModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         modifier = modifier,
     ) {
-        ModalBottomSheetContent(
-            title = {
-                Text(text = stringResource(R.string.changes_dialog_title))
-            },
-            text = {
-                Text(
-                    text = stringResource(
-                        R.string.changes_dialog_build_format,
-                        currentBuild,
-                        latestBuild,
-                    ),
-                )
-            },
-            content = {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 480.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                ) {
-                    if (commits != null) {
-                        itemsIndexed(commits) { index, commit ->
-                            PreferenceGroupItem(
-                                cutTop = index != 0,
-                                cutBottom = index != commits.lastIndex,
-                            ) {
-                                CommitItem(commit = commit)
-                            }
-                            if (index < commits.lastIndex) {
-                                Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
-                            }
-                        }
-                    } else {
-                        item {
-                            Text(
-                                text = stringResource(R.string.changes_dialog_error),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp),
-                            )
-                        }
-                    }
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { dismissWithAnimation() },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        dismissWithAnimation {
-                            onDownload()
-                            onDismiss()
-                        }
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(text = stringResource(R.string.download_update))
+        ChangesDialogContent(
+            changelogState = changelogState,
+            onDismiss = { dismissWithAnimation() },
+            onDownload = {
+                dismissWithAnimation {
+                    onDownload()
+                    onDismiss()
                 }
             },
         )
     }
+}
+
+@Composable
+fun ChangesDialogContent(
+    changelogState: ChangelogState?,
+    onDismiss: () -> Unit,
+    onDownload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val commits = changelogState?.commits
+    val currentBuild = changelogState?.currentBuildNumber ?: 0
+    val latestBuild = changelogState?.latestBuildNumber ?: 0
+
+    ModalBottomSheetContent(
+        modifier = modifier,
+        title = {
+            Text(text = stringResource(R.string.changes_dialog_title))
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    R.string.changes_dialog_build_format,
+                    currentBuild,
+                    latestBuild,
+                ),
+            )
+        },
+        content = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 480.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) {
+                if (commits != null) {
+                    itemsIndexed(commits) { index, commit ->
+                        PreferenceGroupItem(
+                            cutTop = index != 0,
+                            cutBottom = index != commits.lastIndex,
+                        ) {
+                            CommitItem(commit = commit)
+                        }
+                        if (index < commits.lastIndex) {
+                            Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
+                        }
+                    }
+                } else {
+                    item {
+                        Text(
+                            text = stringResource(R.string.changes_dialog_error),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(android.R.string.cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDownload,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(R.string.download_update))
+            }
+        },
+    )
 }
 
 @Composable

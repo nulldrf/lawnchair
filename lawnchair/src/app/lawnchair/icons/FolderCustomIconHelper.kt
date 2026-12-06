@@ -35,6 +35,7 @@ object FolderCustomIconHelper {
         val previewDrawables: List<Drawable>,
         val coverDrawable: Drawable?,
         val isCoverMode: Boolean,
+        val bgColor: Int? = null,
     )
 
     private val bitmapInfoCache = LruCache<String, BitmapInfo>(MAX_CACHED_FOLDER_ICONS)
@@ -45,6 +46,7 @@ object FolderCustomIconHelper {
         previewDrawables: List<Drawable>,
         coverDrawable: Drawable?,
         isCoverMode: Boolean,
+        bgColor: Int? = null,
     ) {
         if (folderId < 0) return
         previewSnapshotCache.put(
@@ -53,6 +55,7 @@ object FolderCustomIconHelper {
                 previewDrawables = previewDrawables,
                 coverDrawable = coverDrawable,
                 isCoverMode = isCoverMode,
+                bgColor = bgColor,
             ),
         )
     }

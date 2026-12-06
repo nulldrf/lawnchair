@@ -471,6 +471,7 @@ fun SelectIconPreference(
                                         app.lawnchair.override.FolderGridPreviewIcon(
                                             drawables = folderSnapshot?.previewDrawables.orEmpty(),
                                             size = 54.dp,
+                                            bgColor = folderSnapshot?.bgColor,
                                         )
                                     }
                                 }

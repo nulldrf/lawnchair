@@ -1,15 +1,17 @@
 package app.lawnchair.allapps
 
 import android.view.ViewConfiguration
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.Interpolator
 import androidx.recyclerview.widget.RecyclerView
+import com.android.launcher3.anim.SpringAnimationBuilder
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
  * Page-snapping controller for an [androidx.recyclerview.widget.RecyclerView] backed by
- * [HorizontalPagedAppsLayoutManager]. Handles both flings and slow drags with smooth
- * page-by-page snapping.
+ * [HorizontalPagedAppsLayoutManager]. Handles both flings and slow drags with Material 3
+ * Expressive spring-physics page-by-page snapping.
  */
 class HorizontalPageSnapper : RecyclerView.OnFlingListener() {
 
@@ -82,15 +84,7 @@ class HorizontalPageSnapper : RecyclerView.OnFlingListener() {
         val targetOffset = targetPage * stride
         val logicalDelta = targetOffset - lm.scrollOffsetX
         if (logicalDelta != 0) {
-            val fraction = (abs(logicalDelta).toFloat() / stride).coerceIn(0.2f, 1f)
-            val durationMs = (BASE_SNAP_DURATION_MS * (0.55f + 0.45f * fraction)).roundToInt()
-                .coerceIn(MIN_SNAP_DURATION_MS, MAX_SNAP_DURATION_MS)
-            rv.smoothScrollBy(
-                lm.logicalDeltaToViewDx(logicalDelta),
-                0,
-                SNAP_INTERPOLATOR,
-                durationMs,
-            )
+            smoothScrollWithExpressiveSpring(rv, lm, logicalDelta, logicalVelocity.toFloat())
         }
         return true
     }
@@ -115,13 +109,38 @@ class HorizontalPageSnapper : RecyclerView.OnFlingListener() {
         val targetOffset = targetPage * stride
         val logicalDelta = targetOffset - lm.scrollOffsetX
         if (logicalDelta != 0) {
-            rv.smoothScrollBy(
-                lm.logicalDeltaToViewDx(logicalDelta),
-                0,
-                SNAP_INTERPOLATOR,
-                BASE_SNAP_DURATION_MS,
-            )
+            smoothScrollWithExpressiveSpring(rv, lm, logicalDelta, 0f)
         }
+    }
+
+    private fun smoothScrollWithExpressiveSpring(
+        rv: RecyclerView,
+        lm: HorizontalPagedAppsLayoutManager,
+        logicalDelta: Int,
+        logicalVelocityPxPerSec: Float,
+    ) {
+        val normalizedVelocity = (logicalVelocityPxPerSec / logicalDelta.toFloat())
+            .coerceIn(-MAX_NORMALIZED_START_VELOCITY, MAX_NORMALIZED_START_VELOCITY)
+        val minVisibleChange = 1f / max(1, abs(logicalDelta))
+        val spring = SpringAnimationBuilder(rv.context)
+            .setStartValue(0f)
+            .setEndValue(1f)
+            .setStartVelocity(normalizedVelocity)
+            .setDampingRatio(M3E_SNAP_DAMPING_RATIO)
+            .setStiffness(M3E_SNAP_STIFFNESS)
+            .setMinimumVisibleChange(minVisibleChange)
+            .computeParams()
+
+        val durationMs = spring.duration.toInt().coerceIn(MIN_SNAP_DURATION_MS, MAX_SNAP_DURATION_MS)
+        val springInterpolator = Interpolator { t ->
+            if (t >= 1f) 1f else spring.getInterpolatedValue(t)
+        }
+        rv.smoothScrollBy(
+            lm.logicalDeltaToViewDx(logicalDelta),
+            0,
+            springInterpolator,
+            durationMs,
+        )
     }
 
     private fun resolveDragReleasePage(lm: HorizontalPagedAppsLayoutManager): Int {
@@ -139,9 +158,10 @@ class HorizontalPageSnapper : RecyclerView.OnFlingListener() {
 
     companion object {
         private const val DRAG_ADVANCE_THRESHOLD = 0.35f
-        private const val MIN_SNAP_DURATION_MS = 180
-        private const val BASE_SNAP_DURATION_MS = 280
-        private const val MAX_SNAP_DURATION_MS = 340
-        private val SNAP_INTERPOLATOR = DecelerateInterpolator(1.5f)
+        private const val M3E_SNAP_DAMPING_RATIO = 0.80f
+        private const val M3E_SNAP_STIFFNESS = 380f
+        private const val MAX_NORMALIZED_START_VELOCITY = 6f
+        private const val MIN_SNAP_DURATION_MS = 220
+        private const val MAX_SNAP_DURATION_MS = 480
     }
 }

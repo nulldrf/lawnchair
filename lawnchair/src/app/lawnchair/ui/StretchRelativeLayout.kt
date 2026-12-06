@@ -48,6 +48,22 @@ sealed class StretchRelativeLayout @JvmOverloads constructor(
         }
     }
 
+    override fun absorbPullDeltaDistance(deltaDistance: Float, displacement: Float) {
+        if (Utilities.ATLEAST_S) {
+            super.absorbPullDeltaDistance(deltaDistance, displacement)
+        } else {
+            edgeEffectBottom.onPull(deltaDistance, displacement)
+        }
+    }
+
+    override fun onRelease() {
+        if (Utilities.ATLEAST_S) {
+            super.onRelease()
+        } else {
+            edgeEffectBottom.onRelease()
+        }
+    }
+
     override fun createEdgeEffectFactory(): RecyclerView.EdgeEffectFactory {
         if (Utilities.ATLEAST_S) return super.createEdgeEffectFactory()
         return object : RecyclerView.EdgeEffectFactory() {

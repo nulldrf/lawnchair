@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +26,10 @@ import androidx.compose.ui.unit.dp
 /**
  * Material 3 Expressive content scaffold for modal bottom sheets.
  *
- * Constrains scrollable [content] with `weight(1f, fill = false)` so the header and bottom action
- * bar remain visible when the sheet is fully expanded, and separates [dismissButton] (start /
- * bottom-left) from [confirmButton] (end / bottom-right) following AOSP & Pixel conventions.
+ * Constrains scrollable [content] (or [text] when [content] is absent) with `weight(1f, fill = false)`
+ * so the header and bottom action bar remain visible on compact landscape viewports and when the
+ * sheet is fully expanded, and separates [dismissButton] (start / bottom-left) from [confirmButton]
+ * (end / bottom-right) following AOSP & Pixel conventions.
  */
 @Composable
 fun ModalBottomSheetContent(
@@ -54,14 +57,20 @@ fun ModalBottomSheetContent(
             }
         }
         text?.let {
-            Box(
-                modifier = Modifier
+            val textModifier = if (content == null) {
+                Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 24.dp,
-                        top = if (title != null) 8.dp else 0.dp,
-                        end = 24.dp,
-                    ),
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            } else {
+                Modifier.fillMaxWidth()
+            }
+            Box(
+                modifier = textModifier.padding(
+                    start = 24.dp,
+                    top = if (title != null) 8.dp else 0.dp,
+                    end = 24.dp,
+                ),
             ) {
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,

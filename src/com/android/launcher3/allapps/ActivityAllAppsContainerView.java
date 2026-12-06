@@ -833,7 +833,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.top = padding;
             adapterHolder.applyPadding();
-            if (adapterHolder.mRecyclerView != null) adapterHolder.mRecyclerView.scrollToTop();
+            if (adapterHolder.mRecyclerView != null) {
+                if (!hasHeaderContent) {
+                    adapterHolder.mRecyclerView.setClipBounds(null);
+                }
+                adapterHolder.mRecyclerView.scrollToTop();
+            }
         });
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
@@ -923,6 +928,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         boolean showHeaderBackground = PreferenceCacheExtensionsKt.firstCached(
                 pref2.getAppDrawerSearchBarBackground(), pref2);
         if (!showHeaderBackground) {
+            return Color.TRANSPARENT;
+        }
+        boolean searchBarAtBottom = PreferenceCacheExtensionsKt.firstCached(
+                pref2.getAppDrawerSearchBarAtBottom());
+        boolean noTopSearchBar = isAppDrawerSearchBarHidden()
+                || (searchBarAtBottom && !isSearchBarActiveForPositioning());
+        if (noTopSearchBar && !mUsingTabs) {
             return Color.TRANSPARENT;
         }
 
@@ -1715,13 +1727,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         final FloatingHeaderView headerView = getFloatingHeaderView();
 
         if (hasBottomSheet) {
-            if (!isSearchBarFloating() || mUsingTabs) {
+            // Never draw an inverted rect (headerBottomTablet <= topWithScale), which Skia
+            // normalizes above the sheet top and renders as a ghost bar behind the status bar.
+            if ((!isSearchBarFloating() || mUsingTabs) && headerBottomTablet > topWithScale) {
                 mTmpRectF.set(leftWithScale, topWithScale, rightWithScale, headerBottomTablet);
                 mTmpPath.reset();
                 mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
                 canvas.drawPath(mTmpPath, mHeaderPaint);
             }
-        } else {
+        } else if (headerBottomPhone > 0) {
             canvas.drawRect(0, 0, canvas.getWidth(), headerBottomPhone, mHeaderPaint);
         }
 
@@ -1796,6 +1810,23 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 return bottom + mBottomSheetBackground.getTop();
             }
             return bottom;
+        }
+        if (mHeader.getVisibility() == View.GONE) {
+            boolean searchBarAtBottom = PreferenceCacheExtensionsKt.firstCached(
+                    pref2.getAppDrawerSearchBarAtBottom());
+            boolean noTopSearchBar = isAppDrawerSearchBarHidden()
+                    || (searchBarAtBottom && !isSearchBarActiveForPositioning());
+            if (noTopSearchBar) {
+                return mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
+                        ? (int) getTranslationY() + mBottomSheetBackground.getTop()
+                        : 0;
+            }
+            if (mSearchContainer != null && mSearchContainer.getVisibility() == View.VISIBLE) {
+                return (int) getTranslationY() + mSearchContainer.getBottom();
+            }
+            return mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
+                    ? (int) getTranslationY() + mBottomSheetBackground.getTop()
+                    : 0;
         }
         return bottom + mHeader.getTop();
     }

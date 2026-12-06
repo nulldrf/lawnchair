@@ -1423,11 +1423,9 @@ public class DeviceProfile {
         } else {
             int scaledTextPx = Math.max(1, Math.round(baselineTextPx * labelFactor));
             int maxLabelHeight = Math.max(1, safeCellH - pxFromDp(2, mMetrics));
-            int desiredLines = getHomeIconTextLineCount(1);
-            if (desiredLines >= 2
-                    && getHomeIconTextHeightPxForSize(scaledTextPx, 2) > maxLabelHeight) {
-                desiredLines = 1;
-            }
+            // Lawnchair: Phone landscape side labels have ample horizontal room, so keep them
+            // single-line without modifying the user's portrait twoLineHomeScreen preference.
+            int desiredLines = 1;
             int oneLineH = Utilities.calculateTextHeight(scaledTextPx);
             if (oneLineH > maxLabelHeight && oneLineH > 0) {
                 scaledTextPx = Math.max(1,
@@ -1555,11 +1553,9 @@ public class DeviceProfile {
         } else {
             int scaledTextPx = Math.max(1, Math.round(baselineTextPx * labelFactor));
             int maxLabelHeight = Math.max(1, cellH - pxFromDp(2, mMetrics));
-            int desiredLines = inv.enableTwoLinesInAllApps ? 2 : 1;
-            if (desiredLines >= 2
-                    && getHomeIconTextHeightPxForSize(scaledTextPx, 2) > maxLabelHeight) {
-                desiredLines = 1;
-            }
+            // Lawnchair: Keep App Drawer labels single-line in phone landscape without mutating
+            // the user's portrait twoLineAllApps preference.
+            int desiredLines = 1;
             int oneLineH = Utilities.calculateTextHeight(scaledTextPx);
             if (oneLineH > maxLabelHeight && oneLineH > 0) {
                 scaledTextPx = Math.max(1,
@@ -2630,11 +2626,18 @@ public class DeviceProfile {
      */
     public Rect getAbsoluteOpenFolderBounds(boolean includeHotseat) {
         if (isVerticalBarLayout()) {
-            // Folders should only appear right of the drop target bar and left of the hotseat
+            // Folders should stay between the drop target bar and the hotseat in both
+            // landscape (hotseat on right) and seascape (hotseat on left).
+            int leftInset = isSeascape()
+                    ? hotseatBarSizePx
+                    : getDropTargetProfile().getBarSizePx();
+            int rightInset = isSeascape()
+                    ? getDropTargetProfile().getBarSizePx()
+                    : hotseatBarSizePx;
             return new Rect(
-                    mInsets.left + getDropTargetProfile().getBarSizePx() + edgeMarginPx,
+                    mInsets.left + leftInset + edgeMarginPx,
                     mInsets.top,
-                    mInsets.left + mDeviceProperties.getAvailableWidthPx() - hotseatBarSizePx - edgeMarginPx,
+                    mInsets.left + mDeviceProperties.getAvailableWidthPx() - rightInset - edgeMarginPx,
                     mInsets.top + mDeviceProperties.getAvailableHeightPx()
                             - (isTaskbarPresent ? getTaskbarProfile().getHeight() : 0));
         } else {

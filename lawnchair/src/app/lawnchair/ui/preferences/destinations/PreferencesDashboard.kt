@@ -791,7 +791,7 @@ fun PreferencesDashboard(
         h(stringResource(R.string.icon_sizes), "icon size scale home screen icons", ScrollKeys.HOME_ICON_SIZE)
         h(stringResource(R.string.show_labels), "show labels app name home screen", ScrollKeys.HOME_SHOW_LABELS, toggle = homeScreenLabelsAdapterObj.toToggle())
         h(stringResource(R.string.label_size), "label size text size home screen", ScrollKeys.HOME_LABEL_SIZE, visible = homeScreenLabelsAdapter)
-        h(stringResource(R.string.home_screen_two_line_label), "two line labels home screen", ScrollKeys.HOME_TWO_LINE, visible = homeScreenLabelsAdapter, toggle = twoLineHomeScreenAdapter.toToggle())
+        h(stringResource(R.string.home_screen_two_line_label), "two line labels home screen", ScrollKeys.HOME_TWO_LINE, visible = homeScreenLabelsAdapter && !isPhoneLandscape, toggle = twoLineHomeScreenAdapter.toToggle())
         h(stringResource(R.string.reset_custom_icons), "reset custom icons overrides restore default", ScrollKeys.HOME_RESET_CUSTOM_ICONS, visible = customIconsCount > 0)
         h(stringResource(R.string.force_rounded_widgets), "rounded widgets corner radius", ScrollKeys.HOME_ROUNDED_WIDGETS, toggle = roundedWidgetsAdapter.toToggle())
         h(stringResource(R.string.allow_widget_overlap), "widget overlap allow", ScrollKeys.HOME_WIDGET_OVERLAP, toggle = allowWidgetOverlapAdapter.toToggle())
@@ -911,7 +911,7 @@ fun PreferencesDashboard(
             a(stringResource(R.string.icon_sizes), "icon size scale app drawer icons", ScrollKeys.DRAWER_ICON_SIZE)
             a(stringResource(R.string.show_labels), "show labels app drawer", ScrollKeys.DRAWER_SHOW_LABELS, toggle = showIconLabelsInDrawerAdapterObj.toToggle())
             a(stringResource(R.string.label_size), "label size app drawer", ScrollKeys.DRAWER_LABEL_SIZE, visible = showDrawerLabels)
-            a(stringResource(R.string.twoline_label), "use multiple lines app drawer labels", ScrollKeys.DRAWER_TWO_LINE, visible = showDrawerLabels, toggle = twoLineAllAppsAdapter.toToggle())
+            a(stringResource(R.string.twoline_label), "use multiple lines app drawer labels", ScrollKeys.DRAWER_TWO_LINE, visible = showDrawerLabels && !isPhoneLandscape, toggle = twoLineAllAppsAdapter.toToggle())
             a(stringResource(R.string.pref_all_apps_remember_position_title), "remember position scroll app drawer keep", ScrollKeys.DRAWER_REMEMBER, toggle = rememberPositionAdapter.toToggle())
             a(stringResource(R.string.pref_all_apps_show_scrollbar_title), "scrollbar show hide fast scroll", ScrollKeys.DRAWER_SCROLLBAR, visible = !drawerHorizontalEnabled, toggle = showScrollbarAdapter.toToggle())
 

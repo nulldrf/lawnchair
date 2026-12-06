@@ -87,7 +87,20 @@ data class FolderAnimationData(
                 (itemsInPreview.firstOrNull()?.let { getBubbleTextView(it).iconSize.toFloat() }
                     ?: mActivityContext.deviceProfile.iconSizePx.toFloat())
                     .takeIf { it.isFinite() && it > 0f } ?: 1f
-            val initialFolderSize = (scaledFolderRadius * 2) * scaleRelativeToDragLayer
+            val rawInitialSize = (scaledFolderRadius * 2) * scaleRelativeToDragLayer
+            val fallbackSize =
+                if (isEnlarged && folderIcon.enlargedCardSidePx > 0f) {
+                    folderIcon.enlargedCardSidePx * scaleRelativeToDragLayer
+                } else {
+                    mActivityContext.deviceProfile.folderIconSizePx.coerceAtLeast(1) *
+                        scaleRelativeToDragLayer
+                }
+            val initialFolderSize =
+                if (rawInitialSize.isFinite() && rawInitialSize > 0f) {
+                    rawInitialSize
+                } else {
+                    fallbackSize
+                }
             val rawInitialFolderScale =
                 if (isEnlarged) {
                     val enlargedSlotSize = folderIcon.enlargedAnimationBaseSlotSizePx

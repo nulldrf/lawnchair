@@ -366,23 +366,34 @@ public class FloatingHeaderView extends LinearLayout implements
 
         mTabLayout.setTranslationY(mTranslationY);
 
-        int clipTop = getPaddingTop() - mTabsAdditionalPaddingTop;
-        if (mTabsHidden) {
-            // Add back spacing that is otherwise covered by the tabs.
-            clipTop += mTabsAdditionalPaddingTop;
+        int clipTop = 0;
+        if (getVisibility() != View.GONE) {
+            clipTop = getPaddingTop() - mTabsAdditionalPaddingTop;
+            if (mTabsHidden) {
+                // Add back spacing that is otherwise covered by the tabs.
+                clipTop += mTabsAdditionalPaddingTop;
+            }
         }
-        mRVClip.top = mTabsHidden || mFloatingRowsCollapsed ? clipTop : 0;
+        mRVClip.top = (getVisibility() != View.GONE && (mTabsHidden || mFloatingRowsCollapsed))
+                ? clipTop
+                : 0;
         mHeaderClip.top = clipTop;
         // clipping on a draw might cause additional redraw
         setClipBounds(mHeaderClip);
         if (mMainRV != null) {
-            mMainRV.setClipBounds(mRVClip);
+            mMainRV.setClipBounds(mRVClip.top > 0 ? mRVClip : null);
         }
         if (mWorkRV != null) {
-            mWorkRV.setClipBounds(mRVClip);
+            mWorkRV.setClipBounds(mRVClip.top > 0 ? mRVClip : null);
         }
         if (mSearchRV != null) {
-            mSearchRV.setClipBounds(mRVClip);
+            int searchClipTop = Math.min(mRVClip.top, mSearchRV.getPaddingTop());
+            if (searchClipTop > 0) {
+                mSearchRV.setClipBounds(
+                        new Rect(mRVClip.left, searchClipTop, mRVClip.right, mRVClip.bottom));
+            } else {
+                mSearchRV.setClipBounds(null);
+            }
         }
     }
 

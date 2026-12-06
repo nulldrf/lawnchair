@@ -2084,8 +2084,24 @@ public class Launcher extends StatefulActivity<LauncherState>
                     || (deviceProfile.getHotseatProfile().getQsbHeight() > 0
                             && hotseat.getQsb().isShown()));
             Rect folderBounds = deviceProfile.getAbsoluteOpenFolderBounds(hotseatVisible);
-            left = Math.max(folderBounds.left, Math.min(left, folderBounds.right - width));
-            top = Math.max(folderBounds.top, Math.min(top, folderBounds.bottom - height));
+            if (width >= folderBounds.width()) {
+                left = folderBounds.left + (folderBounds.width() - width) / 2;
+            } else {
+                left = Math.max(folderBounds.left, Math.min(left, folderBounds.right - width));
+            }
+            if (height >= folderBounds.height()) {
+                top = folderBounds.top + (folderBounds.height() - height) / 2;
+            } else {
+                top = Math.max(folderBounds.top, Math.min(top, folderBounds.bottom - height));
+            }
+        }
+        int dragLayerWidth = mDragLayer.getWidth();
+        int dragLayerHeight = mDragLayer.getHeight();
+        if (dragLayerWidth > 0) {
+            left = Math.max(0, Math.min(left, Math.max(0, dragLayerWidth - width)));
+        }
+        if (dragLayerHeight > 0) {
+            top = Math.max(0, Math.min(top, Math.max(0, dragLayerHeight - height)));
         }
         inOutPosition[0] = left;
         inOutPosition[1] = top;

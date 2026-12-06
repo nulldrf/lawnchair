@@ -848,6 +848,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (!shouldAnimateOpen(items)) {
             return;
         }
+        // Cancel any in-flight open/close animation BEFORE binding items and attaching to
+        // DragLayer; cancelling a finishing close animation synchronously triggers
+        // closeComplete(), which detaches the folder and unbinds items.
+        cancelRunningAnimations();
+        mIsAnimatingClosed = false;
+
         Folder openFolder = getOpen(mActivityContext);
         closeOpenFolder(openFolder);
 
@@ -858,6 +864,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         updateTextViewFocus();
 
         mIsOpen = true;
+        setVisibility(VISIBLE);
+        setAlpha(1f);
+        mClipPath = null;
 
         BaseDragLayer dragLayer = mActivityContext.getDragLayer();
         // Just verify that the folder hasn't already been added to the DragLayer.
@@ -886,7 +895,6 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         // dropping. One resulting issue is that replaceFolderWithFinalItem() can be called twice.
         mDeleteFolderOnDropCompleted = false;
 
-        cancelRunningAnimations();
         Log.d("b/383526431", "animateOpen: content child count after cancelling"
                 + " animation: " + mContent.getTotalChildCount());
 
@@ -951,11 +959,17 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         // {@link AnimatorListener} before it so that {@link AnimatorListener#onAnimationStart} can
         // be called to register mCurrentAnimator, which will be used to cancel animator
         addAnimationStartListeners(animatorSet);
-        // Because t=0 has the folder match the folder icon, we can skip the
-        // first frame and have the same movement one frame earlier.
+        // Because t=0 has the folder match the folder icon, we can skip the first frame on Android
+        // 12+. On older Android (API < 31), calling setCurrentPlayTime() before start() on an
+        // AnimatorSet containing 0-duration spring children can leave the folder invisible.
         Log.d("b/311077782", "Folder.animateOpen");
-        animatorSet.setCurrentPlayTime(Math.min(
-                getSingleFrameMs(getContext()), animatorSet.getTotalDuration()));
+        if (Utilities.ATLEAST_S) {
+            long totalDuration = animatorSet.getTotalDuration();
+            if (totalDuration > 0) {
+                animatorSet.setCurrentPlayTime(
+                        Math.min(getSingleFrameMs(getContext()), totalDuration));
+            }
+        }
         animatorSet.start();
 
 

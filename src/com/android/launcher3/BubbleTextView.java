@@ -682,6 +682,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Only if actual text can be displayed in two line, the {@code true} value will be effective.
      */
     protected boolean shouldUseTwoLine() {
+        // Lawnchair: Phone landscape horizontal/side labels have ample horizontal room, so keep
+        // both home screen and app drawer labels single-line without changing portrait preferences.
+        if (mDeviceProfile.isVerticalBarLayout()) {
+            return false;
+        }
         // For all apps and search UI, respect user selection in home settings. Note that all apps
         // cell spec can declare support for two line labels, but it's used primarily to decide
         // whether the BubbleTextView height needs to be increased to accommodate an extra line of

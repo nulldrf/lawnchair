@@ -156,6 +156,12 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         }
         int scaledRadius = mPreviewBackground.getScaledRadius();
         float initialSize = (scaledRadius * 2) * scaleRelativeToDragLayer;
+        if (!Float.isFinite(initialSize) || initialSize <= 0f) {
+            float fallback = (isEnlarged && mFolderIcon.getEnlargedCardSidePx() > 0f)
+                    ? mFolderIcon.getEnlargedCardSidePx()
+                    : Math.max(1, mDeviceProfile.folderIconSizePx);
+            initialSize = fallback * scaleRelativeToDragLayer;
+        }
 
         // Match size/scale of icons in the preview
         float previewScale = rule.scaleForItem(itemsInPreview.size(), 0);

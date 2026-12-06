@@ -1,15 +1,17 @@
 package app.lawnchair.ui.preferences.destinations
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Matrix
+import android.graphics.Shader
 import android.net.Uri
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -20,12 +22,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -49,20 +48,19 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -72,12 +70,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import app.lawnchair.icons.iconpack.CustomIconCropTransform
 import app.lawnchair.icons.iconpack.CustomImageIconHelper
@@ -118,13 +119,16 @@ fun CropCustomIconPreference(
 
     var currentUri by remember(initialUriString) { mutableStateOf(initialUriString.toUri()) }
     var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
 
-    var transform by remember { mutableStateOf(CustomIconCropTransform()) }
+    // Keep transform in a State object read inside draw lambdas and narrow sub-composables
+    // so pan/zoom gestures never recompose the entire editor screen.
+    val transformState = remember { mutableStateOf(CustomIconCropTransform()) }
     var showGrid by remember { mutableStateOf(false) }
-    var gridHideTrigger by remember { mutableIntStateOf(0) }
+    val lastGridTouchMs = remember { mutableLongStateOf(0L) }
 
     val reselectLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -132,20 +136,27 @@ fun CropCustomIconPreference(
         if (pickedUri != null) {
             msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
             currentUri = pickedUri
-            transform = CustomIconCropTransform(fitShape = transform.fitShape)
+            transformState.value = CustomIconCropTransform(fitShape = transformState.value.fitShape)
         }
     }
 
     LaunchedEffect(currentUri) {
         isLoading = true
         loadError = false
-        val previous = sourceBitmap
-        val decoded = withContext(Dispatchers.IO) {
-            CustomImageIconHelper.decodeBitmapForEditor(context, currentUri)
+        val previousSource = sourceBitmap
+        val previousPreview = previewBitmap
+        val (decoded, preview) = withContext(Dispatchers.IO) {
+            val full = CustomImageIconHelper.decodeBitmapForEditor(context, currentUri)
+            val scaled = full?.let { CustomImageIconHelper.createPreviewBitmap(it) }
+            full to scaled
         }
         sourceBitmap = decoded
-        if (previous != null && previous != decoded && !previous.isRecycled) {
-            previous.recycle()
+        previewBitmap = preview
+        if (previousPreview != null && previousPreview !== previousSource && previousPreview !== preview && !previousPreview.isRecycled) {
+            previousPreview.recycle()
+        }
+        if (previousSource != null && previousSource !== decoded && !previousSource.isRecycled) {
+            previousSource.recycle()
         }
         isLoading = false
         loadError = decoded == null
@@ -153,19 +164,31 @@ fun CropCustomIconPreference(
 
     DisposableEffect(Unit) {
         onDispose {
-            val bmp = sourceBitmap
+            val full = sourceBitmap
+            val preview = previewBitmap
             sourceBitmap = null
-            if (bmp != null && !bmp.isRecycled) {
-                bmp.recycle()
+            previewBitmap = null
+            if (preview != null && preview !== full && !preview.isRecycled) {
+                preview.recycle()
+            }
+            if (full != null && !full.isRecycled) {
+                full.recycle()
             }
         }
     }
 
-    LaunchedEffect(gridHideTrigger) {
-        if (gridHideTrigger > 0) {
-            showGrid = true
-            delay(750)
-            showGrid = false
+    // Single lightweight loop while grid is visible — avoids canceling/restarting coroutines
+    // on every touch-move pixel.
+    LaunchedEffect(showGrid) {
+        if (!showGrid) return@LaunchedEffect
+        while (true) {
+            val elapsed = SystemClock.uptimeMillis() - lastGridTouchMs.longValue
+            val remaining = 750L - elapsed
+            if (remaining <= 0L) {
+                showGrid = false
+                break
+            }
+            delay(remaining)
         }
     }
 
@@ -184,9 +207,12 @@ fun CropCustomIconPreference(
             bitmap.height,
             normalized,
         )
-        transform = normalized.copy(panX = clampedPanX, panY = clampedPanY)
+        transformState.value = normalized.copy(panX = clampedPanX, panY = clampedPanY)
         if (flashGrid) {
-            gridHideTrigger++
+            lastGridTouchMs.longValue = SystemClock.uptimeMillis()
+            if (!showGrid) {
+                showGrid = true
+            }
         }
     }
 
@@ -232,12 +258,13 @@ fun CropCustomIconPreference(
                             if (isSaving || bmp.isRecycled) return@Button
                             isSaving = true
                             msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                            val exportTransform = transformState.value
                             scope.launch {
                                 val saved = withContext(Dispatchers.IO) {
                                     CustomImageIconHelper.renderAndSaveCroppedIcon(
                                         context = context,
                                         source = bmp,
-                                        transform = transform,
+                                        transform = exportTransform,
                                     )
                                 }
                                 isSaving = false
@@ -295,7 +322,7 @@ fun CropCustomIconPreference(
                             CircularProgressIndicator()
                         }
 
-                        loadError || sourceBitmap == null -> {
+                        loadError || previewBitmap == null -> {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -316,26 +343,27 @@ fun CropCustomIconPreference(
                         }
 
                         else -> {
-                            val bmp = sourceBitmap!!
+                            val bmp = previewBitmap!!
                             InteractiveIconCropViewport(
                                 bitmap = bmp,
-                                transform = transform,
+                                transformProvider = { transformState.value },
                                 iconShape = activeIconShape,
                                 showGrid = showGrid,
                                 onTransformDelta = { zoomChange, panDeltaPx, cropSizePx ->
                                     if (cropSizePx <= 0f) return@InteractiveIconCropViewport
-                                    val newZoom = (transform.zoom * zoomChange).coerceIn(
+                                    val current = transformState.value
+                                    val newZoom = (current.zoom * zoomChange).coerceIn(
                                         CustomImageIconHelper.MIN_ZOOM,
                                         CustomImageIconHelper.MAX_ZOOM,
                                     )
-                                    val actualZoomRatio = newZoom / transform.zoom
-                                    val nextPanX = transform.panX * actualZoomRatio +
+                                    val actualZoomRatio = newZoom / current.zoom
+                                    val nextPanX = current.panX * actualZoomRatio +
                                         (panDeltaPx.x / cropSizePx)
-                                    val nextPanY = transform.panY * actualZoomRatio +
+                                    val nextPanY = current.panY * actualZoomRatio +
                                         (panDeltaPx.y / cropSizePx)
                                     updateTransform(
                                         bitmap = bmp,
-                                        candidate = transform.copy(
+                                        candidate = current.copy(
                                             zoom = newZoom,
                                             panX = nextPanX,
                                             panY = nextPanY,
@@ -345,13 +373,14 @@ fun CropCustomIconPreference(
                                 },
                                 onDoubleTap = {
                                     msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                                    val targetZoom = if (transform.zoom > 1.35f) 1f else 2f
+                                    val current = transformState.value
+                                    val targetZoom = if (current.zoom > 1.35f) 1f else 2f
                                     updateTransform(
                                         bitmap = bmp,
                                         candidate = if (targetZoom == 1f) {
-                                            transform.copy(zoom = 1f, panX = 0f, panY = 0f)
+                                            current.copy(zoom = 1f, panX = 0f, panY = 0f)
                                         } else {
-                                            transform.copy(zoom = targetZoom)
+                                            current.copy(zoom = targetZoom)
                                         },
                                         flashGrid = true,
                                     )
@@ -387,8 +416,8 @@ fun CropCustomIconPreference(
                             modifier = Modifier.weight(1f),
                         ) {
                             LiveIconPreviewBadge(
-                                bitmap = sourceBitmap,
-                                transform = transform,
+                                bitmap = previewBitmap,
+                                transformProvider = { transformState.value },
                                 iconShape = activeIconShape,
                                 modifier = Modifier.size(48.dp),
                             )
@@ -415,17 +444,18 @@ fun CropCustomIconPreference(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilledTonalIconButton(
                                 onClick = {
-                                    val bmp = sourceBitmap ?: return@FilledTonalIconButton
+                                    val bmp = previewBitmap ?: return@FilledTonalIconButton
                                     msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                    val current = transformState.value
                                     updateTransform(
                                         bitmap = bmp,
-                                        candidate = transform.copy(
-                                            rotationDegrees = (transform.rotationDegrees + 90) % 360,
+                                        candidate = current.copy(
+                                            rotationDegrees = (current.rotationDegrees + 90) % 360,
                                         ),
                                         flashGrid = true,
                                     )
                                 },
-                                enabled = sourceBitmap != null && !isSaving,
+                                enabled = previewBitmap != null && !isSaving,
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 ),
@@ -437,104 +467,59 @@ fun CropCustomIconPreference(
                                     ),
                                 )
                             }
-                            FilledTonalIconButton(
-                                onClick = {
-                                    val bmp = sourceBitmap ?: return@FilledTonalIconButton
+                            CropResetButton(
+                                transformProvider = { transformState.value },
+                                hasBitmap = previewBitmap != null,
+                                isSaving = isSaving,
+                                onReset = {
+                                    val bmp = previewBitmap ?: return@CropResetButton
                                     msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                     updateTransform(
                                         bitmap = bmp,
                                         candidate = CustomIconCropTransform(
-                                            fitShape = transform.fitShape,
+                                            fitShape = transformState.value.fitShape,
                                         ),
                                         flashGrid = false,
                                     )
                                 },
-                                enabled = sourceBitmap != null &&
-                                    !isSaving &&
-                                    (
-                                        transform.zoom != 1f ||
-                                            transform.panX != 0f ||
-                                            transform.panY != 0f ||
-                                            transform.rotationDegrees != 0
-                                        ),
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                ),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.RestartAlt,
-                                    contentDescription = stringResource(
-                                        id = R.string.crop_custom_icon_reset,
-                                    ),
-                                )
-                            }
+                            )
                         }
                     }
 
-                    // Precision Zoom Slider
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ZoomOut,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Slider(
-                            value = transform.zoom,
-                            onValueChange = { newZoom ->
-                                val bmp = sourceBitmap ?: return@Slider
-                                val ratio = newZoom / transform.zoom
-                                updateTransform(
-                                    bitmap = bmp,
-                                    candidate = transform.copy(
-                                        zoom = newZoom,
-                                        panX = transform.panX * ratio,
-                                        panY = transform.panY * ratio,
-                                    ),
-                                    flashGrid = true,
-                                )
-                            },
-                            valueRange = CustomImageIconHelper.MIN_ZOOM..CustomImageIconHelper.MAX_ZOOM,
-                            enabled = sourceBitmap != null && !isSaving,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.ZoomIn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    // Precision Zoom Slider (isolated so zoom changes don't recompose siblings)
+                    CropZoomSliderRow(
+                        zoomProvider = { transformState.value.zoom },
+                        enabled = previewBitmap != null && !isSaving,
+                        onZoomChange = { newZoom ->
+                            val bmp = previewBitmap ?: return@CropZoomSliderRow
+                            val current = transformState.value
+                            val ratio = newZoom / current.zoom
+                            updateTransform(
+                                bitmap = bmp,
+                                candidate = current.copy(
+                                    zoom = newZoom,
+                                    panX = current.panX * ratio,
+                                    panY = current.panY * ratio,
+                                ),
+                                flashGrid = true,
+                            )
+                        },
+                    )
 
                     // Shape Fit Mode ConnectedButtonGroup (Fill shape vs Keep transparent)
-                    val modeOptions = listOf(
-                        stringResource(id = R.string.crop_custom_icon_mode_fill_shape),
-                        stringResource(id = R.string.crop_custom_icon_mode_keep_transparent),
-                    )
-                    ConnectedButtonGroup(
-                        options = modeOptions,
-                        selectedIndex = if (transform.fitShape) 0 else 1,
-                        onSelect = { index ->
-                            val bmp = sourceBitmap ?: return@ConnectedButtonGroup
-                            val nextFitShape = index == 0
-                            if (nextFitShape != transform.fitShape) {
+                    CropFitModeSelector(
+                        fitShapeProvider = { transformState.value.fitShape },
+                        onFitShapeChange = { nextFitShape ->
+                            val bmp = previewBitmap ?: return@CropFitModeSelector
+                            val current = transformState.value
+                            if (nextFitShape != current.fitShape) {
                                 updateTransform(
                                     bitmap = bmp,
-                                    candidate = transform.copy(fitShape = nextFitShape),
+                                    candidate = current.copy(fitShape = nextFitShape),
                                     flashGrid = true,
                                 )
                             }
                         },
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
                     )
                 }
             }
@@ -542,11 +527,98 @@ fun CropCustomIconPreference(
     }
 }
 
+@Composable
+private fun CropResetButton(
+    transformProvider: () -> CustomIconCropTransform,
+    hasBitmap: Boolean,
+    isSaving: Boolean,
+    onReset: () -> Unit,
+) {
+    val canReset by remember(hasBitmap, isSaving) {
+        derivedStateOf {
+            val t = transformProvider()
+            hasBitmap &&
+                !isSaving &&
+                (t.zoom != 1f || t.panX != 0f || t.panY != 0f || t.rotationDegrees != 0)
+        }
+    }
+    FilledTonalIconButton(
+        onClick = onReset,
+        enabled = canReset,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.RestartAlt,
+            contentDescription = stringResource(id = R.string.crop_custom_icon_reset),
+        )
+    }
+}
+
+@Composable
+private fun CropZoomSliderRow(
+    zoomProvider: () -> Float,
+    enabled: Boolean,
+    onZoomChange: (Float) -> Unit,
+) {
+    val zoom by remember { derivedStateOf { zoomProvider() } }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ZoomOut,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Slider(
+            value = zoom,
+            onValueChange = onZoomChange,
+            valueRange = CustomImageIconHelper.MIN_ZOOM..CustomImageIconHelper.MAX_ZOOM,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.Rounded.ZoomIn,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CropFitModeSelector(
+    fitShapeProvider: () -> Boolean,
+    onFitShapeChange: (Boolean) -> Unit,
+) {
+    val fitShape by remember { derivedStateOf { fitShapeProvider() } }
+    val modeOptions = listOf(
+        stringResource(id = R.string.crop_custom_icon_mode_fill_shape),
+        stringResource(id = R.string.crop_custom_icon_mode_keep_transparent),
+    )
+    ConnectedButtonGroup(
+        options = modeOptions,
+        selectedIndex = if (fitShape) 0 else 1,
+        onSelect = { index -> onFitShapeChange(index == 0) },
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InteractiveIconCropViewport(
     bitmap: Bitmap,
-    transform: CustomIconCropTransform,
+    transformProvider: () -> CustomIconCropTransform,
     iconShape: IconShape,
     showGrid: Boolean,
     onTransformDelta: (zoomChange: Float, panDeltaPx: Offset, cropSizePx: Float) -> Unit,
@@ -554,7 +626,7 @@ private fun InteractiveIconCropViewport(
     modifier: Modifier = Modifier,
 ) {
     var viewportCropSizePx by remember { mutableFloatStateOf(0f) }
-    val gridAlpha by animateFloatAsState(
+    val gridAlphaState = animateFloatAsState(
         targetValue = if (showGrid) 0.55f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "crop_grid_alpha",
@@ -564,11 +636,37 @@ private fun InteractiveIconCropViewport(
     val scrimColor = Color.Black.copy(alpha = 0.58f)
     val checkerLight = MaterialTheme.colorScheme.surfaceContainerHighest
     val checkerDark = MaterialTheme.colorScheme.surfaceContainer
+    val tileSizePx = with(LocalDensity.current) { 12.dp.roundToPx().coerceAtLeast(4) }
+
+    // Single repeating 2x2 BitmapShader paint replaces ~500 per-frame drawRect calls.
+    val checkerPaint = remember(checkerLight, checkerDark, tileSizePx) {
+        val tileBitmap = createBitmap(tileSizePx * 2, tileSizePx * 2, Bitmap.Config.ARGB_8888)
+        val tileCanvas = android.graphics.Canvas(tileBitmap)
+        val p = android.graphics.Paint()
+        p.color = checkerLight.toArgb()
+        tileCanvas.drawRect(0f, 0f, tileSizePx.toFloat(), tileSizePx.toFloat(), p)
+        tileCanvas.drawRect(
+            tileSizePx.toFloat(),
+            tileSizePx.toFloat(),
+            (tileSizePx * 2).toFloat(),
+            (tileSizePx * 2).toFloat(),
+            p,
+        )
+        p.color = checkerDark.toArgb()
+        tileCanvas.drawRect(tileSizePx.toFloat(), 0f, (tileSizePx * 2).toFloat(), tileSizePx.toFloat(), p)
+        tileCanvas.drawRect(0f, tileSizePx.toFloat(), tileSizePx.toFloat(), (tileSizePx * 2).toFloat(), p)
+        android.graphics.Paint().apply {
+            shader = BitmapShader(tileBitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        }
+    }
+
     val imagePaint = remember {
         android.graphics.Paint(
             android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG,
         )
     }
+    val drawMatrix = remember { Matrix() }
+    val pathCache = remember { CachedCropPath() }
 
     Box(
         modifier = modifier
@@ -589,16 +687,13 @@ private fun InteractiveIconCropViewport(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (bitmap.isRecycled || size.width <= 0f || size.height <= 0f) return@Canvas
+            val transform = transformProvider()
             val cropSize = min(size.width, size.height) * 0.78f
             val cropLeft = (size.width - cropSize) / 2f
             val cropTop = (size.height - cropSize) / 2f
             val cropRect = Rect(cropLeft, cropTop, cropLeft + cropSize, cropTop + cropSize)
 
-            // Subtle checkerboard behind crop box so transparent PNGs are easy to frame
-            val tileSize = 12.dp.toPx()
-            val cols = (cropSize / tileSize).toInt() + 1
-            val rows = (cropSize / tileSize).toInt() + 1
-            val clipShapePath = buildCropShapePath(
+            val clipShapePath = pathCache.getOrBuild(
                 iconShape = iconShape,
                 fitShape = transform.fitShape,
                 cropLeft = cropLeft,
@@ -606,29 +701,29 @@ private fun InteractiveIconCropViewport(
                 cropSize = cropSize,
             )
             clipPath(clipShapePath) {
-                for (r in 0 until rows) {
-                    for (c in 0 until cols) {
-                        val isLight = (r + c) % 2 == 0
-                        drawRect(
-                            color = if (isLight) checkerLight else checkerDark,
-                            topLeft = Offset(cropLeft + c * tileSize, cropTop + r * tileSize),
-                            size = Size(tileSize, tileSize),
-                        )
-                    }
+                drawIntoCanvas { canvas ->
+                    canvas.nativeCanvas.drawRect(
+                        cropLeft,
+                        cropTop,
+                        cropLeft + cropSize,
+                        cropTop + cropSize,
+                        checkerPaint,
+                    )
                 }
             }
 
-            // Draw the source bitmap with the exact same transform matrix used for PNG export
-            val matrix = CustomImageIconHelper.computeDrawMatrix(
+            // Draw the preview bitmap with the exact same transform matrix used for PNG export
+            CustomImageIconHelper.computeDrawMatrix(
                 srcWidth = bitmap.width,
                 srcHeight = bitmap.height,
                 transform = transform,
                 canvasWidth = size.width,
                 canvasHeight = size.height,
                 cropViewportSize = cropSize,
+                outMatrix = drawMatrix,
             )
             drawIntoCanvas { canvas ->
-                canvas.nativeCanvas.drawBitmap(bitmap, matrix, imagePaint)
+                canvas.nativeCanvas.drawBitmap(bitmap, drawMatrix, imagePaint)
             }
 
             // Dim outside the active icon shape cutout
@@ -637,6 +732,7 @@ private fun InteractiveIconCropViewport(
             }
 
             // Animated 3x3 alignment grid inside the shape while adjusting
+            val gridAlpha = gridAlphaState.value
             if (gridAlpha > 0.01f) {
                 clipPath(clipShapePath) {
                     val gridColor = Color.White.copy(alpha = gridAlpha)
@@ -673,7 +769,7 @@ private fun InteractiveIconCropViewport(
 @Composable
 private fun LiveIconPreviewBadge(
     bitmap: Bitmap?,
-    transform: CustomIconCropTransform,
+    transformProvider: () -> CustomIconCropTransform,
     iconShape: IconShape,
     modifier: Modifier = Modifier,
 ) {
@@ -684,39 +780,75 @@ private fun LiveIconPreviewBadge(
             android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG,
         )
     }
+    val drawMatrix = remember { Matrix() }
+    val pathCache = remember { CachedCropPath() }
 
     Box(
         modifier = modifier.aspectRatio(1f),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (bitmap == null || bitmap.isRecycled) return@Canvas
+            val transform = transformProvider()
             val side = min(size.width, size.height)
-            val clipShapePath = buildCropShapePath(
+            val clipShapePath = pathCache.getOrBuild(
                 iconShape = iconShape,
                 fitShape = transform.fitShape,
                 cropLeft = 0f,
                 cropTop = 0f,
                 cropSize = side,
             )
-            val matrix = CustomImageIconHelper.computeDrawMatrix(
+            CustomImageIconHelper.computeDrawMatrix(
                 srcWidth = bitmap.width,
                 srcHeight = bitmap.height,
                 transform = transform,
                 canvasWidth = side,
                 canvasHeight = side,
                 cropViewportSize = side,
+                outMatrix = drawMatrix,
             )
             clipPath(clipShapePath) {
-                if (transform.fitShape) {
-                    drawRect(color = checkerLight)
-                } else {
-                    drawRect(color = checkerDark)
-                }
+                drawRect(color = if (transform.fitShape) checkerLight else checkerDark)
                 drawIntoCanvas { canvas ->
-                    canvas.nativeCanvas.drawBitmap(bitmap, matrix, imagePaint)
+                    canvas.nativeCanvas.drawBitmap(bitmap, drawMatrix, imagePaint)
                 }
             }
         }
+    }
+}
+
+private class CachedCropPath {
+    private var lastIconShape: IconShape? = null
+    private var lastFitShape: Boolean = true
+    private var lastLeft: Float = Float.NaN
+    private var lastTop: Float = Float.NaN
+    private var lastSize: Float = Float.NaN
+    private var cachedPath: Path? = null
+
+    fun getOrBuild(
+        iconShape: IconShape,
+        fitShape: Boolean,
+        cropLeft: Float,
+        cropTop: Float,
+        cropSize: Float,
+    ): Path {
+        val existing = cachedPath
+        if (existing != null &&
+            lastIconShape == iconShape &&
+            lastFitShape == fitShape &&
+            lastLeft == cropLeft &&
+            lastTop == cropTop &&
+            lastSize == cropSize
+        ) {
+            return existing
+        }
+        val built = buildCropShapePath(iconShape, fitShape, cropLeft, cropTop, cropSize)
+        lastIconShape = iconShape
+        lastFitShape = fitShape
+        lastLeft = cropLeft
+        lastTop = cropTop
+        lastSize = cropSize
+        cachedPath = built
+        return built
     }
 }
 

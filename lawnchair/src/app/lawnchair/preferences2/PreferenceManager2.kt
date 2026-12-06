@@ -932,7 +932,7 @@ class PreferenceManager2 @Inject constructor(
 
     val drawerRows = idpPreference(
         key = intPreferencesKey(name = "drawer_rows"),
-        defaultSelector = { numRows.coerceIn(3, 10) },
+        defaultSelector = { (numRows - 1).coerceIn(3, 10) },
         onSet = { reloadHelper.reloadGrid() },
     )
 

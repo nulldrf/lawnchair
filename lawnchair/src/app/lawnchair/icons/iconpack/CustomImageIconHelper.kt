@@ -346,6 +346,24 @@ object CustomImageIconHelper {
     }
 
     /**
+     * Downscales [source] to at most [maxDimension]px on its longest side for lightweight
+     * interactive pan/zoom rendering on older GPUs while keeping [source] intact for export.
+     * Returns [source] itself when already within [maxDimension].
+     */
+    fun createPreviewBitmap(source: Bitmap, maxDimension: Int = 1024): Bitmap {
+        val longest = max(source.width, source.height)
+        if (longest <= maxDimension || longest <= 0) return source
+        val scale = maxDimension.toFloat() / longest.toFloat()
+        val dstW = max(1, (source.width * scale).toInt())
+        val dstH = max(1, (source.height * scale).toInt())
+        return try {
+            Bitmap.createScaledBitmap(source, dstW, dstH, true)
+        } catch (_: Throwable) {
+            source
+        }
+    }
+
+    /**
      * Builds the [Matrix] mapping `(0..srcWidth, 0..srcHeight)` onto a destination canvas of size
      * `(canvasWidth, canvasHeight)` where the visible crop square has side [cropViewportSize]
      * centered at `(canvasWidth / 2f, canvasHeight / 2f)`.
@@ -357,13 +375,15 @@ object CustomImageIconHelper {
         canvasWidth: Float,
         canvasHeight: Float,
         cropViewportSize: Float,
+        outMatrix: Matrix = Matrix(),
     ): Matrix {
         val (rotW, rotH) = rotatedDimensions(srcWidth, srcHeight, transform.rotationDegrees)
         val zoom = transform.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
         val scale = baseScaleNormalized(rotW, rotH, transform.fitShape) * zoom * cropViewportSize
         val (clampedX, clampedY) = clampPan(srcWidth, srcHeight, transform)
 
-        return Matrix().apply {
+        return outMatrix.apply {
+            reset()
             // Move source center to origin
             postTranslate(-srcWidth / 2f, -srcHeight / 2f)
             // Rotate around center

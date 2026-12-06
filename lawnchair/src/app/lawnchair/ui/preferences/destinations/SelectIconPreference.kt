@@ -27,9 +27,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -402,6 +400,9 @@ fun SelectIconPreference(
                 val folderId = remember(componentKey) {
                     CustomImageIconHelper.extractFolderId(componentKey)
                 }
+                val folderSnapshot = remember(folderId) {
+                    folderId?.let { FolderCustomIconHelper.getCachedFolderPreview(it) }
+                }
                 val currentFolderDrawable by produceState<Drawable?>(
                     initialValue = null,
                     folderId,
@@ -445,27 +446,31 @@ fun SelectIconPreference(
                                     .padding(start = 12.dp, end = 8.dp)
                                     .size(64.dp),
                             ) {
-                                if (currentFolderDrawable != null) {
-                                    Image(
-                                        painter = rememberDrawablePainter(currentFolderDrawable),
-                                        contentDescription = label,
-                                        modifier = Modifier
-                                            .padding(4.dp)
-                                            .aspectRatio(1f),
-                                    )
-                                } else {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(52.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Folder,
+                                when {
+                                    currentFolderDrawable != null -> {
+                                        Image(
+                                            painter = rememberDrawablePainter(currentFolderDrawable),
                                             contentDescription = label,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(28.dp),
+                                            modifier = Modifier
+                                                .padding(4.dp)
+                                                .aspectRatio(1f),
+                                        )
+                                    }
+
+                                    folderSnapshot?.isCoverMode == true && folderSnapshot.coverDrawable != null -> {
+                                        Image(
+                                            painter = rememberDrawablePainter(folderSnapshot.coverDrawable),
+                                            contentDescription = label,
+                                            modifier = Modifier
+                                                .padding(4.dp)
+                                                .aspectRatio(1f),
+                                        )
+                                    }
+
+                                    else -> {
+                                        app.lawnchair.override.FolderGridPreviewIcon(
+                                            drawables = folderSnapshot?.previewDrawables.orEmpty(),
+                                            size = 54.dp,
                                         )
                                     }
                                 }

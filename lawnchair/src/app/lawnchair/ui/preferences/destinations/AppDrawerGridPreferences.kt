@@ -86,9 +86,10 @@ import com.android.launcher3.R
 import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.ComponentKey
+import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.Themes
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 private const val MIN_DRAWER_GRID_SIZE = 3
@@ -283,7 +284,7 @@ private fun rememberPreviewDrawerApps(
         hiddenApps,
     ) {
         if (value.size >= neededCount) return@produceState
-        withContext(Dispatchers.IO) {
+        withContext(MODEL_EXECUTOR.asCoroutineDispatcher()) {
             val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return@withContext
             val filter = AppFilter(context)
             val iconCache = LauncherAppState.getInstance(context).iconCache

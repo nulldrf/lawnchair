@@ -67,6 +67,7 @@ import com.android.launcher3.celllayout.ReorderParameters;
 import com.android.launcher3.celllayout.ReorderPreviewAnimation;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dragndrop.DraggableView;
+import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.folder.PreviewBackground;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
@@ -792,10 +793,25 @@ public class CellLayout extends ViewGroup {
 
         // Hotseat icons - modified by lawnchair
         if (child instanceof BubbleTextView bubbleChild) {
-            boolean enableLabel = mContainerType == HOTSEAT
-                    ? PreferenceCacheExtensionsKt.firstCached(pref.getEnableLabelInDock())
+            DeviceProfile dp = mActivity.getDeviceProfile();
+            boolean isHotseat = mContainerType == HOTSEAT;
+            boolean enableLabel = isHotseat
+                    ? (!dp.isVerticalBarLayout()
+                            && PreferenceCacheExtensionsKt.firstCached(pref.getEnableLabelInDock()))
                     : true;
             bubbleChild.setTextVisibility(enableLabel);
+            if (mContainerType == WORKSPACE) {
+                bubbleChild.setLayoutHorizontal(dp.isHorizontalIconLayout());
+            } else if (isHotseat) {
+                bubbleChild.setLayoutHorizontal(false);
+            }
+        } else if (child instanceof FolderIcon folderIcon) {
+            DeviceProfile dp = mActivity.getDeviceProfile();
+            if (mContainerType == HOTSEAT) {
+                folderIcon.setTextVisible(!dp.isVerticalBarLayout()
+                        && PreferenceCacheExtensionsKt.firstCached(pref.getEnableLabelInDock()));
+            }
+            folderIcon.refreshHorizontalLayout();
         }
 
         child.setScaleX(DEFAULT_SCALE);

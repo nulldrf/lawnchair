@@ -1,5 +1,6 @@
 package app.lawnchair.ui.preferences.components.search
 
+import android.content.res.Configuration
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +48,7 @@ import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
+import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceScrollState
@@ -63,6 +66,34 @@ fun DockSearchPreference(
     modifier: Modifier = Modifier,
     scrollState: PreferenceScrollState = rememberPreferenceScrollState(),
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val idp = invariantDeviceProfile()
+    val isPhoneLandscape = remember(idp, configuration) {
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            idp.getDeviceProfile(context).isVerticalBarLayout()
+    }
+    if (isPhoneLandscape) {
+        PreferenceTemplate(
+            modifier = modifier.padding(horizontal = 16.dp),
+            title = {},
+            description = {
+                Text(
+                    text = stringResource(id = R.string.dock_search_unavailable_landscape),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            startWidget = {
+                Icon(
+                    imageVector = Icons.Rounded.TipsAndUpdates,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = null,
+                )
+            },
+        )
+        return
+    }
+
     val prefs2 = preferenceManager2()
 
     val isHotseatEnabled = prefs2.isHotseatEnabled.getAdapter()

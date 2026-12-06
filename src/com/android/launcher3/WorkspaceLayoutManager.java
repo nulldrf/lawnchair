@@ -118,12 +118,17 @@ public interface WorkspaceLayoutManager {
                 return;
             }
 
-            // Hide folder title in the hotseat
+            // Hide folder title in the hotseat (and always hide in phone landscape vertical bar)
             if (child instanceof FolderIcon) {
                 PreferenceManager2 prefs = PreferenceManager2.getInstance(child.getContext());
+                boolean isVerticalBar = com.android.launcher3.views.ActivityContext
+                        .lookupContext(child.getContext())
+                        .getDeviceProfile()
+                        .isVerticalBarLayout();
                 ((FolderIcon) child).setTextVisible(
-                        PreferenceCacheExtensionsKt.firstCached(
-                                prefs.getEnableLabelInDock()));
+                        !isVerticalBar
+                                && PreferenceCacheExtensionsKt.firstCached(
+                                        prefs.getEnableLabelInDock()));
             }
         } else {
             // Show folder title if not in the hotseat

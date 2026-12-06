@@ -48,6 +48,7 @@ import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.celllayout.DelegatedCellDrawing;
 import com.android.launcher3.graphics.PathWrapper;
 import com.android.launcher3.graphics.ShapeDelegate;
@@ -201,6 +202,23 @@ public class PreviewBackground extends DelegatedCellDrawing {
         // Lawnchair: Find the correct icon size depending on which parent owned them
         if (invalidateDelegate instanceof FolderIcon folderIcon && folderIcon.isEnlargedActive()) {
             // Enlarged 2x2 folder metrics are managed by EnlargedFolderRenderer.computeLayout().
+        } else if (invalidateDelegate instanceof FolderIcon folderIcon
+                && folderIcon.isHorizontalFolderLayout()) {
+            int iconSize = folderIcon.isInAppDrawer()
+                    ? grid.getAllAppsProfile().getIconSizePx()
+                    : grid.iconSizePx;
+            previewSize = Math.round(iconSize * ICON_VISIBLE_AREA_FACTOR);
+            int iconInset = (iconSize - previewSize) / 2;
+            boolean isRtl = Utilities.isRtl(context.getResources());
+            basePreviewOffsetX = isRtl
+                    ? (availableSpaceX - folderIcon.getPaddingRight() - iconSize + iconInset)
+                    : (folderIcon.getPaddingLeft() + iconInset);
+            int folderHeight = folderIcon.getMeasuredHeight() > 0
+                    ? folderIcon.getMeasuredHeight()
+                    : (folderIcon.isInAppDrawer()
+                            ? grid.getAllAppsProfile().getCellHeightPx()
+                            : grid.cellHeightPx);
+            basePreviewOffsetY = Math.max(0, (folderHeight - previewSize) / 2);
         } else if (invalidateDelegate instanceof FolderIcon && ((FolderIcon) invalidateDelegate).isInAppDrawer()) {
             int allAppsIconSize = grid.getAllAppsProfile().getIconSizePx();
             previewSize = Math.round(allAppsIconSize * ICON_VISIBLE_AREA_FACTOR);

@@ -1,5 +1,6 @@
 package app.lawnchair.ui.preferences.destinations
 
+import android.content.res.Configuration
 import androidx.annotation.Keep
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -7,13 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
+import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.TwoTabPreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.components.search.DockSearchPreference
@@ -66,7 +70,24 @@ fun SearchPreferences(
     modifier: Modifier = Modifier,
     currentTab: SearchRoute = SearchRoute.DOCK_SEARCH,
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val idp = invariantDeviceProfile()
+    val isPhoneLandscape = remember(idp, configuration) {
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            idp.getDeviceProfile(context).isVerticalBarLayout()
+    }
     val scrollState = rememberPreferenceScrollState()
+    if (isPhoneLandscape) {
+        PreferenceLayout(
+            label = stringResource(id = R.string.search_bar_label),
+            backArrowVisible = !LocalIsExpandedScreen.current,
+            modifier = modifier,
+        ) {
+            DrawerSearchPreference(scrollState = scrollState)
+        }
+        return
+    }
     TwoTabPreferenceLayout(
         label = stringResource(id = R.string.search_bar_label),
         backArrowVisible = !LocalIsExpandedScreen.current,

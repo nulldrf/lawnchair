@@ -22,6 +22,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
@@ -112,6 +113,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -150,6 +152,7 @@ import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.AnnouncementPreference
 import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
 import app.lawnchair.ui.preferences.components.controls.PreferenceCategory
+import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
@@ -569,6 +572,12 @@ fun PreferencesDashboard(
         .firstOrNull { it.providerName == R.string.smartspace_personality }?.enabledPref?.getAdapter()
 
     // Dock state
+    val configuration = LocalConfiguration.current
+    val idp = invariantDeviceProfile()
+    val isPhoneLandscape = remember(idp, configuration) {
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            idp.getDeviceProfile(context).isVerticalBarLayout()
+    }
     val isHotseatEnabledAdapter = prefs2.isHotseatEnabled.getAdapter()
     val isHotseatEnabled = isHotseatEnabledAdapter.state.value
     val hotseatModeValue = prefs2.hotseatMode.getAdapter().state.value
@@ -857,14 +866,14 @@ fun PreferencesDashboard(
         d(stringResource(R.string.hotseat_bg_horizontal_inset_right), "right margin dock background", ScrollKeys.DOCK_BG_RIGHT_MARGIN, visible = isHotseatEnabled && hotseatBgEnabled)
         d(stringResource(R.string.hotseat_bg_vertical_inset_top), "top margin dock background", ScrollKeys.DOCK_BG_TOP_MARGIN, visible = isHotseatEnabled && hotseatBgEnabled)
         d(stringResource(R.string.hotseat_bg_vertical_inset_bottom), "bottom margin dock background", ScrollKeys.DOCK_BG_BOTTOM_MARGIN, visible = isHotseatEnabled && hotseatBgEnabled)
-        d(stringResource(R.string.search_bar_settings), "search bar dock settings", ScrollKeys.DOCK_SEARCH, visible = isHotseatEnabled)
+        d(stringResource(R.string.search_bar_settings), "search bar dock settings", ScrollKeys.DOCK_SEARCH, visible = isHotseatEnabled && !isPhoneLandscape)
         d(stringResource(R.string.dock_icons), "dock icon count columns hotseat number", ScrollKeys.DOCK_ICONS, visible = isHotseatEnabled)
         d(stringResource(R.string.hotseat_bottom_space_label), "bottom padding spacing dock margin", ScrollKeys.DOCK_BOTTOM_SPACE, visible = isHotseatEnabled)
         d(stringResource(R.string.page_indicator_height), "page indicator dots height size", ScrollKeys.DOCK_PAGE_INDICATOR, visible = isHotseatEnabled)
         d(stringResource(R.string.dock_rows), "dock rows hotseat count", ScrollKeys.DOCK_ROWS, visible = isHotseatEnabled)
         d(stringResource(R.string.dock_pages), "dock pages hotseat scrollable", ScrollKeys.DOCK_PAGES, visible = isHotseatEnabled)
-        d(stringResource(R.string.show_labels), "dock labels show hide", ScrollKeys.DOCK_SHOW_LABELS, visible = isHotseatEnabled, toggle = enableLabelInDockAdapter.toToggle())
-        d(stringResource(R.string.dock_two_line_label), "two line label dock", ScrollKeys.DOCK_TWO_LINE, visible = isHotseatEnabled && enableLabelInDockAdapter.state.value, toggle = twoLineDockAdapter.toToggle())
+        d(stringResource(R.string.show_labels), "dock labels show hide", ScrollKeys.DOCK_SHOW_LABELS, visible = isHotseatEnabled && !isPhoneLandscape, toggle = enableLabelInDockAdapter.toToggle())
+        d(stringResource(R.string.dock_two_line_label), "two line label dock", ScrollKeys.DOCK_TWO_LINE, visible = isHotseatEnabled && !isPhoneLandscape && enableLabelInDockAdapter.state.value, toggle = twoLineDockAdapter.toToggle())
 
         if (!deckLayout.state.value) {
             fun a(
@@ -914,7 +923,7 @@ fun PreferencesDashboard(
         }
 
         fun sd(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
-            if (visible) add(SearchableEntry(label, kw, "$labelSearchBar › $labelDock", R.drawable.ic_search, Search(SearchRoute.DOCK_SEARCH), sk, toggle))
+            if (visible && !isPhoneLandscape) add(SearchableEntry(label, kw, "$labelSearchBar › $labelDock", R.drawable.ic_search, Search(SearchRoute.DOCK_SEARCH), sk, toggle))
         }
         fun sa(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
             if (visible) add(SearchableEntry(label, kw, "$labelSearchBar › $labelAppDrawer", R.drawable.ic_search, Search(SearchRoute.DRAWER_SEARCH), sk, toggle))

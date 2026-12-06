@@ -41,6 +41,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.BubbleTextView;
+import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.folder.FolderIcon;
@@ -232,7 +233,12 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         switch (viewType) {
             case VIEW_TYPE_ICON:
-                int layout = mActivityContext.getDeviceProfile().inv.enableTwoLinesInAllApps
+                DeviceProfile dp = mActivityContext.getDeviceProfile();
+                boolean isHorizontalAllApps = dp.isHorizontalAllAppsIconLayout();
+                boolean useTwoLineLayout = isHorizontalAllApps
+                        ? dp.getAllAppsProfile().getMaxAllAppsTextLineCount() >= 2
+                        : dp.inv.enableTwoLinesInAllApps;
+                int layout = useTwoLineLayout
                         ? R.layout.all_apps_icon_twoline : R.layout.all_apps_icon;
                 BubbleTextView icon = (BubbleTextView) mLayoutInflater.inflate(
                         layout, parent, false);
@@ -240,9 +246,14 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 icon.setOnFocusChangeListener(mIconFocusListener);
                 icon.setOnClickListener(mOnIconClickListener);
                 icon.setOnLongClickListener(mOnIconLongClickListener);
+                if (isHorizontalAllApps) {
+                    icon.setMinLines(1);
+                    icon.setCenterVertically(false);
+                    icon.setLayoutHorizontal(true);
+                }
                 // Ensure the all apps icon height matches the workspace icons in portrait mode.
                 icon.getLayoutParams().height =
-                        mActivityContext.getDeviceProfile().getAllAppsProfile().getCellHeightPx();
+                        dp.getAllAppsProfile().getCellHeightPx();
                 return new ViewHolder(icon);
             case VIEW_TYPE_EMPTY_SEARCH:
                 return new ViewHolder(mLayoutInflater.inflate(R.layout.all_apps_empty_search,
@@ -367,6 +378,11 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 // LC-Note: Implement long-press support for folder type for purposes like showing popup
                 FolderIcon folderIcon = FolderIcon.inflateFolderAndIcon(
                         R.layout.all_apps_folder_icon, mActivityContext, container, folderInfo);
+                if (mActivityContext.getDeviceProfile().isHorizontalAllAppsIconLayout()) {
+                    folderIcon.setLayoutParams(new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT));
+                }
                 folderIcon.setOnLongClickListener(mOnIconLongClickListener);
                 container.addView(folderIcon);
                 break;

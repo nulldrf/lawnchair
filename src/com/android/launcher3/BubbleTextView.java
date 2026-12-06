@@ -66,6 +66,7 @@ import android.util.FloatProperty;
 import android.util.Log;
 import android.util.Property;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -419,6 +420,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @UiThread
     public void applyFromWorkspaceItem(WorkspaceItemInfo info) {
+        if (mDisplay == DISPLAY_WORKSPACE) {
+            boolean isHotseat = info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                    || info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
+            setLayoutHorizontal(!isHotseat && mDeviceProfile.isHorizontalIconLayout());
+        }
         applyIconAndLabel(info);
         setItemInfo(info);
 
@@ -681,6 +687,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // whether the BubbleTextView height needs to be increased to accommodate an extra line of
         // text.
         if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
+            if (mDisplay == DISPLAY_ALL_APPS && mDeviceProfile.isHorizontalAllAppsIconLayout()) {
+                return mDeviceProfile.getAllAppsProfile().getMaxAllAppsTextLineCount() == 2;
+            }
             return mDeviceProfile.inv.enableTwoLinesInAllApps;
         }
 
@@ -1245,7 +1254,15 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
 
         mLayoutHorizontal = layoutHorizontal;
+        if (layoutHorizontal) {
+            setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        } else {
+            setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+        }
         applyCompoundDrawables(getIconOrTransparentColor());
+        requestLayout();
     }
 
     /**
@@ -1258,7 +1275,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int height = MeasureSpec.getSize(heightMeasureSpec);
-        if (mCenterVertically) {
+        if (mCenterVertically && !mLayoutHorizontal) {
             Paint.FontMetrics fm = getPaint().getFontMetrics();
             int cellHeightPx = mIconSize + getCompoundDrawablePadding() +
                     (int) Math.ceil(fm.bottom - fm.top) * getCellSpecMaxTextLineCount();
@@ -1279,9 +1296,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // DISPLAY_WORKSPACE (Lawnchair's two-line home screen label preference) in addition to
         // all_apps and device search.
         if (shouldUseTwoLine() && (mLastOriginalText != null)) {
-            int allowedVerticalSpace = height - getPaddingTop() - getPaddingBottom()
-                    - getTwoLineIconSizePx()
-                    - getTwoLineIconDrawablePaddingPx();
+            int allowedVerticalSpace = mLayoutHorizontal
+                    ? (height - getPaddingTop() - getPaddingBottom())
+                    : (height - getPaddingTop() - getPaddingBottom()
+                            - getTwoLineIconSizePx()
+                            - getTwoLineIconDrawablePaddingPx());
             CharSequence modifiedString = modifyTitleToSupportMultiLine(
                     MeasureSpec.getSize(widthMeasureSpec) - getCompoundPaddingLeft()
                             - getCompoundPaddingRight(),
@@ -1376,12 +1395,16 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public boolean shouldTextBeVisible() {
-        // Text should be visible everywhere but the hotseat.
+        // Text should be visible everywhere but the hotseat (and always hidden in vertical-bar
+        // phone landscape hotseat).
         Object tag = getParent() instanceof FolderIcon ? ((View) getParent()).getTag() : getTag();
         ItemInfo info = tag instanceof ItemInfo ? (ItemInfo) tag : null;
-        return info == null || info.container != LauncherSettings.Favorites.CONTAINER_HOTSEAT
-                && info.container != LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
-                || PreferenceCacheExtensionsKt.firstCached(pref2.getEnableLabelInDock());
+        if (info != null && (info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                || info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION)) {
+            return !mDeviceProfile.isVerticalBarLayout()
+                    && PreferenceCacheExtensionsKt.firstCached(pref2.getEnableLabelInDock());
+        }
+        return true;
     }
 
     /**

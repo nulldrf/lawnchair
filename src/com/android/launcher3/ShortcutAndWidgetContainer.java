@@ -189,14 +189,21 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
                     mBorderSpace);
             // Center the icon/folder
             int cHeight = getCellContentHeight();
-            int cellPaddingY = dp.cellYPaddingPx >= 0 && mContainerType == WORKSPACE
-                    ? dp.cellYPaddingPx
-                    : (int) Math.max(0, ((lp.height - cHeight) / 2f));
+            boolean isHorizontalWorkspace =
+                    mContainerType == WORKSPACE && dp.isHorizontalIconLayout();
+            int cellPaddingY = isHorizontalWorkspace
+                    ? 0
+                    : dp.cellYPaddingPx >= 0 && mContainerType == WORKSPACE
+                            ? dp.cellYPaddingPx
+                            : (int) Math.max(0, ((lp.height - cHeight) / 2f));
 
-            // No need to add padding when cell layout border spacing is present.
-            boolean noPaddingX = (dp.cellLayoutBorderSpacePx.x > 0 && mContainerType == WORKSPACE)
-                    || (dp.folderCellLayoutBorderSpacePx.x > 0 && mContainerType == FOLDER)
-                    || (dp.hotseatBorderSpace > 0 && mContainerType == HOTSEAT);
+            // No need to add padding when cell layout border spacing is present, except in
+            // horizontal phone-landscape mode where start/end breathing room prevents icons and
+            // side labels from touching adjacent columns.
+            boolean noPaddingX = !isHorizontalWorkspace
+                    && ((dp.cellLayoutBorderSpacePx.x > 0 && mContainerType == WORKSPACE)
+                            || (dp.folderCellLayoutBorderSpacePx.x > 0 && mContainerType == FOLDER)
+                            || (dp.hotseatBorderSpace > 0 && mContainerType == HOTSEAT));
             int cellPaddingX = noPaddingX
                     ? 0
                     : mContainerType == WORKSPACE

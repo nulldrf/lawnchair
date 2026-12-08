@@ -6,11 +6,11 @@
 
     <group
         android:pivotX="8"
-        android:pivotY="8"
-        android:scaleX="1.2"
-        android:scaleY="1.2"
-        android:translateX="2.4"
-        android:translateY="3.2">
+        android:pivotY="8.156"
+        android:scaleX="1.281"
+        android:scaleY="1.281"
+        android:translateX="4"
+        android:translateY="3.844">
         
         <path
             android:fillAlpha="0.4"

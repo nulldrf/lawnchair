@@ -162,7 +162,7 @@
     <string name="folders_filter_duplicates">Only show unique apps</string>
     <string name="folder_manage_apps">Manage apps</string>
     <string name="my_folder_label">My folder</string>
-    <string name="sort_active_items_action">Sort active items</string>
+    <string name="sort_active_items_action">Sort alphabetically</string>
     <string name="customize_folder_title">Customize folder</string>
     <string name="open_folder_action">Open folder</string>
     <string name="enlarge_folder_action">Enlarge</string>

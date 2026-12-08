@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -126,7 +127,9 @@ class PositionalListState<T, K : Any>(
      * Re-sorts the active section alphabetically while maintaining the inactive section's order.
      */
     fun sortActiveItems() {
-        val active = items.take(activeCount).sortedBy { labelSelector(it.data) }
+        val active = items.take(activeCount).sortedWith(
+            compareBy(String.CASE_INSENSITIVE_ORDER) { labelSelector(it.data) },
+        )
         val inactive = items.drop(activeCount)
         notifyChange(active + inactive, activeCount)
     }
@@ -306,7 +309,9 @@ class PositionalListState<T, K : Any>(
             labelSelector: (T) -> String,
         ): List<PositionalListItem<T, K>> {
             val active = items.take(activeCount)
-            val inactive = items.drop(activeCount).sortedBy { labelSelector(it.data) }
+            val inactive = items.drop(activeCount).sortedWith(
+                compareBy(String.CASE_INSENSITIVE_ORDER) { labelSelector(it.data) },
+            )
             return active + inactive
         }
     }
@@ -618,6 +623,12 @@ fun <T, K : Any> PositionalListOverflowMenu(
 
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.sort_active_items_action)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.SortByAlpha,
+                        contentDescription = null,
+                    )
+                },
                 onClick = {
                     state.sortActiveItems()
                     hideMenu()

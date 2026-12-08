@@ -46,6 +46,15 @@ class PreferenceActivity : ComponentActivity() {
                 null // Fallback to default if deserialization fails
             }
         }
+        val parentRoutes: List<PreferenceRoute> = intent.getStringArrayListExtra(EXTRA_PARENT_ROUTES)
+            ?.mapNotNull { routeString ->
+                try {
+                    Json.decodeFromString<PreferenceRoute>(routeString)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            .orEmpty()
 
         setContent {
             LawnchairTheme {
@@ -54,6 +63,7 @@ class PreferenceActivity : ComponentActivity() {
                     windowSizeClass = calculateWindowSizeClass(this),
                     displayFeatures = calculateDisplayFeatures(this),
                     startDestination = initialRoute,
+                    parentRoutes = parentRoutes,
                     intent = intent,
                 )
             }
@@ -76,12 +86,22 @@ class PreferenceActivity : ComponentActivity() {
     companion object {
 
         private const val EXTRA_DESTINATION_ROUTE = "app.lawnchair.ui.preferences.DESTINATION_ROUTE"
+        private const val EXTRA_PARENT_ROUTES = "app.lawnchair.ui.preferences.PARENT_ROUTES"
 
         @JvmStatic
-        fun createIntent(context: Context, destination: PreferenceRoute): Intent {
+        @JvmOverloads
+        fun createIntent(
+            context: Context,
+            destination: PreferenceRoute,
+            parents: List<PreferenceRoute> = emptyList(),
+        ): Intent {
             val intent = Intent(context, PreferenceActivity::class.java)
             val routeString = Json.encodeToString(destination)
             intent.putExtra(EXTRA_DESTINATION_ROUTE, routeString)
+            if (parents.isNotEmpty()) {
+                val encodedParents = ArrayList(parents.map { Json.encodeToString(it) })
+                intent.putStringArrayListExtra(EXTRA_PARENT_ROUTES, encodedParents)
+            }
             return intent
         }
     }

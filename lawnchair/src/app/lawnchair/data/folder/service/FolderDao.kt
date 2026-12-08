@@ -1,4 +1,4 @@
-﻿package app.lawnchair.data.folder.service
+package app.lawnchair.data.folder.service
 
 import androidx.room.Dao
 import androidx.room.Embedded
@@ -72,6 +72,55 @@ interface FolderDao {
         orderedIds.forEachIndexed { index, id ->
             updateFolderRank(id, index)
         }
+    }
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFolderItem(item: FolderItemEntity)
+
+    @Query("SELECT MAX(rank) FROM FolderItems WHERE folderId = :folderId")
+    suspend fun getMaxItemRank(folderId: Int): Int?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM FolderItems WHERE folderId = :folderId AND item_info = :componentKey)")
+    suspend fun hasFolderItem(folderId: Int, componentKey: String): Boolean
+
+    @Query("DELETE FROM FolderItems WHERE folderId = :folderId AND item_info = :componentKey")
+    suspend fun deleteFolderItem(folderId: Int, componentKey: String)
+
+    @Query("UPDATE Folders SET timestamp = :timestamp WHERE id = :folderId")
+    suspend fun updateFolderTimestamp(folderId: Int, timestamp: Long = System.currentTimeMillis())
+
+    @Transaction
+    suspend fun addItemToFolder(folderId: Int, componentKey: String) {
+        if (hasFolderItem(folderId, componentKey)) return
+        val nextRank = (getMaxItemRank(folderId) ?: -1) + 1
+        insertFolderItem(
+            FolderItemEntity(
+                folderId = folderId,
+                rank = nextRank,
+                componentKey = componentKey,
+            ),
+        )
+        updateFolderTimestamp(folderId)
+    }
+
+    @Transaction
+    suspend fun removeItemFromFolder(folderId: Int, componentKey: String) {
+        deleteFolderItem(folderId, componentKey)
+        updateFolderTimestamp(folderId)
+    }
+
+    @Transaction
+    suspend fun createFolderWithItem(title: String, componentKey: String): Long {
+        val rank = (getMaxFolderRank() ?: -1) + 1
+        val folderId = insertFolder(FolderInfoEntity(title = title, rank = rank))
+        insertFolderItem(
+            FolderItemEntity(
+                folderId = folderId.toInt(),
+                rank = 0,
+                componentKey = componentKey,
+            ),
+        )
+        return folderId
     }
 
     @RawQuery

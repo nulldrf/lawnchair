@@ -19,6 +19,7 @@ import app.lawnchair.data.wallpaper.Wallpaper
 import app.lawnchair.data.wallpaper.model.WallpaperViewModel
 import app.lawnchair.launcher
 import app.lawnchair.theme.ThemeProvider
+import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.util.decodeSampledBitmapFromFile
 import app.lawnchair.views.component.IconFrame
 import app.lawnchair.views.createContainedLoadingIndicator
@@ -48,12 +49,13 @@ class WallpaperCarouselView @JvmOverloads constructor(
     private var currentItemIndex = 0
     private val iconFrame = IconFrame(context).apply {
         setIcon(R.drawable.ic_tick)
-        setBackgroundWithRadius(Themes.getColorAccent(context), 100F)
+        setBackgroundWithRadius(ColorTokens.ColorAccent.resolveColor(context), 100F)
     }
     private val colorSchemeChangeListener = object : ThemeProvider.ColorSchemeChangeListener {
         override fun onColorSchemeChanged() {
             post {
-                iconFrame.setBackgroundWithRadius(Themes.getColorAccent(context), 100F)
+                iconFrame.setBackgroundWithRadius(ColorTokens.ColorAccent.resolveColor(context), 100F)
+                findEnclosingArrowPopup()?.refreshPopupColors()
             }
         }
     }

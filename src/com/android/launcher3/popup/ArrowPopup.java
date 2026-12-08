@@ -181,6 +181,29 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         }
     }
 
+    /**
+     * Re-resolves dynamic popup surface and shade colors in place without recreating the popup.
+     */
+    public void refreshPopupColors() {
+        Context context = getContext();
+        int popupPrimaryColor = ColorTokens.PopupColorPrimary.resolveColor(context);
+        mArrowColor = ColorTokens.PopupArrow.resolveColor(context);
+        mRoundedTop.setColor(popupPrimaryColor);
+        mRoundedBottom.setColor(popupPrimaryColor);
+        if (mActivityContext.canUseMultipleShadesForPopup() && mColors.length >= 3) {
+            mColors[0] = ColorTokens.PopupShadeFirst.resolveColor(context);
+            mColors[1] = ColorTokens.PopupShadeSecond.resolveColor(context);
+            mColors[2] = ColorTokens.PopupShadeThird.resolveColor(context);
+        } else if (mColors.length >= 1) {
+            mColors[0] = ColorTokens.PopupArrow.resolveColor(context);
+        }
+        assignMarginsAndBackgrounds(this);
+        if (shouldAddArrow() && mArrow.getVisibility() == VISIBLE) {
+            updateArrowColor();
+        }
+        invalidate();
+    }
+
     public ArrowPopup(Context context, AttributeSet attrs) {
         this(context, attrs, 0);
     }

@@ -9,11 +9,13 @@ import android.util.AttributeSet
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.children
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.animateToAllApps
@@ -25,6 +27,7 @@ import app.lawnchair.qsb.providers.AppSearch
 import app.lawnchair.qsb.providers.Google
 import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.qsb.providers.QsbSearchProvider
+import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Search
 import app.lawnchair.ui.theme.LawnchairTheme
@@ -63,8 +66,13 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                 LawnchairTheme {
                     ProvideLifecycleState {
                         val context = LocalContext.current
+                        val themeProvider = remember(context) { ThemeProvider.INSTANCE.get(context) }
+                        val externalThemeVersion by themeProvider.externalThemeVersion.collectAsStateWithLifecycle()
 
                         val prefs2 = preferenceManager2
+                        val accentColor by prefs2.accentColor.asState()
+                        val colorStyle by prefs2.colorStyle.asState()
+                        val colorSpec by prefs2.colorSpec.asState()
 
                         val searchProviderPref by prefs2.hotseatQsbProvider.asState()
                         val searchProvider = remember(searchProviderPref, context) {
@@ -87,50 +95,52 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                             showLens = lensIntent != null,
                         )
 
-                        val style = buildQsbStyle(
-                            context = LocalContext.current,
-                            themed = themed,
-                            // LC-Note: always use QsbFillColor regardless of themed state.
-                            backgroundColor = app.lawnchair.theme.color.tokens.ColorTokens.QsbFillColor.resolveColor(context),
-                            backgroundAlpha = prefs2.hotseatQsbAlpha.asState().value,
-                            cornerRadius = prefs2.hotseatQsbCornerRadius.asState().value,
-                            // Use light color as strokeColor is a static color that doesn't use darkColor
-                            strokeColor = prefs2.strokeColorStyle.asState().value.colorPreferenceEntry.lightColor.invoke(context),
-                            strokeWidth = prefs2.hotseatQsbStrokeWidth.asState().value,
-                        )
+                        key(externalThemeVersion, accentColor, colorStyle, colorSpec) {
+                            val style = buildQsbStyle(
+                                context = LocalContext.current,
+                                themed = themed,
+                                // LC-Note: always use QsbFillColor regardless of themed state.
+                                backgroundColor = app.lawnchair.theme.color.tokens.ColorTokens.QsbFillColor.resolveColor(context),
+                                backgroundAlpha = prefs2.hotseatQsbAlpha.asState().value,
+                                cornerRadius = prefs2.hotseatQsbCornerRadius.asState().value,
+                                // Use light color as strokeColor is a static color that doesn't use darkColor
+                                strokeColor = prefs2.strokeColorStyle.asState().value.colorPreferenceEntry.lightColor.invoke(context),
+                                strokeWidth = prefs2.hotseatQsbStrokeWidth.asState().value,
+                            )
 
-                        val actions = QsbActions(
-                            onQsbClick = {
-                                val launcher = context.launcher
-                                launcher.lifecycleScope.launch {
-                                    if (prefs2.matchHotseatQsbStyle.firstCached()) {
-                                        val searchUiManager = launcher.appsView.searchUiManager
-                                        searchUiManager.setDirectFocus(true)
-                                        searchUiManager.editText?.showKeyboard()
-                                        launcher.animateToAllApps()
-                                    } else {
-                                        searchProvider.launch(launcher)
+                            val actions = QsbActions(
+                                onQsbClick = {
+                                    val launcher = context.launcher
+                                    launcher.lifecycleScope.launch {
+                                        if (prefs2.matchHotseatQsbStyle.firstCached()) {
+                                            val searchUiManager = launcher.appsView.searchUiManager
+                                            searchUiManager.setDirectFocus(true)
+                                            searchUiManager.editText?.showKeyboard()
+                                            launcher.animateToAllApps()
+                                        } else {
+                                            searchProvider.launch(launcher)
+                                        }
                                     }
-                                }
-                            },
-                            onQsbLongClick = ::openOptions,
-                            onStartIconClick = null,
-                            onEndIconClick = { id ->
-                                runCatching {
-                                    when (id) {
-                                        QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
-                                        QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
-                                        else -> null
+                                },
+                                onQsbLongClick = ::openOptions,
+                                onStartIconClick = null,
+                                onEndIconClick = { id ->
+                                    runCatching {
+                                        when (id) {
+                                            QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
+                                            QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
+                                            else -> null
+                                        }
                                     }
-                                }
-                            },
-                        )
+                                },
+                            )
 
-                        LawnQsbUi(
-                            state = state,
-                            style = style,
-                            actions = actions,
-                        )
+                            LawnQsbUi(
+                                state = state,
+                                style = style,
+                                actions = actions,
+                            )
+                        }
                     }
                 }
             }

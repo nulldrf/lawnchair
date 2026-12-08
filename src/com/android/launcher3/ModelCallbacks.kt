@@ -67,10 +67,14 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
         // Floating panels (except the full widget sheet) are associated with individual icons. If
         // we are starting a fresh bind, close all such panels as all the icons are about
         // to go away.
+        var excludedTypes = AbstractFloatingView.TYPE_REBIND_SAFE
+        if ((launcher as? app.lawnchair.LawnchairLauncher)?.deferRecreateForCarouselPopup == true) {
+            excludedTypes = excludedTypes or AbstractFloatingView.TYPE_OPTIONS_POPUP
+        }
         AbstractFloatingView.closeOpenViews(
             launcher,
             true,
-            AbstractFloatingView.TYPE_ALL and AbstractFloatingView.TYPE_REBIND_SAFE.inv(),
+            AbstractFloatingView.TYPE_ALL and excludedTypes.inv(),
         )
         workspaceLoading = true
 

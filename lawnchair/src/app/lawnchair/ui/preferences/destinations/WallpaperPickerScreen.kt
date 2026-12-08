@@ -2,13 +2,13 @@ package app.lawnchair.ui.preferences.destinations
 
 import android.app.Activity
 import android.app.WallpaperManager
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,16 +37,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -72,11 +62,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,10 +82,9 @@ import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
-import app.lawnchair.util.decodeSampledBitmapFromFile
 import com.android.launcher3.R
-import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -110,6 +99,7 @@ fun WallpaperPickerScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val sheetHandler = bottomSheetHandler
 
@@ -137,6 +127,9 @@ fun WallpaperPickerScreen(
     var folderImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
     val recentLabel = stringResource(R.string.wallpaper_picker_recent)
+    val iconSizePx = remember(density) { with(density) { 28.dp.roundToPx() } }
+    val liveThumbW = remember(density) { with(density) { 96.dp.roundToPx() } }
+    val liveThumbH = remember(density) { with(density) { 152.dp.roundToPx() } }
 
     val galleryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -156,8 +149,10 @@ fun WallpaperPickerScreen(
 
     LaunchedEffect(Unit) {
         wallpaperService.ensureInitialized()
-        galleryApps = loadGalleryApps(context)
-        liveWallpapers = loadLiveWallpapers(context)
+        val appsDeferred = async { loadGalleryApps(context, iconSizePx) }
+        val liveDeferred = async { loadLiveWallpapers(context, liveThumbW, liveThumbH) }
+        galleryApps = appsDeferred.await()
+        liveWallpapers = liveDeferred.await()
         if (!hasFullWallpaperAccess && !hasPromptedPermission && !isPlayStoreFlavor()) {
             hasPromptedPermission = true
             showPermissionDialog = true
@@ -208,7 +203,7 @@ fun WallpaperPickerScreen(
                 Box {
                     IconButton(onClick = { overflowExpanded = true }) {
                         Icon(
-                            imageVector = Icons.Rounded.MoreVert,
+                            painter = painterResource(R.drawable.ic_symbol_more_vert),
                             contentDescription = stringResource(R.string.lawnchair_actions),
                         )
                     }
@@ -221,7 +216,7 @@ fun WallpaperPickerScreen(
                             text = { Text(stringResource(R.string.wallpaper_picker_clear_cache)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    painter = painterResource(R.drawable.ic_symbol_delete),
                                     contentDescription = null,
                                 )
                             },
@@ -264,7 +259,7 @@ fun WallpaperPickerScreen(
             ) {
                 // 1. Featured (Lawnchair cached wallpapers)
                 if (cachedWallpapers.isNotEmpty()) {
-                    item(key = "featured") {
+                    item(key = "featured", contentType = "featured") {
                         FeaturedSectionCard(
                             wallpapers = cachedWallpapers,
                             onWallpaperClick = { wallpaper ->
@@ -301,6 +296,7 @@ fun WallpaperPickerScreen(
                 items(
                     items = galleryApps,
                     key = { app -> "gallery_${app.packageName ?: "default"}" },
+                    contentType = { "gallery" },
                 ) { galleryApp ->
                     GalleryAppSectionCard(
                         galleryApp = galleryApp,
@@ -320,7 +316,7 @@ fun WallpaperPickerScreen(
 
                 // 3. Live wallpapers (built-in picker for every phone)
                 if (liveWallpapers.isNotEmpty()) {
-                    item(key = "live_wallpapers") {
+                    item(key = "live_wallpapers", contentType = "live") {
                         LiveWallpapersSectionCard(
                             items = liveWallpapers,
                             onHeaderClick = { launchLiveWallpaperChooser(context) },
@@ -332,7 +328,7 @@ fun WallpaperPickerScreen(
                 }
 
                 // 4. Bottom pill button: "Get more wallpapers"
-                item(key = "get_more_wallpapers") {
+                item(key = "get_more_wallpapers", contentType = "more_btn") {
                     Spacer(modifier = Modifier.height(4.dp))
                     Button(
                         onClick = { launchMoreWallpapersChooser(context) },
@@ -342,7 +338,7 @@ fun WallpaperPickerScreen(
                             .heightIn(min = 52.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Wallpaper,
+                            painter = painterResource(R.drawable.ic_wallpaper),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -384,6 +380,7 @@ private fun FeaturedSectionCard(
                 itemsIndexed(
                     items = wallpapers.take(4),
                     key = { _, item -> item.id },
+                    contentType = { _, _ -> "featured_tile" },
                 ) { index, wallpaper ->
                     FeaturedWallpaperTile(
                         wallpaper = wallpaper,
@@ -404,13 +401,15 @@ private fun FeaturedWallpaperTile(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val reqWidth = with(density) { 92.dp.roundToPx() }
-    val reqHeight = with(density) { 160.dp.roundToPx() }
-
-    val bitmap by produceState<Bitmap?>(initialValue = null, wallpaper.imagePath) {
-        value = withContext(Dispatchers.IO) {
-            decodeSampledBitmapFromFile(wallpaper.imagePath, reqWidth, reqHeight)
-                ?: BitmapFactory.decodeFile(wallpaper.imagePath)
+    val reqWidth = remember(density) { with(density) { 92.dp.roundToPx() } }
+    val reqHeight = remember(density) { with(density) { 160.dp.roundToPx() } }
+    val cacheKey = remember(wallpaper.imagePath, reqWidth, reqHeight) {
+        fileThumbnailCacheKey(wallpaper.imagePath, reqWidth, reqHeight)
+    }
+    val initial = remember(cacheKey) { getCachedImageBitmap(cacheKey) }
+    val bitmap by produceState<ImageBitmap?>(initialValue = initial, cacheKey) {
+        if (value == null) {
+            value = decodeFileThumbnailCached(wallpaper.imagePath, reqWidth, reqHeight)
         }
     }
 
@@ -437,7 +436,7 @@ private fun FeaturedWallpaperTile(
         val loaded = bitmap
         if (loaded != null) {
             Image(
-                bitmap = loaded.asImageBitmap(),
+                bitmap = loaded,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -459,7 +458,7 @@ private fun FeaturedWallpaperTile(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.Check,
+                            painter = painterResource(R.drawable.ic_symbol_check),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )
@@ -496,7 +495,7 @@ private fun GalleryAppSectionCard(
             ) {
                 if (galleryApp.icon != null) {
                     Image(
-                        painter = rememberDrawablePainter(galleryApp.icon),
+                        bitmap = galleryApp.icon,
                         contentDescription = null,
                         modifier = Modifier
                             .size(26.dp)
@@ -505,7 +504,7 @@ private fun GalleryAppSectionCard(
                     Spacer(modifier = Modifier.width(10.dp))
                 } else {
                     Icon(
-                        imageVector = Icons.Rounded.PhotoLibrary,
+                        painter = painterResource(R.drawable.ic_symbol_photo_library),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
@@ -521,9 +520,10 @@ private fun GalleryAppSectionCard(
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    painter = painterResource(R.drawable.ic_symbol_chevron_right),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
                 )
             }
 
@@ -563,6 +563,7 @@ private fun GalleryAppSectionCard(
                     items(
                         items = folders,
                         key = { it.bucketId },
+                        contentType = { "folder_collage" },
                     ) { folder ->
                         FolderCollageItem(
                             folder = folder,
@@ -581,6 +582,9 @@ private fun FolderCollageItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    val thumbPx = remember(density) { with(density) { 48.dp.roundToPx() } }
+
     Column(
         modifier = modifier
             .width(96.dp)
@@ -607,12 +611,14 @@ private fun FolderCollageItem(
                 ) {
                     CollageMiniTile(
                         uri = folder.previewUris.getOrNull(0),
+                        thumbPx = thumbPx,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
                     )
                     CollageMiniTile(
                         uri = folder.previewUris.getOrNull(1),
+                        thumbPx = thumbPx,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
@@ -626,12 +632,14 @@ private fun FolderCollageItem(
                 ) {
                     CollageMiniTile(
                         uri = folder.previewUris.getOrNull(2),
+                        thumbPx = thumbPx,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
                     )
                     CollageMiniTile(
                         uri = folder.previewUris.getOrNull(3),
+                        thumbPx = thumbPx,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
@@ -654,17 +662,17 @@ private fun FolderCollageItem(
 @Composable
 private fun CollageMiniTile(
     uri: Uri?,
+    thumbPx: Int,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val thumbPx = with(density) { 48.dp.roundToPx() }
-
-    val bitmap by produceState<Bitmap?>(initialValue = null, uri) {
-        value = if (uri != null) {
-            decodeMediaThumbnail(context, uri, thumbPx, thumbPx)
-        } else {
-            null
+    val cacheKey = remember(uri, thumbPx) {
+        uri?.let { mediaThumbnailCacheKey(it, thumbPx, thumbPx) }
+    }
+    val initial = remember(cacheKey) { cacheKey?.let { getCachedImageBitmap(it) } }
+    val bitmap by produceState<ImageBitmap?>(initialValue = initial, cacheKey) {
+        if (value == null && uri != null) {
+            value = decodeMediaThumbnailCached(context, uri, thumbPx, thumbPx)
         }
     }
 
@@ -676,7 +684,7 @@ private fun CollageMiniTile(
         val loaded = bitmap
         if (loaded != null) {
             Image(
-                bitmap = loaded.asImageBitmap(),
+                bitmap = loaded,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -712,9 +720,10 @@ private fun LiveWallpapersSectionCard(
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    painter = painterResource(R.drawable.ic_symbol_chevron_right),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -725,6 +734,7 @@ private fun LiveWallpapersSectionCard(
                 items(
                     items = items,
                     key = { it.componentName.flattenToShortString() },
+                    contentType = { "live_tile" },
                 ) { item ->
                     Column(
                         modifier = Modifier
@@ -742,7 +752,7 @@ private fun LiveWallpapersSectionCard(
                         ) {
                             if (item.thumbnail != null) {
                                 Image(
-                                    painter = rememberDrawablePainter(item.thumbnail),
+                                    bitmap = item.thumbnail,
                                     contentDescription = item.label,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
@@ -788,8 +798,8 @@ private fun FolderImagesGrid(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val thumbW = with(density) { 120.dp.roundToPx() }
-    val thumbH = with(density) { 210.dp.roundToPx() }
+    val thumbW = remember(density) { with(density) { 120.dp.roundToPx() } }
+    val thumbH = remember(density) { with(density) { 210.dp.roundToPx() } }
 
     if (images.isEmpty()) {
         Box(
@@ -822,9 +832,16 @@ private fun FolderImagesGrid(
         items(
             items = images,
             key = { it.toString() },
+            contentType = { "folder_image" },
         ) { uri ->
-            val bitmap by produceState<Bitmap?>(initialValue = null, uri) {
-                value = decodeMediaThumbnail(context, uri, thumbW, thumbH)
+            val cacheKey = remember(uri, thumbW, thumbH) {
+                mediaThumbnailCacheKey(uri, thumbW, thumbH)
+            }
+            val initial = remember(cacheKey) { getCachedImageBitmap(cacheKey) }
+            val bitmap by produceState<ImageBitmap?>(initialValue = initial, cacheKey) {
+                if (value == null) {
+                    value = decodeMediaThumbnailCached(context, uri, thumbW, thumbH)
+                }
             }
             Box(
                 modifier = Modifier
@@ -837,7 +854,7 @@ private fun FolderImagesGrid(
                 val loaded = bitmap
                 if (loaded != null) {
                     Image(
-                        bitmap = loaded.asImageBitmap(),
+                        bitmap = loaded,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -857,17 +874,17 @@ private fun ApplyWallpaperBottomSheet(
     val options = listOf(
         Triple(
             stringResource(R.string.wallpaper_picker_apply_home),
-            Icons.Rounded.Home,
+            R.drawable.ic_home_screen,
             WallpaperManager.FLAG_SYSTEM,
         ),
         Triple(
             stringResource(R.string.wallpaper_picker_apply_lock),
-            Icons.Rounded.Lock,
+            R.drawable.ic_lock,
             WallpaperManager.FLAG_LOCK,
         ),
         Triple(
             stringResource(R.string.wallpaper_picker_apply_both),
-            Icons.Rounded.Smartphone,
+            R.drawable.ic_symbol_smartphone,
             WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK,
         ),
     )
@@ -885,10 +902,10 @@ private fun ApplyWallpaperBottomSheet(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            options.forEachIndexed { index, (label, icon, flags) ->
+            options.forEachIndexed { index, (label, iconRes, flags) ->
                 ApplyTargetRow(
                     label = label,
-                    icon = icon,
+                    iconRes = iconRes,
                     index = index,
                     count = options.size,
                     onClick = { onApply(flags) },
@@ -902,7 +919,7 @@ private fun ApplyWallpaperBottomSheet(
 @Composable
 private fun ApplyTargetRow(
     label: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     index: Int,
     count: Int,
     onClick: () -> Unit,
@@ -920,9 +937,10 @@ private fun ApplyTargetRow(
             headlineContent = { Text(label) },
             leadingContent = {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(iconRes),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
                 )
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

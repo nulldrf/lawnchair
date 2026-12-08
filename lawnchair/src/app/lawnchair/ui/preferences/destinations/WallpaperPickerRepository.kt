@@ -7,26 +7,42 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.service.wallpaper.WallpaperService as AndroidWallpaperService
 import android.util.Log
+import android.util.LruCache
 import android.util.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import app.lawnchair.util.decodeSampledBitmapFromFile
 import com.android.launcher3.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 
 const val RECENT_BUCKET_ID = "__lawnchair_recent__"
 private const val TAG = "WallpaperPickerRepo"
+private const val MAX_FOLDER_SCAN_ROWS = 5000
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private val thumbnailDispatcher = Dispatchers.IO.limitedParallelism(3)
+
+private val thumbnailCache = LruCache<String, ImageBitmap>(180)
+
+fun getCachedImageBitmap(key: String): ImageBitmap? = thumbnailCache.get(key)
+
+fun mediaThumbnailCacheKey(uri: Uri, reqWidth: Int, reqHeight: Int): String = "m:${uri}_${reqWidth}x$reqHeight"
+
+fun fileThumbnailCacheKey(path: String, reqWidth: Int, reqHeight: Int): String = "f:${path}_${reqWidth}x$reqHeight"
 
 data class GalleryAppInfo(
     val packageName: String?,
     val label: String,
-    val icon: Drawable?,
+    val icon: ImageBitmap?,
     val isDefault: Boolean,
 )
 
@@ -40,7 +56,7 @@ data class MediaFolder(
 data class LiveWallpaperItem(
     val componentName: ComponentName,
     val label: String,
-    val thumbnail: Drawable?,
+    val thumbnail: ImageBitmap?,
 )
 
 private val EXCLUDED_PICKER_PACKAGES = setOf(
@@ -51,9 +67,10 @@ private val EXCLUDED_PICKER_PACKAGES = setOf(
     "com.google.android.documentsui",
 )
 
-suspend fun loadGalleryApps(context: Context): List<GalleryAppInfo> = withContext(Dispatchers.IO) {
+suspend fun loadGalleryApps(context: Context, iconSizePx: Int): List<GalleryAppInfo> = withContext(Dispatchers.IO) {
     val pm = context.packageManager
     val selfPkg = context.packageName
+    val safeIconSize = iconSizePx.coerceIn(32, 128)
 
     val categoryIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)
     val pickIntent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
@@ -77,13 +94,14 @@ suspend fun loadGalleryApps(context: Context): List<GalleryAppInfo> = withContex
             val appInfo = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
             val label = appInfo?.let { pm.getApplicationLabel(it).toString() }
                 ?: ri.loadLabel(pm).toString()
-            val icon = runCatching {
-                appInfo?.let { pm.getApplicationIcon(it) } ?: ri.loadIcon(pm)
+            val iconBitmap = runCatching {
+                val drawable = appInfo?.let { pm.getApplicationIcon(it) } ?: ri.loadIcon(pm)
+                drawable.toBitmap(safeIconSize, safeIconSize).asImageBitmap()
             }.getOrNull()
             seen[pkg] = GalleryAppInfo(
                 packageName = pkg,
                 label = label,
-                icon = icon,
+                icon = iconBitmap,
                 isDefault = pkg == defaultPkg,
             )
         }
@@ -141,20 +159,31 @@ suspend fun loadMediaFolders(context: Context, recentLabel: String): List<MediaF
             val bucketIdCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
             val bucketNameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
 
-            while (cursor.moveToNext()) {
-                val id = cursor.getLong(idCol)
-                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+            var scanned = 0
+            while (cursor.moveToNext() && scanned < MAX_FOLDER_SCAN_ROWS) {
+                scanned++
                 totalCount++
-                if (recentPreviews.size < 4) {
-                    recentPreviews.add(uri)
-                }
 
-                val bucketId = cursor.getString(bucketIdCol) ?: continue
-                val bucketName = cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: recentLabel
-                val acc = buckets.getOrPut(bucketId) { BucketAcc(bucketName) }
-                acc.count++
-                if (acc.previews.size < 4) {
-                    acc.previews.add(uri)
+                val bucketId = cursor.getString(bucketIdCol)
+                val acc = if (bucketId != null) {
+                    buckets.getOrPut(bucketId) {
+                        val name = cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: recentLabel
+                        BucketAcc(name)
+                    }
+                } else {
+                    null
+                }
+                acc?.count = (acc?.count ?: 0) + 1
+
+                val needRecent = recentPreviews.size < 4
+                val needBucket = acc != null && acc.previews.size < 4
+                if (needRecent || needBucket) {
+                    val uri = ContentUris.withAppendedId(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        cursor.getLong(idCol),
+                    )
+                    if (needRecent) recentPreviews.add(uri)
+                    if (needBucket) acc.previews.add(uri)
                 }
             }
         }
@@ -219,8 +248,14 @@ suspend fun loadFolderImages(
     result
 }
 
-suspend fun loadLiveWallpapers(context: Context): List<LiveWallpaperItem> = withContext(Dispatchers.IO) {
+suspend fun loadLiveWallpapers(
+    context: Context,
+    thumbWidthPx: Int,
+    thumbHeightPx: Int,
+): List<LiveWallpaperItem> = withContext(Dispatchers.IO) {
     val pm = context.packageManager
+    val safeW = thumbWidthPx.coerceIn(64, 320)
+    val safeH = thumbHeightPx.coerceIn(64, 512)
     val services = runCatching {
         pm.queryIntentServices(
             Intent(AndroidWallpaperService.SERVICE_INTERFACE),
@@ -231,8 +266,11 @@ suspend fun loadLiveWallpapers(context: Context): List<LiveWallpaperItem> = with
     services.mapNotNull { resolveInfo ->
         runCatching {
             val info = WallpaperInfo(context, resolveInfo)
-            val thumbnail = runCatching { info.loadThumbnail(pm) }.getOrNull()
+            val drawable = runCatching { info.loadThumbnail(pm) }.getOrNull()
                 ?: runCatching { info.loadIcon(pm) }.getOrNull()
+            val thumbnail = drawable?.let {
+                runCatching { it.toBitmap(safeW, safeH).asImageBitmap() }.getOrNull()
+            }
             val label = runCatching { info.loadLabel(pm).toString() }
                 .getOrDefault(resolveInfo.loadLabel(pm).toString())
             LiveWallpaperItem(
@@ -244,35 +282,59 @@ suspend fun loadLiveWallpapers(context: Context): List<LiveWallpaperItem> = with
     }.sortedBy { it.label.lowercase() }
 }
 
-suspend fun decodeMediaThumbnail(
+suspend fun decodeMediaThumbnailCached(
     context: Context,
     uri: Uri,
     reqWidth: Int,
     reqHeight: Int,
-): Bitmap? = withContext(Dispatchers.IO) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val fast = runCatching {
-            context.contentResolver.loadThumbnail(uri, Size(reqWidth, reqHeight), null)
+): ImageBitmap? {
+    val key = mediaThumbnailCacheKey(uri, reqWidth, reqHeight)
+    thumbnailCache.get(key)?.let { return it }
+
+    return withContext(thumbnailDispatcher) {
+        thumbnailCache.get(key)?.let { return@withContext it }
+        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching {
+                context.contentResolver.loadThumbnail(uri, Size(reqWidth, reqHeight), null)
+            }.getOrNull()
+        } else {
+            null
+        } ?: runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+            var inSampleSize = 1
+            while (bounds.outHeight / (inSampleSize * 2) >= reqHeight &&
+                bounds.outWidth / (inSampleSize * 2) >= reqWidth
+            ) {
+                inSampleSize *= 2
+            }
+            val opts = BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, opts)
+            }
         }.getOrNull()
-        if (fast != null) return@withContext fast
+
+        bitmap?.asImageBitmap()?.also { thumbnailCache.put(key, it) }
     }
-    runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
-        }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-        var inSampleSize = 1
-        while (bounds.outHeight / (inSampleSize * 2) >= reqHeight &&
-            bounds.outWidth / (inSampleSize * 2) >= reqWidth
-        ) {
-            inSampleSize *= 2
-        }
-        val opts = BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, opts)
-        }
-    }.getOrNull()
+}
+
+suspend fun decodeFileThumbnailCached(
+    path: String,
+    reqWidth: Int,
+    reqHeight: Int,
+): ImageBitmap? {
+    val key = fileThumbnailCacheKey(path, reqWidth, reqHeight)
+    thumbnailCache.get(key)?.let { return it }
+
+    return withContext(thumbnailDispatcher) {
+        thumbnailCache.get(key)?.let { return@withContext it }
+        val bitmap = decodeSampledBitmapFromFile(path, reqWidth, reqHeight)
+            ?: BitmapFactory.decodeFile(path)
+        bitmap?.asImageBitmap()?.also { thumbnailCache.put(key, it) }
+    }
 }
 
 fun createGalleryPickIntent(context: Context, packageName: String?): Intent {

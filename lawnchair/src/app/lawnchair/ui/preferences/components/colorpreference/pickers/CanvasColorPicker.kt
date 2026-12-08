@@ -68,6 +68,7 @@ fun CanvasColorPickerDialog(
     initialColor: Int,
     onDismiss: () -> Unit,
     onColorSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val initialHsv = remember(initialColor) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initialColor, it) }
@@ -218,6 +219,7 @@ fun CanvasColorPickerDialog(
 
     LawnchairDialog(
         onDismissRequest = onDismiss,
+        modifier = modifier,
         maxWidth = if (isCompactHeight) 560.dp else 360.dp,
         shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = 6.dp,

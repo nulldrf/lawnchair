@@ -1,73 +1,46 @@
 package app.lawnchair.data.wallpaper.model
 
 import android.app.Application
-import android.app.WallpaperManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.lawnchair.data.wallpaper.Wallpaper
-import app.lawnchair.wallpaper.WallpaperManagerCompat
+import app.lawnchair.data.wallpaper.service.WallpaperService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 class WallpaperViewModel(application: Application) : AndroidViewModel(application) {
-    private val wallpaperManagerCompat = WallpaperManagerCompat.INSTANCE.get(application)
+    private val wallpaperService = WallpaperService.INSTANCE.get(application)
 
-    val wallpapers: StateFlow<List<Wallpaper>>
-        field = MutableStateFlow<List<Wallpaper>>(emptyList())
+    private val _wallpapers = MutableStateFlow(wallpaperService.topWallpapers.value)
+    val wallpapers: StateFlow<List<Wallpaper>> = _wallpapers.asStateFlow()
 
-    val isLoaded: StateFlow<Boolean>
-        field = MutableStateFlow(false)
-
-    private val mutex = Mutex()
-
-    private val listener = object : WallpaperManagerCompat.OnColorsChangedListener {
-        override fun onColorsChanged() {
-            viewModelScope.launch {
-                mutex.withLock {
-                    saveWallpaper(wallpaperManagerCompat.wallpaperManager)
-                }
-            }
-        }
-    }
+    private val _isLoaded = MutableStateFlow(wallpaperService.isLoaded.value)
+    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
-        loadTopWallpapers()
-        wallpaperManagerCompat.addOnChangeListener(listener)
+        wallpaperService.ensureInitialized()
+        viewModelScope.launch {
+            wallpaperService.topWallpapers.collect { list ->
+                _wallpapers.value = list
+            }
+        }
+        viewModelScope.launch {
+            wallpaperService.isLoaded.collect { loaded ->
+                _isLoaded.value = loaded
+            }
+        }
     }
 
     fun seedWallpapers(initialWallpapers: List<Wallpaper>) {
-        wallpapers.value = initialWallpapers
-        isLoaded.value = true
-    }
-
-    private suspend fun saveWallpaper(wallpaperManager: WallpaperManager) {
-        wallpaperManagerCompat.service.saveWallpaper(wallpaperManager)
-        refreshWallpapers()
-    }
-
-    private suspend fun refreshWallpapers() {
-        val topWallpapers = wallpaperManagerCompat.service.dao.getTopWallpapers()
-        wallpapers.value = topWallpapers
-        isLoaded.value = true
-    }
-
-    private fun loadTopWallpapers() {
-        viewModelScope.launch {
-            mutex.withLock {
-                refreshWallpapers()
-            }
-        }
+        _wallpapers.value = initialWallpapers
+        _isLoaded.value = true
     }
 
     suspend fun updateWallpaperRank(wallpaper: Wallpaper) {
-        wallpaperManagerCompat.service.updateWallpaperRank(wallpaper)
-        loadTopWallpapers()
+        wallpaperService.updateWallpaperRank(wallpaper)
     }
 
-    fun cleanup() {
-        wallpaperManagerCompat.removeOnChangeListener(listener)
-    }
+    fun cleanup() = Unit
 }

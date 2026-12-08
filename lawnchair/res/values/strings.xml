@@ -1330,4 +1330,22 @@
     <string name="widget_stack_picker_title">Add to widget stack</string>
     <string name="widget_stack_save">Save</string>
     <string name="widget_stack_resize">Resize</string>
+
+    <!-- Wallpapers picker -->
+    <string name="wallpaper_picker_featured">Featured</string>
+    <string name="wallpaper_picker_gallery">Gallery</string>
+    <string name="wallpaper_picker_recent">Recent</string>
+    <string name="wallpaper_picker_live">Live wallpapers</string>
+    <string name="wallpaper_picker_live_badge">Live</string>
+    <string name="wallpaper_picker_get_more">Get more wallpapers</string>
+    <string name="wallpaper_picker_clear_cache">Clear wallpaper cache</string>
+    <string name="wallpaper_picker_cache_cleared">Wallpaper cache cleared</string>
+    <string name="wallpaper_picker_apply_title">Set wallpaper</string>
+    <string name="wallpaper_picker_apply_home">Home screen</string>
+    <string name="wallpaper_picker_apply_lock">Lock screen</string>
+    <string name="wallpaper_picker_apply_both">Home and lock screens</string>
+    <string name="wallpaper_picker_applied">Wallpaper updated</string>
+    <string name="wallpaper_picker_apply_failed">Failed to set wallpaper</string>
+    <string name="wallpaper_picker_permission_hint">Grant storage and media access to browse device folders and cache recent wallpapers</string>
+    <string name="wallpaper_picker_empty_folder">No images found</string>
 </resources>

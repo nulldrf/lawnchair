@@ -24,6 +24,9 @@ interface WallpaperDao {
     @Query("DELETE FROM wallpapers WHERE id = :id")
     suspend fun deleteWallpaper(id: Long)
 
+    @Query("DELETE FROM wallpapers")
+    suspend fun clearAll()
+
     @RawQuery
     suspend fun checkpoint(supportSQLiteQuery: SupportSQLiteQuery): Int
 }

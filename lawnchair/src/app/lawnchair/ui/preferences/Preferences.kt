@@ -50,6 +50,7 @@ import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
 import app.lawnchair.ui.preferences.navigation.PreferenceRoute
 import app.lawnchair.ui.preferences.navigation.Root
 import app.lawnchair.ui.preferences.navigation.SelectIcon
+import app.lawnchair.ui.preferences.navigation.WallpaperPicker
 import app.lawnchair.ui.util.ProvideBottomSheetHandler
 import app.lawnchair.util.ProvideLifecycleState
 import com.google.accompanist.adaptive.HorizontalTwoPaneStrategy
@@ -70,6 +71,7 @@ val twoPaneBlacklist = setOf(
     CropCustomIcon::class,
     IconPicker::class,
     SelectIcon::class,
+    WallpaperPicker::class,
 )
 
 @Composable

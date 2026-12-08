@@ -256,6 +256,7 @@ class LawnchairLauncher : QuickstepLauncher() {
             LauncherOptionsPopup.restoreMissingPopupOptions(launcher)
             LauncherOptionsPopup.migrateLegacyPreferences(launcher)
         }
+        WallpaperService.INSTANCE.get(this).ensureInitialized()
 
         if (preferenceManager2.themedIcons.firstCached() &&
             packageManager.getThemedIconPacksInstalled(this).isEmpty()
@@ -542,6 +543,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         // reseedSystemAccentIfChanged() only triggers a recreate if the color actually
         // differs, so this is a no-op on normal resumes.
         themeProvider.reseedSystemAccentIfChanged()
+        WallpaperService.INSTANCE.get(this).syncCurrentWallpaperInBackground()
 
         // If an icon pack / themed icons switch happened while in Settings (or is still
         // binding on return home), show the loading overlay immediately without a fade-in

@@ -398,7 +398,14 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     private ViewGroupFocusHelper mFocusHandler;
 
+    private static final long TRANSITION_ROTATION_LOCK_TIMEOUT_MS = 600;
+
     private RotationHelper mRotationHelper;
+    private final Runnable mClearTransitionRotationLock = () -> {
+        if (hasBeenResumed()) {
+            mRotationHelper.setCurrentTransitionRequest(REQUEST_NONE);
+        }
+    };
 
     protected LauncherOverlayManager mOverlayManager;
     protected LauncherDragController mDragController;
@@ -660,6 +667,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     public void onEnterAnimationComplete() {
         super.onEnterAnimationComplete();
+        mHandler.removeCallbacks(mClearTransitionRotationLock);
         mRotationHelper.setCurrentTransitionRequest(REQUEST_NONE);
     }
 
@@ -1045,6 +1053,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     protected void onStop() {
         super.onStop();
+        mHandler.removeCallbacks(mClearTransitionRotationLock);
+        mRotationHelper.setCurrentTransitionRequest(REQUEST_LOCK);
         if (mDeferOverlayCallbacks) {
             checkIfOverlayStillDeferred();
         } else {
@@ -1276,6 +1286,8 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         DragView.removeAllViews(this);
+        mHandler.removeCallbacks(mClearTransitionRotationLock);
+        mHandler.postDelayed(mClearTransitionRotationLock, TRANSITION_ROTATION_LOCK_TIMEOUT_MS);
         TraceHelper.INSTANCE.endSection();
     }
 
@@ -1848,6 +1860,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         PluginManagerWrapper.INSTANCE.get(this).removePluginListener(this);
 
         mModel.removeCallbacks(this);
+        mHandler.removeCallbacks(mClearTransitionRotationLock);
         mRotationHelper.destroy();
 
         mAppWidgetHolder.stopListening();

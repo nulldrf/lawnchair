@@ -256,12 +256,12 @@ public class RotationHelper implements LauncherPrefChangeListener,
 
     @Override
     public String toString() {
-        return String.format("[mStateHandlerRequest=%d, mCurrentStateRequest=%d, "
-                        + "mLastActivityFlags=%d, mIgnoreAutoRotateSettings=%b, "
-                        + "mHomeRotationEnabled=%b, mForceAllowRotationForTesting=%b,"
-                        + " mDestroyed=%b, mIsFixedLandscape=%b]",
-                mStateHandlerRequest, mCurrentStateRequest, mLastActivityFlags,
-                mIgnoreAutoRotateSettings, mHomeRotationEnabled, mForceAllowRotationForTesting,
-                mDestroyed, mIsFixedLandscape);
+        return String.format("[mStateHandlerRequest=%d, mCurrentTransitionRequest=%d, "
+                        + "mCurrentStateRequest=%d, mLastActivityFlags=%d, "
+                        + "mIgnoreAutoRotateSettings=%b, mHomeRotationEnabled=%b, "
+                        + "mForceAllowRotationForTesting=%b, mDestroyed=%b, mIsFixedLandscape=%b]",
+                mStateHandlerRequest, mCurrentTransitionRequest, mCurrentStateRequest,
+                mLastActivityFlags, mIgnoreAutoRotateSettings, mHomeRotationEnabled,
+                mForceAllowRotationForTesting, mDestroyed, mIsFixedLandscape);
     }
 }

@@ -96,6 +96,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lawnchair.font.FontAxes
 import app.lawnchair.font.FontCache
 import app.lawnchair.font.googlefonts.GoogleFontsListing
 import app.lawnchair.preferences.PreferenceAdapter
@@ -145,21 +146,37 @@ fun FontSelection(
             context,
             R.font.googlesansflex_variable,
             "$GOOGLE_SANS_FLEX_FAMILY ${context.getString(R.string.font_weight_regular)}",
+            mapOf(
+                FontAxes.WEIGHT to FontWeight.Normal.weight.toFloat(),
+                FontAxes.ROUNDNESS to 100f,
+            ),
         )
         googleSansFlexVariants["500"] = FontCache.ResourceFont(
             context,
             R.font.googlesansflex_variable,
             "$GOOGLE_SANS_FLEX_FAMILY ${context.getString(R.string.font_weight_medium)}",
+            mapOf(
+                FontAxes.WEIGHT to FontWeight.Medium.weight.toFloat(),
+                FontAxes.ROUNDNESS to 100f,
+            ),
         )
         googleSansFlexVariants["600"] = FontCache.ResourceFont(
             context,
             R.font.googlesansflex_variable,
             "$GOOGLE_SANS_FLEX_FAMILY ${context.getString(R.string.font_weight_semi_bold)}",
+            mapOf(
+                FontAxes.WEIGHT to FontWeight.SemiBold.weight.toFloat(),
+                FontAxes.ROUNDNESS to 100f,
+            ),
         )
         googleSansFlexVariants["700"] = FontCache.ResourceFont(
             context,
             R.font.googlesansflex_variable,
             "$GOOGLE_SANS_FLEX_FAMILY ${context.getString(R.string.font_weight_bold)}",
+            mapOf(
+                FontAxes.WEIGHT to FontWeight.Bold.weight.toFloat(),
+                FontAxes.ROUNDNESS to 100f,
+            ),
         )
         listOf(
             FontCache.Family(GOOGLE_SANS_FLEX_FAMILY, googleSansFlexVariants),

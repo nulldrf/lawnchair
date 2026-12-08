@@ -430,12 +430,13 @@ class FontCache @Inject constructor(
         private val axisSettings: Map<String, Float> = emptyMap(),
     ) : TypefaceFont(createTypeface(context, resId, axisSettings)) {
 
+        private val appContext = context.applicationContext
         private val hashCode = "ResourceFont|$name|$axisSettings".hashCode()
 
         override val fullDisplayName = name
 
         @OptIn(ExperimentalTextApi::class)
-        override val composeFontFamily = FontFamily(
+        override val composeFontFamily = typeface?.let { FontFamily(it) } ?: FontFamily(
             // Don't let it fool you, removing qualifier name makes everything 10x worse
             androidx.compose.ui.text.font.Font(
                 resId = resId,
@@ -446,6 +447,14 @@ class FontCache @Inject constructor(
                 ),
             ),
         )
+
+        override fun createWithWeight(weight: Int): Font {
+            if (weight == -1) return this
+            val updatedAxes = axisSettings.toMutableMap().apply {
+                put(FontAxes.WEIGHT, weight.toFloat())
+            }
+            return ResourceFont(appContext, resId, name, updatedAxes)
+        }
 
         override fun saveToJson(obj: JSONObject) {
             super.saveToJson(obj)

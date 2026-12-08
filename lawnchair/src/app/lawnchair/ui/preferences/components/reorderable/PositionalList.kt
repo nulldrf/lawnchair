@@ -1,8 +1,11 @@
 package app.lawnchair.ui.preferences.components.reorderable
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -11,12 +14,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -38,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.OverflowMenu
 import app.lawnchair.ui.OverflowMenuScope
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
+import app.lawnchair.ui.preferences.components.layout.LocalPreferenceContainerColor
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
@@ -351,16 +359,24 @@ object PositionalListDefaults {
     @Composable
     fun containerColor(isSelfDragging: Boolean, isAnyDragging: Boolean): Color {
         return when {
-            isSelfDragging -> MaterialTheme.colorScheme.surfaceContainer
-            isAnyDragging -> MaterialTheme.colorScheme.surface
+            isSelfDragging -> MaterialTheme.colorScheme.secondaryContainer
+            isAnyDragging -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> preferenceGroupColor()
         }
     }
 
-    fun containerShape(isFirst: Boolean, isLast: Boolean, isSelfDragging: Boolean): Shape {
-        val top = if (!isFirst) 0.dp else 12.dp
-        val bottom = if (!isLast) 0.dp else 12.dp
-        return if (isSelfDragging) RoundedCornerShape(12.dp) else RoundedCornerShape(top, top, bottom, bottom)
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    @Composable
+    fun containerShape(
+        sectionIndex: Int,
+        sectionCount: Int,
+        isSelfDragging: Boolean,
+    ): Shape {
+        if (isSelfDragging) return RoundedCornerShape(24.dp)
+        return ListItemDefaults.segmentedShapes(
+            index = sectionIndex,
+            count = sectionCount.coerceAtLeast(1),
+        ).shape
     }
 }
 
@@ -378,6 +394,7 @@ object PositionalListDefaults {
  * @param contentPadding Padding applied to the underlying scrollable container.
  * @param modifier The modifier to be applied to the container.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T, K : Any> PositionalList(
     state: PositionalListState<T, K>,
@@ -407,10 +424,17 @@ fun <T, K : Any> PositionalList(
             item(key = ReorderableKey.GHOST_ACTIVE) {
                 // We treat this hint as a REORDERABLE ITEM so it can be swapped with
                 ReorderableItem(reorderableState, key = ReorderableKey.GHOST_ACTIVE) {
-                    PreferenceTemplate(
-                        title = { Text(text = stringResource(R.string.reorderable_add_hint_items)) },
+                    Surface(
+                        color = preferenceGroupColor(),
+                        shape = RoundedCornerShape(24.dp),
                         modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                    ) {
+                        CompositionLocalProvider(LocalPreferenceContainerColor provides Color.Transparent) {
+                            PreferenceTemplate(
+                                title = { Text(text = stringResource(R.string.reorderable_add_hint_items)) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -420,6 +444,8 @@ fun <T, K : Any> PositionalList(
             key = { _, item -> item.id as Any },
         ) { index, item ->
             val isActive = index < state.activeCount
+            val sectionIndex = if (isActive) index else index - state.activeCount
+            val sectionCount = if (isActive) state.activeCount else state.items.size - state.activeCount
 
             ExpandAndShrink(visible = index == state.activeCount) {
                 PreferenceGroupHeading(
@@ -443,8 +469,8 @@ fun <T, K : Any> PositionalList(
                     onActiveChange = { makeActive ->
                         state.toggleItemStatus(item.id, makeActive)
                     },
-                    isFirst = index == if (isActive) 0 else state.activeCount,
-                    isLast = index == (if (isActive) state.activeCount else state.items.size) - 1,
+                    sectionIndex = sectionIndex,
+                    sectionCount = sectionCount,
                     isAnyDragging = reorderableState.isAnyItemDragging,
                     content = itemContent,
                 )
@@ -488,14 +514,15 @@ private fun <T, K : Any> Modifier.semanticReorderActions(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer(
     item: PositionalListItem<T, K>,
     active: Boolean,
     onActiveChange: (Boolean) -> Unit,
+    sectionIndex: Int,
+    sectionCount: Int,
     modifier: Modifier = Modifier,
-    isFirst: Boolean = true,
-    isLast: Boolean = true,
     isAnyDragging: Boolean = false,
     content: @Composable ReorderableCollectionItemScope.(
         item: T,
@@ -504,40 +531,53 @@ private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer
     ) -> Unit,
 ) {
     var isSelfDragging by remember { mutableStateOf(false) }
+    val isLast = sectionIndex == sectionCount - 1
 
-    val shape = PositionalListDefaults.containerShape(isFirst, isLast, isSelfDragging)
+    val shape = PositionalListDefaults.containerShape(sectionIndex, sectionCount, isSelfDragging)
     val color by animateColorAsState(
         PositionalListDefaults.containerColor(isSelfDragging, isAnyDragging),
+        label = "PositionalItemContainerColor",
+    )
+    val shadowElevation by animateDpAsState(
+        targetValue = if (isSelfDragging) 4.dp else 0.dp,
+        label = "PositionalItemElevation",
     )
 
-    Surface(
-        color = color,
-        modifier = modifier
-            .padding(horizontal = 16.dp)
-            .clip(shape),
-    ) {
-        Column {
-            content(
-                item.data,
-                {
-                    ReorderableDragHandle(
-                        scope = this@ReorderableItemContainer,
-                        onDragStart = { isSelfDragging = true },
-                        onDragStop = { isSelfDragging = false },
-                    )
-                },
-                {
-                    IconButton(
-                        onClick = { onActiveChange(!active) },
-                    ) {
-                        Icon(
-                            imageVector = if (active) Icons.Rounded.Remove else Icons.Rounded.Add,
-                            contentDescription = stringResource(if (active) R.string.dialog_remove else R.string.add_label),
+    Column(modifier = modifier) {
+        Surface(
+            color = color,
+            shape = shape,
+            shadowElevation = shadowElevation,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .clip(shape),
+        ) {
+            CompositionLocalProvider(LocalPreferenceContainerColor provides Color.Transparent) {
+                content(
+                    item.data,
+                    {
+                        ReorderableDragHandle(
+                            scope = this@ReorderableItemContainer,
+                            onDragStart = { isSelfDragging = true },
+                            onDragStop = { isSelfDragging = false },
                         )
-                    }
-                },
-            )
-            if (!isSelfDragging && !isLast) PreferenceDivider(startIndent = 40.dp)
+                    },
+                    {
+                        IconButton(
+                            onClick = { onActiveChange(!active) },
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                imageVector = if (active) Icons.Rounded.Remove else Icons.Rounded.Add,
+                                contentDescription = stringResource(if (active) R.string.dialog_remove else R.string.add_label),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+        if (!isLast) {
+            Spacer(modifier = Modifier.height(ListItemDefaults.SegmentedGap))
         }
     }
 }

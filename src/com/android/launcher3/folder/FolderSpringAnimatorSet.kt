@@ -393,7 +393,49 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             val launcher = launcherDelegate.launcher ?: return
             // Folder scrim uses a black overlay with alpha 0→dimmed; that replaces the app drawer
             // scrim colors and starts fully transparent, so the list background disappears (#6551).
+            // Instead, spring-scale and softly dim the drawer container itself to match home depth.
             if (launcher.isInState(LauncherState.ALL_APPS)) {
+                val appsView = launcher.appsView ?: return
+                appsView.pivotX = appsView.width / 2f
+                appsView.pivotY = appsView.height / 2f
+                val dimmedAlpha = if (isDarkTheme(context)) 0.45f else 0.55f
+                playSpringAnimation(
+                    context = context,
+                    animatorSet = animatorSet,
+                    isOpening = isOpening,
+                    startDelay = 0,
+                    stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                    damping = DAMPING_LAUNCHER_SCRIM,
+                    startValue = 1f,
+                    endValue = dimmedAlpha,
+                    minVisibleChange = MIN_VISIBLE_CHANGE_ALPHA,
+                    property = VIEW_ALPHA,
+                    view = appsView,
+                )
+                playSpringAnimation(
+                    context = context,
+                    animatorSet = animatorSet,
+                    isOpening = isOpening,
+                    startDelay = 0,
+                    stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                    damping = DAMPING_LAUNCHER_SCRIM,
+                    startValue = 1f,
+                    endValue = LAUNCHER_SCALE,
+                    minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
+                    property = SCALE_PROPERTY,
+                    view = appsView,
+                )
+                if (!isOpening) {
+                    animatorSet.addListener(
+                        object : AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: Animator) {
+                                appsView.scaleX = 1f
+                                appsView.scaleY = 1f
+                                appsView.alpha = 1f
+                            }
+                        },
+                    )
+                }
                 return
             }
             val scrimView = launcher.scrimView

@@ -73,6 +73,10 @@ class FolderAnimationSpringBuilderManager(
             workspace.setPivotToScaleWithSelf(hotseat)
             WORKSPACE_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_FOLDER_ANIM).set(workspace, 1f)
             HOTSEAT_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_FOLDER_ANIM).set(hotseat, 1f)
+            launcher.appsView?.let { appsView ->
+                appsView.scaleX = 1f
+                appsView.scaleY = 1f
+            }
         }
 
         /** Resets the scrim and wallpaper zoom, which are changed by the folder animation. */
@@ -84,6 +88,12 @@ class FolderAnimationSpringBuilderManager(
             if (!launcher.isInState(LauncherState.ALL_APPS)) {
                 scrim.alpha = 1f
                 scrim.setBackgroundColor(Color.TRANSPARENT)
+            } else {
+                launcher.appsView?.let { appsView ->
+                    appsView.scaleX = 1f
+                    appsView.scaleY = 1f
+                    appsView.alpha = 1f
+                }
             }
             if (Utilities.ATLEAST_S && launcher.stateManager.state.getDepth(launcher) == 0f) {
                 for (target in launcher.depthBlurTargets) {

@@ -65,6 +65,7 @@ enum class Role(val descriptionResId: Int) {
     QuickSwitchMaintenance(descriptionResId = R.string.quickswitch_maintenance),
     Support(descriptionResId = R.string.support),
     SupportAndPr(descriptionResId = R.string.support_and_pr),
+    ForkMaintainer(descriptionResId = R.string.fork_maintainer),
 }
 
 /**

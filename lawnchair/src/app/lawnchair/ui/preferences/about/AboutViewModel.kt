@@ -80,15 +80,26 @@ class AboutViewModel(
     }
 
     private suspend fun fetchActiveContributors(): Set<String> {
-        return runCatching {
+        val upstream = runCatching {
             nightlyBuildsRepository.api.getRepositoryEvents("LawnchairLauncher", "lawnchair")
                 .map { it.actor.login.lowercase() }
-                .toSet()
-        }.getOrDefault(emptySet())
+        }.getOrDefault(emptyList())
+        val fork = runCatching {
+            nightlyBuildsRepository.api.getRepositoryEvents("nulldrf", "lawnchair")
+                .map { it.actor.login.lowercase() }
+        }.getOrDefault(emptyList())
+        return (upstream + fork).toSet()
     }
 
     companion object {
         private val team = listOf(
+            TeamMember(
+                name = "nulldrf",
+                role = Role.ForkMaintainer,
+                photoUrl = "https://avatars.githubusercontent.com/nulldrf",
+                socialUrl = "https://github.com/nulldrf",
+                githubUsername = "nulldrf",
+            ),
             TeamMember(
                 name = "Amogh Lele",
                 role = Role.Development,

@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -22,11 +24,13 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.preferences.components.layout.LocalPreferenceContainerColor
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -34,31 +38,44 @@ import com.google.android.msdl.data.model.MSDLToken
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableListItemScope
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReorderablePreferenceItem(
     isDragging: Boolean,
     modifier: Modifier = Modifier,
+    index: Int = 0,
+    count: Int = 1,
     content: @Composable () -> Unit,
 ) {
+    val shape = if (isDragging) {
+        RoundedCornerShape(24.dp)
+    } else {
+        ListItemDefaults.segmentedShapes(
+            index = index,
+            count = count.coerceAtLeast(1),
+        ).shape
+    }
     Card(
         elevation = if (isDragging) {
             CardDefaults.elevatedCardElevation()
         } else {
-            CardDefaults.cardElevation(
-                0.dp,
-            )
+            CardDefaults.cardElevation(0.dp)
         },
         colors = if (isDragging) {
-            CardDefaults.elevatedCardColors()
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            )
         } else {
             CardDefaults.cardColors(
                 containerColor = preferenceGroupColor(),
             )
         },
-        shape = if (isDragging) MaterialTheme.shapes.medium else MaterialTheme.shapes.extraSmall,
+        shape = shape,
         modifier = modifier,
     ) {
-        content()
+        CompositionLocalProvider(LocalPreferenceContainerColor provides Color.Transparent) {
+            content()
+        }
     }
 }
 

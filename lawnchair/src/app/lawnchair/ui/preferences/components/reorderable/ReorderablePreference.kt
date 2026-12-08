@@ -67,66 +67,57 @@ fun <T> ReorderablePreferenceGroup(
         PreferenceGroupHeading(
             label,
         )
-        Surface(
+        ReorderableColumn(
+            list = localItems,
             modifier = Modifier.padding(horizontal = 16.dp),
-            shape = MaterialTheme.shapes.large,
-        ) {
-            ReorderableColumn(
-                list = localItems,
-                onSettle = { fromIndex, toIndex ->
-                    val newItems = localItems.toMutableList().apply {
-                        add(toIndex, removeAt(fromIndex))
-                    }.toList()
-                    localItems = newItems
-                    onOrderChange(newItems)
-                    if (onSettle != null) {
-                        onSettle(newItems)
-                    }
-                },
-                onMove = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.DRAG_INDICATOR_DISCRETE)
-                },
-            ) { index, item, isDragging ->
-                key(item.hashCode()) {
-                    ReorderableItem {
-                        Column {
-                            ReorderablePreferenceItem(
-                                isDragging = isDragging,
-                                modifier = Modifier
-                                    .a11yDrag(
-                                        index = index,
-                                        items = items,
-                                        onMoveUp = {
-                                            localItems = it
-                                            onOrderChange(it)
-                                            if (onSettle != null) {
-                                                onSettle(it)
-                                            }
-                                        },
-                                        onMoveDown = {
-                                            localItems = it
-                                            onOrderChange(it)
-                                            if (onSettle != null) {
-                                                onSettle(it)
-                                            }
-                                        },
-                                    ),
-                            ) {
-                                itemContent(
-                                    item,
-                                    index,
-                                    isDragging,
-                                )
-                            }
-
-                            AnimatedVisibility(index != localItems.lastIndex) {
-                                Box(
-                                    Modifier
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .height(ListItemDefaults.SegmentedGap),
-                                )
-                            }
-                        }
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
+                ListItemDefaults.SegmentedGap,
+            ),
+            onSettle = { fromIndex, toIndex ->
+                val newItems = localItems.toMutableList().apply {
+                    add(toIndex, removeAt(fromIndex))
+                }.toList()
+                localItems = newItems
+                onOrderChange(newItems)
+                if (onSettle != null) {
+                    onSettle(newItems)
+                }
+            },
+            onMove = {
+                mMSDLPlayerWrapper.playToken(MSDLToken.DRAG_INDICATOR_DISCRETE)
+            },
+        ) { index, item, isDragging ->
+            key(item.hashCode()) {
+                ReorderableItem {
+                    ReorderablePreferenceItem(
+                        isDragging = isDragging,
+                        index = index,
+                        count = localItems.size,
+                        modifier = Modifier
+                            .a11yDrag(
+                                index = index,
+                                items = items,
+                                onMoveUp = {
+                                    localItems = it
+                                    onOrderChange(it)
+                                    if (onSettle != null) {
+                                        onSettle(it)
+                                    }
+                                },
+                                onMoveDown = {
+                                    localItems = it
+                                    onOrderChange(it)
+                                    if (onSettle != null) {
+                                        onSettle(it)
+                                    }
+                                },
+                            ),
+                    ) {
+                        itemContent(
+                            item,
+                            index,
+                            isDragging,
+                        )
                     }
                 }
             }

@@ -1115,6 +1115,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         RelativeLayout.LayoutParams layoutParams = (LayoutParams) v.getLayoutParams();
         layoutParams.removeRule(RelativeLayout.ABOVE);
+        layoutParams.removeRule(RelativeLayout.BELOW);
         layoutParams.removeRule(RelativeLayout.ALIGN_TOP);
         layoutParams.removeRule(RelativeLayout.ALIGN_PARENT_TOP);
     }
@@ -1392,17 +1393,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         InsettableFrameLayout.dispatchInsets(this, insets);
         if (!mSearchContainerAnimating) {
             settleSearchContainerPosition();
-        }
-
-        boolean hideHeader = PreferenceCacheExtensionsKt.firstCached(
-                pref2.getHideAppDrawerSearchBar());
-        if (hideHeader && mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()) {
-            int handleHeight = getResources().getDimensionPixelSize(
-                    R.dimen.bottom_sheet_handle_area_height);
-            mAH.forEach(adapterHolder -> {
-                adapterHolder.mPadding.top = handleHeight;
-                adapterHolder.applyPadding();
-            });
         }
     }
 

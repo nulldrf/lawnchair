@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Tətbiqləri və ya vidcetləri yenidən yerləşdirərkən səhifələr arasında keçmək üçün telefonu sola və ya sağa əyin</string>
     <string name="pan_to_move_sensitivity_label">Əyilmə həssaslığı</string>
     <string name="pan_to_move_sensor_unavailable">Hərəkət sensoru qeydiyyatdan keçirilə bilmədiyi üçün əyilmə ilə hərəkət funksiyası əlçatan deyil.</string>
-    <string name="auto_updater_label">Yeniləmələri avtomatik yoxla</string>
-    <string name="auto_updater_description">Haqqında səhifəsi açıldıqda Nightly yeniləmələrini yoxlayır</string>
     <string name="live_information_label">Canlı məlumat</string>
     <string name="live_information_description">Elanları göstərir və standart funksiya bayraqlarını təyin edir</string>
     <string name="wallpaper_blur">Divar kağızını bulanıqlaşdır (eksperimental)</string>

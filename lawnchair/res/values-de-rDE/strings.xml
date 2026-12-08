@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Neige dein Smartphone nach links oder rechts um während der Neuanordnung von Apps oder Widgets zwischen den Seiten zu wechseln</string>
     <string name="pan_to_move_sensitivity_label">Neigungsempfindlichkeit</string>
     <string name="pan_to_move_sensor_unavailable">Die Neigungsfunktion ist nicht verfügbar, da kein Bewegungssensor registriert werden konnte.</string>
-    <string name="auto_updater_label">Automatisch nach Updates suchen</string>
-    <string name="auto_updater_description">Beim Öffnen des Info-Bildschirms wird nach Nightly-Updates gesucht</string>
     <string name="live_information_label">Live-Informationen</string>
     <string name="live_information_description">Zeigt Ankündigungen an und legt die Standardmerkmale fest</string>
     <string name="wallpaper_blur">Bildschirmhintergrund unscharf machen (experimentell)</string>

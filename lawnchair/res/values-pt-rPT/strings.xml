@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Incline seu telefone para a esquerda ou direita para se mover entre as páginas durante a reorganização de aplicativos/widgets</string>
     <string name="pan_to_move_sensitivity_label">Sensibilidade de inclinação</string>
     <string name="pan_to_move_sensor_unavailable">Pan para mover está indisponível porque nenhum sensor de movimento pode ser registrado.</string>
-    <string name="auto_updater_label">Verificar atualizações automaticamente</string>
-    <string name="auto_updater_description">Verificar atualizações automaticamente ao abrir o ecrã Sobre</string>
     <string name="live_information_label">Informação em direto</string>
     <string name="live_information_description">Exibe o anúncio e define as feature flags padrão</string>
     <string name="wallpaper_blur">Desfocar o papel de parede (experimental)</string>

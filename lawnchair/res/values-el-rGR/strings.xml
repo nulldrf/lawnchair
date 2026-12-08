@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Κλίση του τηλεφώνου σας αριστερά ή δεξιά για μετακίνηση μεταξύ των σελίδων κατά την αναδιάταξη των εφαρμογών/widgets</string>
     <string name="pan_to_move_sensitivity_label">Ευαισθησία κλίσης</string>
     <string name="pan_to_move_sensor_unavailable">Η μετακίνηση με μετατόπιση δεν είναι διαθέσιμη, καθώς δεν κατέστη δυνατή η καταχώριση αισθητήρα κίνησης.</string>
-    <string name="auto_updater_label">Αυτόματος έλεγχος για ενημερώσεις</string>
-    <string name="auto_updater_description">Ελέγχει για πρώιμες ενημερώσεις κατά το άνοιγμα της οθόνης \"Πληροφορίες\"</string>
     <string name="live_information_label">Πληροφορίες ζωντανά</string>
     <string name="live_information_description">Εμφανίζει ανακοίνωση και ορίζει τις προεπιλεγμένες σημαίες λειτουργιών</string>
     <string name="wallpaper_blur">Θόλωμα ταπετσαρίας (πειραματικό)</string>

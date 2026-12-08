@@ -584,8 +584,6 @@ Essa nova versão é atualização Major e pode ser menos estável\".</string>
     <string name="pan_to_move_icon_description">Tilt your phone left or right to move between pages during rearrangement of apps/widgets</string>
     <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
     <string name="pan_to_move_sensor_unavailable">Pan to move is unavailable because no motion sensor could be registered.</string>
-    <string name="auto_updater_label">Automaticamente procurar por atualizações</string>
-    <string name="auto_updater_description">Procura por atualizações Nightly quando abrir a tela de sobre</string>
     <string name="live_information_label">Informação ao vivo</string>
     <string name="live_information_description">Mostra anúncio, e define os sinais de recurso padrão</string>
     <string name="wallpaper_blur">Desfoque no papel de parede (experimental)</string>

@@ -95,23 +95,39 @@ fun ChangesDialogContent(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val commits = changelogState?.commits
+    val releaseNotes = changelogState?.releaseNotes
+    val releaseTitle = changelogState?.releaseTitle
+    val tagName = changelogState?.tagName
+    val publishedAt = changelogState?.publishedAt
     val currentBuild = changelogState?.currentBuildNumber ?: 0
     val latestBuild = changelogState?.latestBuildNumber ?: 0
+
+    val subtitleText = when {
+        !tagName.isNullOrBlank() && !publishedAt.isNullOrBlank() ->
+            "$tagName • ${getTimeAgo(context, publishedAt)}"
+
+        !tagName.isNullOrBlank() -> tagName
+
+        latestBuild > 0 -> stringResource(
+            R.string.changes_dialog_build_format,
+            currentBuild,
+            latestBuild,
+        )
+
+        else -> null
+    }
 
     ModalBottomSheetContent(
         modifier = modifier,
         title = {
-            Text(text = stringResource(R.string.changes_dialog_title))
+            Text(text = releaseTitle ?: stringResource(R.string.changes_dialog_title))
         },
-        text = {
-            Text(
-                text = stringResource(
-                    R.string.changes_dialog_build_format,
-                    currentBuild,
-                    latestBuild,
-                ),
-            )
+        text = subtitleText?.let { subtitle ->
+            {
+                Text(text = subtitle)
+            }
         },
         content = {
             LazyColumn(
@@ -120,7 +136,20 @@ fun ChangesDialogContent(
                     .heightIn(max = 480.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
             ) {
-                if (commits != null) {
+                if (!releaseNotes.isNullOrBlank()) {
+                    item {
+                        androidx.compose.material3.Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = MaterialTheme.shapes.large,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            ReleaseNotesMarkdown(
+                                markdown = releaseNotes,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                } else if (!commits.isNullOrEmpty()) {
                     itemsIndexed(commits) { index, commit ->
                         PreferenceGroupItem(
                             cutTop = index != 0,
@@ -214,9 +243,102 @@ private fun CommitItem(
 }
 
 private fun openCommitInBrowser(context: Context, commitSha: String) {
-    val commitUrl = "https://github.com/LawnchairLauncher/lawnchair/commit/$commitSha"
+    val commitUrl = "https://github.com/nulldrf/lawnchair/commit/$commitSha"
     val intent = Intent(Intent.ACTION_VIEW, commitUrl.toUri())
     context.startActivity(intent)
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun FullChangelogSheetContent(
+    releases: List<ReleaseNoteEntry>,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+
+    ModalBottomSheetContent(
+        modifier = modifier,
+        title = {
+            Text(text = stringResource(R.string.whats_new))
+        },
+        content = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) {
+                itemsIndexed(releases) { index, release ->
+                    val shape = ListItemDefaults.segmentedShapes(
+                        index = index,
+                        count = releases.size,
+                    ).shape
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = shape,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        androidx.compose.foundation.layout.Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                        ) {
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = release.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                                androidx.compose.material3.Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                                ) {
+                                    Text(
+                                        text = release.tagName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                            if (!release.publishedAt.isNullOrBlank()) {
+                                Text(
+                                    text = getTimeAgo(context, release.publishedAt),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                            if (!release.body.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                ReleaseNotesMarkdown(markdown = release.body)
+                            }
+                        }
+                    }
+                    if (index < releases.lastIndex) {
+                        Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.FilledTonalButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(R.string.dismiss))
+            }
+        },
+    )
 }
 
 private fun getTimeAgo(context: Context, dateString: String): String {

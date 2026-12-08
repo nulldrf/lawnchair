@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -54,13 +55,22 @@ fun UpdateSection(
                 ContainedLoadingIndicator(modifier = Modifier.padding(top = 8.dp))
             }
 
-            UpdateState.UpToDate -> {
+            is UpdateState.UpToDate -> {
                 Text(
                     text = stringResource(R.string.pro_updated),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                if (updateState.releases.isNotEmpty()) {
+                    FilledTonalButton(
+                        onClick = onViewChanges,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        Text(text = stringResource(R.string.whats_new))
+                    }
+                }
             }
 
             is UpdateState.Available -> {

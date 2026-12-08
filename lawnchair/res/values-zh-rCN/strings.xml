@@ -577,8 +577,6 @@
     <string name="pan_to_move_icon_description">Tilt your phone left or right to move between pages during rearrangement of apps/widgets</string>
     <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
     <string name="pan_to_move_sensor_unavailable">Pan to move is unavailable because no motion sensor could be registered.</string>
-    <string name="auto_updater_label">自动检查更新</string>
-    <string name="auto_updater_description">打开关于屏幕时检查每日更新</string>
     <string name="live_information_label">实时信息</string>
     <string name="live_information_description">显示公告，并设置默认功能标志</string>
     <string name="wallpaper_blur">壁纸模糊 (实验性)</string>

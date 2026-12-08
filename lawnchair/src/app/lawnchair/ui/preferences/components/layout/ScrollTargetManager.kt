@@ -29,7 +29,6 @@ object ScrollKeys {
     // General
     const val THEME = "general.theme"
     const val HOME_ROTATION = "general.home_rotation"
-    const val AUTO_UPDATER = "general.auto_updater"
     const val LIVE_INFORMATION = "general.live_information"
     const val FONT_WORKSPACE = "general.font_workspace"
     const val FONT_HEADING = "general.font_heading"

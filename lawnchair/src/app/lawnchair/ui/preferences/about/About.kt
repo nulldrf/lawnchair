@@ -124,7 +124,7 @@ fun About(
                         onClick = {},
                         onLongClick = {
                             val commitUrl =
-                                "https://github.com/LawnchairLauncher/lawnchair/commit/${BuildConfig.COMMIT_HASH}"
+                                "https://github.com/nulldrf/lawnchair/commit/${BuildConfig.COMMIT_HASH}"
                             context.startActivity(Intent(Intent.ACTION_VIEW, commitUrl.toUri()))
                         },
                     ),
@@ -140,18 +140,32 @@ fun About(
                 onInstall = { viewModel.installUpdate(it) },
                 onForceInstall = { viewModel.installUpdate(it, forceInstall = true) },
                 onViewChanges = {
-                    val updateState = uiState.updateState
-                    if (updateState is UpdateState.Available) {
-                        sheetHandler.show(allowPartialExpand = true) {
-                            ChangesDialogContent(
-                                changelogState = updateState.changelogState,
-                                onDismiss = { sheetHandler.hide() },
-                                onDownload = {
-                                    viewModel.downloadUpdate()
-                                    sheetHandler.hide()
-                                },
-                            )
+                    when (val updateState = uiState.updateState) {
+                        is UpdateState.Available -> {
+                            sheetHandler.show(allowPartialExpand = true) {
+                                ChangesDialogContent(
+                                    changelogState = updateState.changelogState,
+                                    onDismiss = { sheetHandler.hide() },
+                                    onDownload = {
+                                        viewModel.downloadUpdate()
+                                        sheetHandler.hide()
+                                    },
+                                )
+                            }
                         }
+
+                        is UpdateState.UpToDate -> {
+                            if (updateState.releases.isNotEmpty()) {
+                                sheetHandler.show(allowPartialExpand = true) {
+                                    FullChangelogSheetContent(
+                                        releases = updateState.releases,
+                                        onDismiss = { sheetHandler.hide() },
+                                    )
+                                }
+                            }
+                        }
+
+                        else -> Unit
                     }
                 },
                 onDismissMajorUpdate = { viewModel.resetToDownloaded(it) },

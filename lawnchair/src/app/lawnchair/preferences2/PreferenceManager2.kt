@@ -1176,15 +1176,6 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = GestureHandlerConfig.NoOp,
     )
 
-    val autoUpdaterNightly = preference(
-        key = booleanPreferencesKey(name = "enable_nightly_auto_updater"),
-        defaultValue = if (BuildConfig.APPLICATION_ID.contains("nightly")) {
-            context.resources.getBoolean(R.bool.config_default_enable_nightly_auto_updater)
-        } else {
-            false
-        },
-    )
-
     // -----------------------------------------------------------------------
     // Migrated legacy PreferenceManager keys (86 keys)
     // -----------------------------------------------------------------------

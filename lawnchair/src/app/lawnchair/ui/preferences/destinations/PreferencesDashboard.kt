@@ -425,8 +425,6 @@ fun PreferencesDashboard(
 
     // General state
     val allowRotationAdapter = prefs2.allowRotation.getAdapter()
-    val isNightlyBuild = BuildConfig.APPLICATION_ID.contains("nightly")
-    val autoUpdaterNightlyAdapter = prefs2.autoUpdaterNightly.getAdapter()
     val liveInfoEnabledAdapter = liveInformationManager.enabled.getAdapter()
     val enableFontSelectionAdapter = prefs2.enableFontSelection.getAdapter()
     val fontSelectionEnabled = prefs2.enableFontSelection.asState().value
@@ -726,7 +724,6 @@ fun PreferencesDashboard(
         }
         g(stringResource(R.string.theme_label), "theme light dark system appearance mode", ScrollKeys.THEME)
         g(stringResource(R.string.home_screen_rotation_label), "rotate allow home screen rotation", ScrollKeys.HOME_ROTATION, toggle = allowRotationAdapter.toToggle())
-        g(stringResource(R.string.auto_updater_label), "updater nightly automatic updates", ScrollKeys.AUTO_UPDATER, visible = isNightlyBuild, toggle = autoUpdaterNightlyAdapter.toToggle())
         g(stringResource(R.string.live_information_label), "live information announcements news updater", ScrollKeys.LIVE_INFORMATION, toggle = liveInfoEnabledAdapter.toToggle())
         g(stringResource(R.string.fontWorkspace), "font customization general typography typeface", ScrollKeys.FONT_WORKSPACE, visible = fontSelectionEnabled)
         g(stringResource(R.string.fontHeading), "font customization headings typography typeface", ScrollKeys.FONT_HEADING, visible = fontSelectionEnabled)

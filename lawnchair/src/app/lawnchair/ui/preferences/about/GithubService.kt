@@ -20,7 +20,7 @@ import retrofit2.http.Url
  * It uses Retrofit for making HTTP requests and kotlinx.serialization for JSON parsing.
  */
 interface GitHubService {
-    @GET("repos/LawnchairLauncher/lawnchair/releases")
+    @GET("repos/nulldrf/lawnchair/releases?per_page=100")
     suspend fun getReleases(): List<GitHubRelease>
 
     @GET("repos/{owner}/{repo}/events")
@@ -60,8 +60,16 @@ data class GitHubRelease(
     @SerialName("tag_name")
     val tagName: String,
     @SerialName("target_commitish")
-    val targetCommitish: String,
-    val assets: List<GitHubAsset>,
+    val targetCommitish: String = "",
+    val name: String? = null,
+    val body: String? = null,
+    val draft: Boolean = false,
+    val prerelease: Boolean = false,
+    @SerialName("html_url")
+    val htmlUrl: String? = null,
+    @SerialName("published_at")
+    val publishedAt: String? = null,
+    val assets: List<GitHubAsset> = emptyList(),
 ) {
     /**
      * Represents an asset associated with a GitHub release.

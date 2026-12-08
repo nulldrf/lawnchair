@@ -595,8 +595,6 @@
     <string name="pan_to_move_icon_description">Nakloňte telefón doľava alebo doprava, aby ste sa počas presúvania aplikácií či widgetov presunuli medzi stránkami</string>
     <string name="pan_to_move_sensitivity_label">Citlivosť náklonu</string>
     <string name="pan_to_move_sensor_unavailable">Pohyb do strán nie je k dispozícii, pretože sa nepodarilo zaregistrovať žiadny snímač pohybu.</string>
-    <string name="auto_updater_label">Automaticky kontrolovať aktualizácie</string>
-    <string name="auto_updater_description">Pri otvorení ponuky „O aplikácii“ kontroluje dostupné aktualizácie z kanála Nightly</string>
     <string name="live_information_label">Aktuálne informácie</string>
     <string name="live_information_description">Zobrazí oznámenie a nastaví predvolené príznaky funkcií</string>
     <string name="wallpaper_blur">Rozmazať pozadie (experimentálne)</string>

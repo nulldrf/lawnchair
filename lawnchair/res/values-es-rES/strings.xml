@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Tilt your phone left or right to move between pages during rearrangement of apps/widgets</string>
     <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
     <string name="pan_to_move_sensor_unavailable">Pan to move is unavailable because no motion sensor could be registered.</string>
-    <string name="auto_updater_label">Buscar actualizaciones automáticamente</string>
-    <string name="auto_updater_description">Busca actualizaciones Nightly al abrir la pantalla Acerca de</string>
     <string name="live_information_label">Información en vivo</string>
     <string name="live_information_description">Muestra anuncios y establece las marcas de función predeterminadas</string>
     <string name="wallpaper_blur">Desenfocar fondo de pantalla (experimental)</string>

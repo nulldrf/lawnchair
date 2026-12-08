@@ -133,15 +133,6 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
         }
 
         PreferenceGroup(heading = stringResource(id = R.string.updater)) {
-            if (BuildConfig.APPLICATION_ID.contains("nightly")) {
-                ScrollAnchor(ScrollKeys.AUTO_UPDATER, scrollState) {
-                    SwitchPreference(
-                        adapter = prefs2.autoUpdaterNightly.getAdapter(),
-                        label = stringResource(id = R.string.auto_updater_label),
-                        description = stringResource(id = R.string.auto_updater_description),
-                    )
-                }
-            }
             ScrollAnchor(ScrollKeys.LIVE_INFORMATION, scrollState) {
                 SwitchPreference(
                     adapter = liveInfoManager.enabled.getAdapter(),

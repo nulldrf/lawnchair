@@ -29,7 +29,7 @@ class NightlyBuildsRepository(
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val updateState: StateFlow<UpdateState>
-        field = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
+        field = MutableStateFlow<UpdateState>(UpdateState.UpToDate())
 
     private var currentBuildNumber: Int = 0
     private var latestBuildNumber: Int = 0
@@ -40,50 +40,73 @@ class NightlyBuildsRepository(
             updateState.update { UpdateState.Checking }
             try {
                 val releases = api.getReleases()
-                val nightly = releases.firstOrNull { it.tagName == "nightly" }
-                val asset = nightly?.assets?.firstOrNull()
+                val publishedReleases = releases.filter { !it.draft }
+                val releaseEntries = publishedReleases.map { release ->
+                    ReleaseNoteEntry(
+                        title = release.name?.takeIf { it.isNotBlank() } ?: release.tagName,
+                        tagName = release.tagName,
+                        body = release.body?.trim()?.takeIf { it.isNotEmpty() },
+                        url = release.htmlUrl,
+                        publishedAt = release.publishedAt,
+                    )
+                }
+                val latestRelease = publishedReleases.firstOrNull { release ->
+                    release.assets.any { it.name.endsWith(".apk", ignoreCase = true) }
+                }
+                val asset = latestRelease?.let { selectApkAsset(it.assets) }
 
-                val majorVersion = applicationContext.getApkVersionComparison().first[0]
-                val expectedBranch = "$majorVersion-dev"
-
-                if (nightly != null && nightly.targetCommitish != expectedBranch) {
-                    Log.d(TAG, "Skipping update from branch ${nightly.targetCommitish}, expected $expectedBranch")
-                    updateState.update { UpdateState.Disabled(UpdateDisabledReason.MAJOR_IS_NEWER) }
+                if (latestRelease == null || asset == null) {
+                    updateState.update { UpdateState.UpToDate(releases = releaseEntries) }
                     return@launch
                 }
 
-                // As of now the version string looks like this (CI builds only):
-                // <major>.<branch>.(#<CI build number>)
-                // This is done inside build.gradle in the source root. Reflect
-                // changes from there if needed.
-                currentBuildNumber = BuildConfig.VERSION_DISPLAY_NAME
-                    .substringAfterLast("#")
-                    .removeSuffix(")")
-                    .toIntOrNull() ?: 0
-                latestBuildNumber =
-                    asset?.name?.substringAfter("_")?.substringBefore("-")?.toIntOrNull() ?: 0
+                val currentParsed = applicationContext.getApkVersionComparison().first
+                val currentMajor = currentParsed.getOrNull(0) ?: 0
+                val currentMinor = currentParsed.getOrNull(1) ?: 0
+                val currentPatch = currentParsed.getOrNull(4) ?: 0
 
-                if (asset != null && latestBuildNumber > currentBuildNumber) {
-                    val commitList = getCommitsSinceCurrentVersion()
+                currentBuildNumber = BuildConfig.VERSION_DISPLAY_NAME
+                    .substringAfterLast("#", "")
+                    .removeSuffix(")")
+                    .toIntOrNull() ?: currentPatch
+
+                val releaseVersion = parseReleaseVersion(latestRelease.tagName, asset.name)
+                latestBuildNumber = releaseVersion.patch
+
+                val isNewer = isReleaseNewer(
+                    releaseVersion = releaseVersion,
+                    currentMajor = currentMajor,
+                    currentMinor = currentMinor,
+                    currentBuild = currentBuildNumber,
+                )
+
+                if (isNewer) {
+                    val releaseNotes = latestRelease.body?.trim()?.takeIf { it.isNotEmpty() }
+                    val commitList = if (releaseNotes == null) {
+                        getCommitsSinceCurrentVersion(latestRelease.targetCommitish)
+                    } else {
+                        emptyList()
+                    }
 
                     updateState.update {
                         UpdateState.Available(
-                            asset.name,
-                            asset.browserDownloadUrl,
-                            changelogState = if (commitList != null) {
-                                ChangelogState(
-                                    commits = commitList,
-                                    currentBuildNumber = currentBuildNumber,
-                                    latestBuildNumber = latestBuildNumber,
-                                )
-                            } else {
-                                null
-                            },
+                            name = asset.name,
+                            url = asset.browserDownloadUrl,
+                            changelogState = ChangelogState(
+                                releaseTitle = latestRelease.name?.takeIf { it.isNotBlank() } ?: latestRelease.tagName,
+                                tagName = latestRelease.tagName,
+                                releaseNotes = releaseNotes,
+                                releaseUrl = latestRelease.htmlUrl,
+                                publishedAt = latestRelease.publishedAt,
+                                commits = commitList.orEmpty(),
+                                currentBuildNumber = currentBuildNumber,
+                                latestBuildNumber = latestBuildNumber,
+                            ),
                             expectedSha256 = asset.sha256Hash,
                         )
                     }
                 } else {
-                    updateState.update { UpdateState.UpToDate }
+                    updateState.update { UpdateState.UpToDate(releases = releaseEntries) }
                 }
             } catch (e: Exception) {
                 when (e) {
@@ -98,6 +121,49 @@ class NightlyBuildsRepository(
                 updateState.update { UpdateState.Failed }
             }
         }
+    }
+
+    private fun selectApkAsset(assets: List<GitHubRelease.GitHubAsset>): GitHubRelease.GitHubAsset? {
+        val apkAssets = assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+        if (apkAssets.isEmpty()) return null
+        val channel = when {
+            BuildConfig.APPLICATION_ID.endsWith(".nightly") -> "nightly"
+            BuildConfig.APPLICATION_ID.endsWith(".play") -> "play"
+            else -> "github"
+        }
+        return apkAssets.firstOrNull { it.name.contains(".$channel.", ignoreCase = true) }
+            ?: apkAssets.firstOrNull { it.name.contains(channel, ignoreCase = true) }
+            ?: apkAssets.first()
+    }
+
+    private data class ParsedVersion(val major: Int, val minor: Int, val patch: Int)
+
+    private fun parseReleaseVersion(tagName: String, assetName: String): ParsedVersion {
+        val cleanedTag = tagName.trim().removePrefix("v").removePrefix("V")
+        val tagNumbers = Regex("\\d+").findAll(cleanedTag).map { it.value.toIntOrNull() ?: 0 }.toList()
+        val major = tagNumbers.getOrNull(0) ?: 0
+        val minor = tagNumbers.getOrNull(1) ?: 0
+        val patchFromTag = tagNumbers.getOrNull(2)
+        val patchFromAsset = assetName.substringAfter("_", "")
+            .substringBefore("-")
+            .toIntOrNull()
+        val patch = patchFromTag ?: patchFromAsset ?: 0
+        return ParsedVersion(major, minor, patch)
+    }
+
+    private fun isReleaseNewer(
+        releaseVersion: ParsedVersion,
+        currentMajor: Int,
+        currentMinor: Int,
+        currentBuild: Int,
+    ): Boolean {
+        if (releaseVersion.major != currentMajor) {
+            return releaseVersion.major > currentMajor
+        }
+        if (releaseVersion.minor != currentMinor) {
+            return releaseVersion.minor > currentMinor
+        }
+        return releaseVersion.patch > currentBuild
     }
 
     fun downloadUpdate() {
@@ -149,22 +215,18 @@ class NightlyBuildsRepository(
         updateState.update { UpdateState.Downloaded(file) }
     }
 
-    private suspend fun getCommitsSinceCurrentVersion(): List<GitHubCommit>? {
+    private suspend fun getCommitsSinceCurrentVersion(targetBranch: String): List<GitHubCommit>? {
         return try {
             val majorVersion = applicationContext.getApkVersionComparison().first[0]
-            val branch = "$majorVersion-dev"
+            val branch = targetBranch.takeIf { it.isNotBlank() } ?: "$majorVersion-dev"
 
-            // Get the latest commits (last 100)
-            val commits = api.getRepositoryCommits("LawnchairLauncher", "lawnchair", branch)
+            val commits = api.getRepositoryCommits(REPO_OWNER, REPO_NAME, branch)
 
-            // Find the index of current commit
             val currentIndex = commits.indexOfFirst { it.sha.startsWith(currentCommitHash) }
 
             if (currentIndex > 0) {
-                // Return all commits newer than current version
                 commits.take(currentIndex)
             } else {
-                // If current commit not found, show last N commits
                 commits.take(MAX_FALLBACK_COMMITS)
             }
         } catch (e: Exception) {
@@ -220,6 +282,8 @@ class NightlyBuildsRepository(
 
     companion object {
         private const val TAG = "NightlyBuildsRepository"
+        private const val REPO_OWNER = "nulldrf"
+        private const val REPO_NAME = "lawnchair"
     }
 }
 

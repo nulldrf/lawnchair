@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Penchez votre téléphone vers la gauche ou la droite pour changer de page en réorganisant vos applis/widgets</string>
     <string name="pan_to_move_sensitivity_label">Sensibilité à l\'inclinaison</string>
     <string name="pan_to_move_sensor_unavailable">Incliner pour changer de page est indisponible car aucun capteur de mouvements n\'a pu être enregistré.</string>
-    <string name="auto_updater_label">Rechercher automatiquement les mises à jour</string>
-    <string name="auto_updater_description">Rechercher une mise à jour Nightly en ouvrant l\'écran À propos</string>
     <string name="live_information_label">Informations en direct</string>
     <string name="live_information_description">Afficher les annonces et définir les flags de fonctionnalités par défaut</string>
     <string name="wallpaper_blur">Flouter le fond d\'écran (expérimental)</string>

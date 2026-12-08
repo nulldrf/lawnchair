@@ -578,8 +578,6 @@
     <string name="pan_to_move_icon_description">Tilt your phone left or right to move between pages during rearrangement of apps/widgets</string>
     <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
     <string name="pan_to_move_sensor_unavailable">Pan to move is unavailable because no motion sensor could be registered.</string>
-    <string name="auto_updater_label">업데이트 자동 확인</string>
-    <string name="auto_updater_description">정보 화면을 열 때 Nightly 업데이트 확인</string>
     <string name="live_information_label">실시간 정보</string>
     <string name="live_information_description">공지를 표시하고, 기본 기능 플래그를 설정</string>
     <string name="wallpaper_blur">배경화면 흐림 효과 (실험적 기능)</string>

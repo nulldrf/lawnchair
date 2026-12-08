@@ -577,8 +577,6 @@
     <string name="pan_to_move_icon_description">Tilt your phone left or right to move between pages during rearrangement of apps/widgets</string>
     <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
     <string name="pan_to_move_sensor_unavailable">Pan to move is unavailable because no motion sensor could be registered.</string>
-    <string name="auto_updater_label">自動的にアップデートを確認</string>
-    <string name="auto_updater_description">「このアプリについて」の画面を開くときNightlyのアップデートを確認します</string>
     <string name="live_information_label">ライブ情報</string>
     <string name="live_information_description">お知らせを表示し、デフォルトの機能フラグを設定します</string>
     <string name="wallpaper_blur">ぼやけた壁紙 (実験的な機能)</string>

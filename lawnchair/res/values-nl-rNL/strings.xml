@@ -583,8 +583,6 @@
     <string name="pan_to_move_icon_description">Kantel je telefoon naar links of rechts om tussen pagina\'s te bewegen tijdens het opnieuw inrichten van apps/widgets</string>
     <string name="pan_to_move_sensitivity_label">Kantelgevoeligheid</string>
     <string name="pan_to_move_sensor_unavailable">Niet beschikbaar omdat er geen bewegingssensor geregistreerd kon worden.</string>
-    <string name="auto_updater_label">Automatisch op updates controleren</string>
-    <string name="auto_updater_description">Controleert op Nightly-updates bij het openen van het Over scherm</string>
     <string name="live_information_label">Huidige informatie</string>
     <string name="live_information_description">Geeft aankondiging weer en stelt de standaard functievlaggen in</string>
     <string name="wallpaper_blur">Achtergrond vervagen (experimenteel)</string>

@@ -96,8 +96,8 @@ sealed interface UpdateState {
     /** The update checker is currently checking for updates. */
     data object Checking : UpdateState
 
-    /** The application is up to date, no new updates available. */
-    data object UpToDate : UpdateState
+    /** The application is up to date, carrying full release notes for "What's new". */
+    data class UpToDate(val releases: List<ReleaseNoteEntry> = emptyList()) : UpdateState
 
     /**
      * A new update is available. Contains the name and URL of the update.
@@ -140,7 +140,20 @@ enum class UpdateDisabledReason {
     MAJOR_IS_NEWER,
 }
 
+data class ReleaseNoteEntry(
+    val title: String,
+    val tagName: String,
+    val body: String? = null,
+    val url: String? = null,
+    val publishedAt: String? = null,
+)
+
 data class ChangelogState(
+    val releaseTitle: String? = null,
+    val tagName: String? = null,
+    val releaseNotes: String? = null,
+    val releaseUrl: String? = null,
+    val publishedAt: String? = null,
     val commits: List<GitHubCommit> = emptyList(),
     val currentBuildNumber: Int = 0,
     val latestBuildNumber: Int = 0,

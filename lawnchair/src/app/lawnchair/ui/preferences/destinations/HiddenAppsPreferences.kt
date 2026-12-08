@@ -19,11 +19,16 @@ package app.lawnchair.ui.preferences.destinations
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
@@ -128,6 +134,7 @@ fun HiddenAppsPreferences(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ListSortingOptions(
     originalList: List<App>,
@@ -139,6 +146,8 @@ private fun ListSortingOptions(
     OverflowMenuGrouped(modifier) {
         DropdownMenuGroup(
             shapes = MenuDefaults.groupShape(0, 2),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.widthIn(min = 196.dp),
         ) {
             DropdownMenuItem(
                 onClick = {
@@ -149,6 +158,13 @@ private fun ListSortingOptions(
                         .toSet()
                     onUpdateList(inverseSelection)
                     hideMenu()
+                },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_symbol_swap_horiz),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
                 },
                 text = {
                     Text(stringResource(R.string.inverse_selection))
@@ -172,6 +188,13 @@ private fun ListSortingOptions(
                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     hideMenu()
                 },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_symbol_select_all),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 text = {
                     Text(
                         stringResource(if (selectedAll) R.string.deselect_all else R.string.select_all),
@@ -184,14 +207,26 @@ private fun ListSortingOptions(
 
         DropdownMenuGroup(
             shapes = MenuDefaults.groupShape(1, 2),
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            modifier = Modifier.widthIn(min = 196.dp),
         ) {
             DropdownMenuItem(
                 onClick = {
                     mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
-                    onUpdateList(
-                        emptySet(),
+                    onUpdateList(emptySet())
+                    hideMenu()
+                },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_symbol_restart_alt),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
                     )
                 },
+                colors = MenuDefaults.itemColors(
+                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                    leadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
                 text = {
                     Text(stringResource(R.string.action_reset))
                 },

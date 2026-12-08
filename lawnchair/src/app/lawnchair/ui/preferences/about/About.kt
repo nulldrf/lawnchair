@@ -27,12 +27,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -53,16 +55,20 @@ import app.lawnchair.preferences2.firstCached
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
+import app.lawnchair.ui.preferences.components.layout.LazyScrollHighlight
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
+import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
+import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.navigation.AboutLicenses
 import app.lawnchair.ui.util.bottomSheetHandler
 import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieDrawable
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
+import kotlinx.coroutines.delay
 
 @Composable
 fun About(
@@ -74,11 +80,53 @@ fun About(
     val sheetHandler = bottomSheetHandler
 
     val prefs: PreferenceManager2 = PreferenceManager2.getInstance(context)
+    val listState = rememberLazyListState()
+    val scrollTarget = rememberPreferenceScrollState()
+
+    LaunchedEffect(
+        scrollTarget.scrollKey,
+        uiState.coreTeam.size,
+        uiState.supportAndPr.size,
+        uiState.bottomLinks.size,
+    ) {
+        val key = scrollTarget.scrollKey ?: return@LaunchedEffect
+        val communityStartIndex = 12 + uiState.coreTeam.size + uiState.supportAndPr.size
+        val legalHeadingIndex = communityStartIndex + uiState.bottomLinks.size
+        val targetIndex = when (key) {
+            ScrollKeys.ABOUT_TOP_LINKS -> 8
+
+            ScrollKeys.ABOUT_TELEGRAM -> {
+                val offset = uiState.bottomLinks.indexOfFirst { it.labelResId == R.string.telegram }
+                if (offset >= 0) communityStartIndex + offset else -1
+            }
+
+            ScrollKeys.ABOUT_DISCORD -> {
+                val offset = uiState.bottomLinks.indexOfFirst { it.labelResId == R.string.discord }
+                if (offset >= 0) communityStartIndex + offset else -1
+            }
+
+            ScrollKeys.ABOUT_X_TWITTER -> {
+                val offset = uiState.bottomLinks.indexOfFirst { it.labelResId == R.string.x_twitter }
+                if (offset >= 0) communityStartIndex + offset else -1
+            }
+
+            ScrollKeys.ABOUT_ACKNOWLEDGEMENTS -> legalHeadingIndex + 1
+
+            ScrollKeys.ABOUT_PRIVACY_POLICY -> legalHeadingIndex + 3
+
+            else -> -1
+        }
+        if (targetIndex >= 0) {
+            delay(250)
+            listState.animateScrollToItem(targetIndex)
+        }
+    }
 
     PreferenceLayoutLazyColumn(
         label = stringResource(id = R.string.about_label),
         modifier = modifier,
         backArrowVisible = !LocalIsExpandedScreen.current,
+        state = listState,
     ) {
         item {
             Spacer(Modifier.padding(top = 8.dp))
@@ -175,18 +223,20 @@ fun About(
             Spacer(modifier = Modifier.requiredHeight(16.dp))
         }
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            ) {
-                uiState.topLinks.forEach { link ->
-                    LawnchairLink(
-                        iconResId = link.iconResId,
-                        label = stringResource(id = link.labelResId),
-                        modifier = Modifier.weight(weight = 1f),
-                        url = link.url,
-                    )
+            LazyScrollHighlight(ScrollKeys.ABOUT_TOP_LINKS, scrollTarget) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    uiState.topLinks.forEach { link ->
+                        LawnchairLink(
+                            iconResId = link.iconResId,
+                            label = stringResource(id = link.labelResId),
+                            modifier = Modifier.weight(weight = 1f),
+                            url = link.url,
+                        )
+                    }
                 }
             }
         }
@@ -212,11 +262,27 @@ fun About(
             heading = { stringResource(id = R.string.community) },
             key = { _, it -> it.labelResId },
         ) { _, it ->
-            HorizontalLawnchairLink(
-                iconResId = it.iconResId,
-                label = stringResource(id = it.labelResId),
-                url = it.url,
-            )
+            val highlightKey = when (it.labelResId) {
+                R.string.telegram -> ScrollKeys.ABOUT_TELEGRAM
+                R.string.discord -> ScrollKeys.ABOUT_DISCORD
+                R.string.x_twitter -> ScrollKeys.ABOUT_X_TWITTER
+                else -> null
+            }
+            if (highlightKey != null) {
+                LazyScrollHighlight(highlightKey, scrollTarget) {
+                    HorizontalLawnchairLink(
+                        iconResId = it.iconResId,
+                        label = stringResource(id = it.labelResId),
+                        url = it.url,
+                    )
+                }
+            } else {
+                HorizontalLawnchairLink(
+                    iconResId = it.iconResId,
+                    label = stringResource(id = it.labelResId),
+                    url = it.url,
+                )
+            }
         }
         item {
             PreferenceGroupHeading(stringResource(R.string.legal))
@@ -226,10 +292,12 @@ fun About(
                 cutTop = false,
                 cutBottom = true,
             ) {
-                NavigationActionPreference(
-                    label = stringResource(id = R.string.acknowledgements),
-                    destination = AboutLicenses,
-                )
+                LazyScrollHighlight(ScrollKeys.ABOUT_ACKNOWLEDGEMENTS, scrollTarget) {
+                    NavigationActionPreference(
+                        label = stringResource(id = R.string.acknowledgements),
+                        destination = AboutLicenses,
+                    )
+                }
             }
         }
         item {
@@ -240,16 +308,18 @@ fun About(
                 cutTop = true,
                 cutBottom = false,
             ) {
-                ClickablePreference(
-                    label = stringResource(id = R.string.privacy_policy),
-                    onClick = {
-                        val webpage = PRIVACY_POLICY.toUri()
-                        val intent = Intent(Intent.ACTION_VIEW, webpage)
-                        if (intent.resolveActivity(context.packageManager) != null) {
-                            context.startActivity(intent)
-                        }
-                    },
-                )
+                LazyScrollHighlight(ScrollKeys.ABOUT_PRIVACY_POLICY, scrollTarget) {
+                    ClickablePreference(
+                        label = stringResource(id = R.string.privacy_policy),
+                        onClick = {
+                            val webpage = PRIVACY_POLICY.toUri()
+                            val intent = Intent(Intent.ACTION_VIEW, webpage)
+                            if (intent.resolveActivity(context.packageManager) != null) {
+                                context.startActivity(intent)
+                            }
+                        },
+                    )
+                }
             }
         }
     }

@@ -236,15 +236,29 @@ object ScrollKeys {
     const val RESTART = "extras.restart"
     const val APP_INFO = "extras.app_info"
 
+    // App drawer -> Folders
+    const val DRAWER_FOLDER_HIDE_APPS = "drawer.folders.hide_apps"
+    const val DRAWER_FOLDER_HIDE_SINGLE = "drawer.folders.hide_single"
+
     // Experimental features
     const val FONT_PICKER = "exp.font_picker"
     const val MAX_GRID_SIZE = "exp.max_grid"
     const val DECK_LAYOUT = "exp.deck_layout"
+    const val EXP_FOLDER_ANIM_SPEED = "exp.folder_anim_speed"
+    const val EXP_ALWAYS_DEFAULT_HOME_PAGE = "exp.always_default_home_page"
     const val EXP_WALLPAPER_BLUR = "exp.wallpaper_blur"
     const val EXP_WALLPAPER_BLUR_AMOUNT = "exp.wallpaper_blur_amount"
     const val EXP_WALLPAPER_BLUR_FACTOR = "exp.wallpaper_blur_factor"
     const val GNC = "exp.gnc"
     const val VIBRATION_FEEDBACK_LEVEL = "exp.vibration_feedback_level"
+
+    // About
+    const val ABOUT_TOP_LINKS = "about.top_links"
+    const val ABOUT_TELEGRAM = "about.telegram"
+    const val ABOUT_DISCORD = "about.discord"
+    const val ABOUT_X_TWITTER = "about.x_twitter"
+    const val ABOUT_ACKNOWLEDGEMENTS = "about.acknowledgements"
+    const val ABOUT_PRIVACY_POLICY = "about.privacy_policy"
 }
 
 // Passes a one-shot scroll target key from settings search to the destination screen.
@@ -257,7 +271,9 @@ object ScrollTargetManager {
 }
 
 // Holds the consumed scroll target key for the current destination screen.
-class PreferenceScrollState(val scrollKey: String?)
+class PreferenceScrollState(val scrollKey: String?) {
+    internal var hasHighlighted: Boolean = false
+}
 
 @Composable
 fun rememberPreferenceScrollState(): PreferenceScrollState {
@@ -336,6 +352,47 @@ fun ScrollAnchor(
             .onGloballyPositioned { coords ->
                 itemYInRoot = coords.positionInRoot().y
                 if (!isPositioned) isPositioned = true
+            },
+    ) {
+        content()
+    }
+}
+
+/**
+ * Briefly highlights [content] inside a LazyColumn once scrolled into view when [key] matches [state.scrollKey].
+ */
+@Composable
+fun LazyScrollHighlight(
+    key: String,
+    state: PreferenceScrollState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (state.scrollKey != key) {
+        content()
+        return
+    }
+
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val alpha = remember { Animatable(0f) }
+
+    LaunchedEffect(key) {
+        if (state.hasHighlighted) return@LaunchedEffect
+        state.hasHighlighted = true
+        delay(350)
+        alpha.animateTo(1f, tween(180))
+        delay(600)
+        alpha.animateTo(0f, tween(600))
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawWithContent {
+                drawContent()
+                if (alpha.value > 0f) {
+                    drawRect(color = primaryColor, alpha = alpha.value * 0.18f)
+                }
             },
     ) {
         content()

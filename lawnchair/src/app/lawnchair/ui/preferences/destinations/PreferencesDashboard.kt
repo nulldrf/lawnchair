@@ -165,6 +165,7 @@ import app.lawnchair.ui.preferences.data.liveinfo.SyncLiveInformation
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
 import app.lawnchair.ui.preferences.navigation.About
 import app.lawnchair.ui.preferences.navigation.AppDrawer
+import app.lawnchair.ui.preferences.navigation.AppDrawerFolder
 import app.lawnchair.ui.preferences.navigation.BackupAndRestore
 import app.lawnchair.ui.preferences.navigation.Dock
 import app.lawnchair.ui.preferences.navigation.ExperimentalFeatures
@@ -919,6 +920,10 @@ fun PreferencesDashboard(
                 a(stringResource(R.string.prediction_weighted_usage_stats_label), "weighted usage stats predictions", ScrollKeys.PREDICTION_WEIGHTED_USAGE, visible = globalPredictionEnabled && predictionModeValue == LawnchairPredictor, route = Predictions, breadcrumb = breadcrumbPredictions)
                 a(stringResource(R.string.dismissed_prediction_apps_label), "dismissed prediction apps hidden suggestions", ScrollKeys.PREDICTION_DISMISSED_APPS, visible = globalPredictionEnabled && predictionModeValue == LawnchairPredictor, route = Predictions, breadcrumb = breadcrumbPredictions)
             }
+
+            val breadcrumbDrawerFolders = "$labelAppDrawer › ${stringResource(R.string.app_drawer_folder)}"
+            a(stringResource(R.string.apps_in_folder_label), "hide folder apps app drawer folders exclude", ScrollKeys.DRAWER_FOLDER_HIDE_APPS, visible = drawerListEnabled, route = AppDrawerFolder, breadcrumb = breadcrumbDrawerFolders)
+            a(stringResource(R.string.hide_single_app_folders_label), "hide single app folders one app drawer", ScrollKeys.DRAWER_FOLDER_HIDE_SINGLE, visible = drawerListEnabled, route = AppDrawerFolder, breadcrumb = breadcrumbDrawerFolders)
         }
 
         fun sd(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
@@ -1013,6 +1018,8 @@ fun PreferencesDashboard(
         e(stringResource(R.string.font_picker_label), "font customization typography typeface heading body weight", ScrollKeys.FONT_PICKER, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = enableFontSelectionAdapter.toToggle())
         e(stringResource(R.string.workspace_increase_max_grid_size_label), "max grid size 20x20 increase workspace", ScrollKeys.MAX_GRID_SIZE, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = workspaceIncreaseMaxGridSizeAdapter.toToggle())
         e(stringResource(R.string.show_deck_layout), "deck layout drawerless no app drawer all apps home", ScrollKeys.DECK_LAYOUT, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = showDeckLayoutAdapter.toToggle())
+        e(stringResource(R.string.folder_animation_speed_label), "folder animation speed duration fast slow smooth experimental", ScrollKeys.EXP_FOLDER_ANIM_SPEED, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
+        e(stringResource(R.string.always_use_default_home_page_label), "always use default home page screen experimental", ScrollKeys.EXP_ALWAYS_DEFAULT_HOME_PAGE, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
         e(stringResource(R.string.wallpaper_blur), "blur wallpaper background frosted experimental", ScrollKeys.EXP_WALLPAPER_BLUR, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = wallpaperBlurToggle)
         e(stringResource(R.string.wallpaper_background_blur), "wallpaper blur amount intensity strength", ScrollKeys.EXP_WALLPAPER_BLUR_AMOUNT, visible = canWallpaperBlur, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
         e(stringResource(R.string.wallpaper_background_blur_factor), "wallpaper blur factor threshold", ScrollKeys.EXP_WALLPAPER_BLUR_FACTOR, visible = canWallpaperBlur, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
@@ -1020,16 +1027,16 @@ fun PreferencesDashboard(
         e(stringResource(R.string.vibration_feedback_level_label), "haptic vibration feedback level msdl", ScrollKeys.VIBRATION_FEEDBACK_LEVEL, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
 
         fun ab(label: String, kw: String = "", sk: String? = null) = add(SearchableEntry(label, kw, labelAbout, R.drawable.ic_about, About, sk))
-        ab(stringResource(R.string.news), "news announcements updates channel")
-        ab(stringResource(R.string.support), "support help faq")
-        ab(stringResource(R.string.github), "github source code repository")
-        ab(stringResource(R.string.translate), "translate crowdin localization")
-        ab(stringResource(R.string.donate), "donate open collective sponsor")
-        ab(stringResource(R.string.telegram), "telegram community chat news channel")
-        ab(stringResource(R.string.discord), "discord community server chat")
-        ab(stringResource(R.string.x_twitter), "x twitter social")
-        ab(stringResource(R.string.acknowledgements), "acknowledgements credits libraries third party")
-        ab(stringResource(R.string.privacy_policy), "privacy policy data collection")
+        ab(stringResource(R.string.news), "news announcements updates channel", ScrollKeys.ABOUT_TOP_LINKS)
+        ab(stringResource(R.string.support), "support help faq", ScrollKeys.ABOUT_TOP_LINKS)
+        ab(stringResource(R.string.github), "github source code repository", ScrollKeys.ABOUT_TOP_LINKS)
+        ab(stringResource(R.string.translate), "translate crowdin localization", ScrollKeys.ABOUT_TOP_LINKS)
+        ab(stringResource(R.string.donate), "donate open collective sponsor", ScrollKeys.ABOUT_TOP_LINKS)
+        ab(stringResource(R.string.telegram), "telegram community chat news channel", ScrollKeys.ABOUT_TELEGRAM)
+        ab(stringResource(R.string.discord), "discord community server chat", ScrollKeys.ABOUT_DISCORD)
+        ab(stringResource(R.string.x_twitter), "x twitter social", ScrollKeys.ABOUT_X_TWITTER)
+        ab(stringResource(R.string.acknowledgements), "acknowledgements credits libraries third party legal", ScrollKeys.ABOUT_ACKNOWLEDGEMENTS)
+        ab(stringResource(R.string.privacy_policy), "privacy policy data collection legal", ScrollKeys.ABOUT_PRIVACY_POLICY)
     }
 
     val isDebugBuild = BuildConfig.APPLICATION_ID.contains("nightly") || BuildConfig.DEBUG

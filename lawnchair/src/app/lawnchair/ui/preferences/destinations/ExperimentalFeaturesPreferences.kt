@@ -79,17 +79,21 @@ fun ExperimentalFeaturesPreferences(
                 )
             }
             /* TODO: Make this stable in the next version of Lawnchair 16 */
-            ListPreference(
-                adapter = prefs2.folderAnimationSpeed.getAdapter(),
-                entries = FolderAnimationSpeed.entries(),
-                label = stringResource(R.string.folder_animation_speed_label),
-            )
+            ScrollAnchor(ScrollKeys.EXP_FOLDER_ANIM_SPEED, scrollState) {
+                ListPreference(
+                    adapter = prefs2.folderAnimationSpeed.getAdapter(),
+                    entries = FolderAnimationSpeed.entries(),
+                    label = stringResource(R.string.folder_animation_speed_label),
+                )
+            }
             // Promote when we found a more permanent place for this feature.
-            SwitchPreference(
-                adapter = prefs2.alwaysUseDefaultHomePage.getAdapter(),
-                label = stringResource(id = R.string.always_use_default_home_page_label),
-                description = stringResource(id = R.string.always_use_default_home_page_description),
-            )
+            ScrollAnchor(ScrollKeys.EXP_ALWAYS_DEFAULT_HOME_PAGE, scrollState) {
+                SwitchPreference(
+                    adapter = prefs2.alwaysUseDefaultHomePage.getAdapter(),
+                    label = stringResource(id = R.string.always_use_default_home_page_label),
+                    description = stringResource(id = R.string.always_use_default_home_page_description),
+                )
+            }
             ScrollAnchor(ScrollKeys.EXP_WALLPAPER_BLUR, scrollState) {
                 SwitchPreference(
                     checked = hasPermission && enableWallpaperBlur.state.value,

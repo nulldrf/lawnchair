@@ -128,19 +128,30 @@ fun AppDrawerFoldersPreference(
             label = stringResource(id = R.string.app_drawer_folder),
             backArrowVisible = true,
         ) {
+            val scrollState = app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState()
             PreferenceGroup(
                 heading = stringResource(R.string.settings),
             ) {
-                SwitchPreference(
-                    adapter = prefs.folderApps.getAdapter(),
-                    label = stringResource(id = R.string.apps_in_folder_label),
-                    description = stringResource(id = R.string.apps_in_folder_description),
-                )
-                SwitchPreference(
-                    adapter = prefs.hideSingleAppFolders.getAdapter(),
-                    label = stringResource(id = R.string.hide_single_app_folders_label),
-                    description = stringResource(id = R.string.hide_single_app_folders_description),
-                )
+                app.lawnchair.ui.preferences.components.layout.ScrollAnchor(
+                    app.lawnchair.ui.preferences.components.layout.ScrollKeys.DRAWER_FOLDER_HIDE_APPS,
+                    scrollState,
+                ) {
+                    SwitchPreference(
+                        adapter = prefs.folderApps.getAdapter(),
+                        label = stringResource(id = R.string.apps_in_folder_label),
+                        description = stringResource(id = R.string.apps_in_folder_description),
+                    )
+                }
+                app.lawnchair.ui.preferences.components.layout.ScrollAnchor(
+                    app.lawnchair.ui.preferences.components.layout.ScrollKeys.DRAWER_FOLDER_HIDE_SINGLE,
+                    scrollState,
+                ) {
+                    SwitchPreference(
+                        adapter = prefs.hideSingleAppFolders.getAdapter(),
+                        label = stringResource(id = R.string.hide_single_app_folders_label),
+                        description = stringResource(id = R.string.hide_single_app_folders_description),
+                    )
+                }
             }
             PreferenceGroup(heading = stringResource(R.string.folders_label)) {
                 PreferenceTemplate(

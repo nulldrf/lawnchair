@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,11 +44,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.lawnchair.ui.OverflowMenu
-import app.lawnchair.ui.OverflowMenuScope
+import app.lawnchair.ui.OverflowMenuGrouped
+import app.lawnchair.ui.OverflowMenuGroupedScope
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.LocalPreferenceContainerColor
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
@@ -582,50 +583,77 @@ private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T, K : Any> PositionalListOverflowMenu(
     state: PositionalListState<T, K>,
     modifier: Modifier = Modifier,
-    extraItems: @Composable OverflowMenuScope.(hideMenu: () -> Unit) -> Unit = {},
+    extraItems: (@Composable OverflowMenuGroupedScope.(hideMenu: () -> Unit) -> Unit)? = null,
 ) {
-    OverflowMenu(modifier) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.inverse_selection)) },
-            onClick = {
-                state.swapCategories()
-                hideMenu()
-            },
-        )
+    val groupCount = if (extraItems != null) 3 else 2
 
-        val allSelected = state.activeCount == state.items.size
-        DropdownMenuItem(
-            text = {
-                Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all))
-            },
-            onClick = {
-                state.toggleSelectAll()
-                hideMenu()
-            },
-        )
+    OverflowMenuGrouped(modifier) {
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(0, groupCount),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.inverse_selection)) },
+                onClick = {
+                    state.swapCategories()
+                    hideMenu()
+                },
+            )
 
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.sort_active_items_action)) },
-            onClick = {
-                state.sortActiveItems()
-                hideMenu()
-            },
-        )
+            val allSelected = state.activeCount == state.items.size
+            DropdownMenuItem(
+                text = {
+                    Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all))
+                },
+                onClick = {
+                    state.toggleSelectAll()
+                    hideMenu()
+                },
+            )
 
-        extraItems(::hideMenu)
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sort_active_items_action)) },
+                onClick = {
+                    state.sortActiveItems()
+                    hideMenu()
+                },
+            )
+        }
 
-        PreferenceDivider(modifier = Modifier.padding(vertical = 8.dp))
+        if (extraItems != null) {
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_reset)) },
-            onClick = {
-                state.reset()
-                hideMenu()
-            },
-        )
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(1, groupCount),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                extraItems(::hideMenu)
+            }
+        }
+
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(groupCount - 1, groupCount),
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_reset)) },
+                colors = MenuDefaults.itemColors(
+                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                    leadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
+                    trailingIconColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+                onClick = {
+                    state.reset()
+                    hideMenu()
+                },
+            )
+        }
     }
 }

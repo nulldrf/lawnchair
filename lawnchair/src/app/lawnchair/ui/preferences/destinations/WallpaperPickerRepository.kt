@@ -35,6 +35,10 @@ private val thumbnailCache = LruCache<String, ImageBitmap>(180)
 
 fun getCachedImageBitmap(key: String): ImageBitmap? = thumbnailCache.get(key)
 
+fun clearThumbnailCache() {
+    thumbnailCache.evictAll()
+}
+
 fun mediaThumbnailCacheKey(uri: Uri, reqWidth: Int, reqHeight: Int): String = "m:${uri}_${reqWidth}x$reqHeight"
 
 fun fileThumbnailCacheKey(path: String, reqWidth: Int, reqHeight: Int): String = "f:${path}_${reqWidth}x$reqHeight"

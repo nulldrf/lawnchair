@@ -224,6 +224,7 @@ fun WallpaperPickerScreen(
                                 overflowExpanded = false
                                 scope.launch {
                                     wallpaperService.clearAllWallpapers()
+                                    clearThumbnailCache()
                                     Toast.makeText(
                                         context,
                                         R.string.wallpaper_picker_cache_cleared,

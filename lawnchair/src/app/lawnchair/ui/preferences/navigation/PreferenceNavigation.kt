@@ -71,19 +71,35 @@ inline fun <reified T> getDeepLink(route: T) where T : PreferenceRoute, T : Pref
 fun PreferenceNavigation(
     navController: NavHostController,
     startDestination: PreferenceRoute,
+    parentRoutes: List<PreferenceRoute> = emptyList(),
     intent: Intent? = null,
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val slideDistance = rememberSlideDistance()
+    val navStartDestination = parentRoutes.firstOrNull() ?: startDestination
+    val hasPushedInitialStack = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
 
     LaunchedEffect(intent) {
         intent?.let { navController.handleDeepLink(it) }
     }
 
+    LaunchedEffect(Unit) {
+        if (!hasPushedInitialStack.value && parentRoutes.isNotEmpty()) {
+            hasPushedInitialStack.value = true
+            (parentRoutes.drop(1) + startDestination).forEach { route ->
+                navController.navigate(route) {
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
+
     // TODO: navigate to nav3: https://developer.android.com/guide/navigation/navigation-3
     NavHost(
         navController = navController,
-        startDestination = startDestination,
+        startDestination = navStartDestination,
         enterTransition = { materialSharedAxisXIn(!isRtl, slideDistance) },
         exitTransition = { materialSharedAxisXOut(!isRtl, slideDistance) },
         popEnterTransition = { materialSharedAxisXIn(isRtl, slideDistance) },

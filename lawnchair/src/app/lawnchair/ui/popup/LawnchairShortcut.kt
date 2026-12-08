@@ -73,7 +73,7 @@ class LawnchairShortcut {
                 listOf(
                     OptionsPopupView.OptionItem(
                         launcher,
-                        R.string.edit_folder,
+                        R.string.action_customize,
                         R.drawable.ic_edit,
                         StatsLogManager.LauncherEvent.IGNORE,
                     ) {
@@ -81,6 +81,10 @@ class LawnchairShortcut {
                             PreferenceActivity.createIntent(
                                 launcher,
                                 AppDrawerAppListToFolder(folderId),
+                                parents = listOf(
+                                    app.lawnchair.ui.preferences.navigation.AppDrawer,
+                                    app.lawnchair.ui.preferences.navigation.AppDrawerFolder,
+                                ),
                             ),
                         )
                         true

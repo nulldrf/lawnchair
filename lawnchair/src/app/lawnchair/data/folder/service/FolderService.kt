@@ -63,6 +63,18 @@ class FolderService @Inject constructor(
         folderDao.updateFolderRanks(orderedIds)
     }
 
+    suspend fun addItemToFolder(folderId: Int, componentKey: String) = withContext(Dispatchers.IO) {
+        folderDao.addItemToFolder(folderId, componentKey)
+    }
+
+    suspend fun removeItemFromFolder(folderId: Int, componentKey: String) = withContext(Dispatchers.IO) {
+        folderDao.removeItemFromFolder(folderId, componentKey)
+    }
+
+    suspend fun createFolderWithItem(title: String, componentKey: String): Long = withContext(Dispatchers.IO) {
+        folderDao.createFolderWithItem(title, componentKey)
+    }
+
     private suspend fun migrateLegacyFolderRanks() = withContext(Dispatchers.IO) {
         val legacyOrder = prefs2.drawerListOrder.firstCached()
         if (legacyOrder.isNotEmpty()) {

@@ -12,7 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,7 +52,7 @@ class BlankActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = BottomSheetDefaults.ScrimColor,
                 ) {
-                    AlertDialog(
+                    LawnchairAlertDialog(
                         onDismissRequest = { if (!targetStarted) finish() },
                         confirmButton = {
                             Button(

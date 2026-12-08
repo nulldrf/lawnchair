@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -397,7 +397,7 @@ private fun ApiKeyPreference(
         )
     }
     if (showDialog) {
-        AlertDialog(
+        LawnchairAlertDialog(
             onDismissRequest = { showDialog = false },
             title = { Text(label) },
             text = {
@@ -458,7 +458,7 @@ private fun CityPreference(
         )
     }
     if (showDialog) {
-        AlertDialog(
+        LawnchairAlertDialog(
             onDismissRequest = { showDialog = false },
             title = { Text(stringResource(R.string.smartspace_weather_city)) },
             text = {
@@ -519,7 +519,7 @@ private fun IconPackPreference(
         onClick = { showDialog = true },
     )
     if (showDialog) {
-        AlertDialog(
+        LawnchairAlertDialog(
             onDismissRequest = { showDialog = false },
             title = { Text(stringResource(R.string.smartspace_weather_icon_pack)) },
             text = {

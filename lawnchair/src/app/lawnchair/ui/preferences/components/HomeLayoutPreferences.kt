@@ -13,7 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.DialogProperties
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -70,10 +71,14 @@ fun HomeLayoutSettings(
 
     // Show blocking loading dialog
     if (isLoading) {
-        AlertDialog(
+        LawnchairAlertDialog(
             onDismissRequest = {
                 // Prevent dismissal during loading
             },
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+            ),
             title = {
                 Text(
                     text = stringResource(R.string.home_lawn_deck_label_beta),

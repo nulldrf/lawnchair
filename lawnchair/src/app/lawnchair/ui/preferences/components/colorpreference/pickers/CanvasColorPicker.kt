@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -30,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -57,7 +59,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import app.lawnchair.ui.LawnchairDialog
 import com.android.launcher3.R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -91,14 +93,166 @@ fun CanvasColorPickerDialog(
     }
 
     val context = LocalContext.current
+    val isCompactHeight = LocalConfiguration.current.screenHeightDp < 500
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
+    val pickerArea: @Composable (Modifier) -> Unit = { pickerModifier ->
+        Row(
+            modifier = pickerModifier,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            SaturationBrightnessCanvas(
+                hue = hue,
+                saturation = saturation,
+                brightness = brightness,
+                onSaturationBrightnessChange = { s, b ->
+                    saturation = s
+                    brightness = b
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            HueStrip(
+                hue = hue,
+                onHueChange = { hue = it },
+                modifier = Modifier
+                    .width(32.dp)
+                    .fillMaxHeight(),
+            )
+        }
+    }
+
+    val previewAndHexRow: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isCompactHeight) 36.dp else 44.dp)
+                    .clip(CircleShape)
+                    .background(Color(initialColor)),
+            )
+            Text(
+                text = "→",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Box(
+                modifier = Modifier
+                    .size(if (isCompactHeight) 36.dp else 44.dp)
+                    .clip(CircleShape)
+                    .background(Color(currentColor)),
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            HexInputRow(
+                hexText = hexText,
+                onHexTextChange = { newVal ->
+                    val clean = newVal
+                        .uppercase()
+                        .filter { it.isLetterOrDigit() }
+                        .take(6)
+                    hexText = clean
+                    isEditingHex = true
+                    if (clean.length == 6) {
+                        runCatching {
+                            val parsed = android.graphics.Color.parseColor("#$clean")
+                            val h = FloatArray(3)
+                            android.graphics.Color.colorToHSV(parsed, h)
+                            hue = h[0]
+                            saturation = h[1]
+                            brightness = h[2]
+                        }
+                        isEditingHex = false
+                    }
+                },
+                onCopy = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as ClipboardManager
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText("hex_color", "#$hexText"),
+                    )
+                },
+                onPaste = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as ClipboardManager
+                    val text = clipboard.primaryClip
+                        ?.getItemAt(0)
+                        ?.text
+                        ?.toString()
+                        ?: return@HexInputRow
+                    val clean = text
+                        .removePrefix("#")
+                        .uppercase()
+                        .filter { it.isLetterOrDigit() }
+                        .take(6)
+                    if (clean.length == 6) {
+                        runCatching {
+                            val parsed = android.graphics.Color.parseColor("#$clean")
+                            val h = FloatArray(3)
+                            android.graphics.Color.colorToHSV(parsed, h)
+                            hue = h[0]
+                            saturation = h[1]
+                            brightness = h[2]
+                            hexText = clean
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    val applyButton: @Composable () -> Unit = {
+        Button(
+            onClick = {
+                onColorSelect(currentColor)
+                onDismiss()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text(text = stringResource(id = R.string.action_apply))
+        }
+    }
+
+    LawnchairDialog(
+        onDismissRequest = onDismiss,
+        maxWidth = if (isCompactHeight) 560.dp else 360.dp,
+        shape = MaterialTheme.shapes.extraLarge,
+        tonalElevation = 6.dp,
+    ) {
+        if (isCompactHeight) {
+            Row(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                pickerArea(
+                    Modifier
+                        .weight(1f)
+                        .height(176.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.custom),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    previewAndHexRow()
+                    applyButton()
+                }
+            }
+        } else {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -106,125 +260,13 @@ fun CanvasColorPickerDialog(
                     text = stringResource(id = R.string.custom),
                     style = MaterialTheme.typography.titleLarge,
                 )
-
-                // 2D canvas + vertical hue strip
-                Row(
-                    modifier = Modifier
+                pickerArea(
+                    Modifier
                         .fillMaxWidth()
                         .height(220.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SaturationBrightnessCanvas(
-                        hue = hue,
-                        saturation = saturation,
-                        brightness = brightness,
-                        onSaturationBrightnessChange = { s, b ->
-                            saturation = s
-                            brightness = b
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    HueStrip(
-                        hue = hue,
-                        onHueChange = { hue = it },
-                        modifier = Modifier
-                            .width(32.dp)
-                            .fillMaxHeight(),
-                    )
-                }
-
-                // Before → After circles + hex input
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color(initialColor)),
-                    )
-                    Text(
-                        text = "→",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color(currentColor)),
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    HexInputRow(
-                        hexText = hexText,
-                        onHexTextChange = { newVal ->
-                            val clean = newVal
-                                .uppercase()
-                                .filter { it.isLetterOrDigit() }
-                                .take(6)
-                            hexText = clean
-                            isEditingHex = true
-                            if (clean.length == 6) {
-                                runCatching {
-                                    val parsed = android.graphics.Color.parseColor("#$clean")
-                                    val h = FloatArray(3)
-                                    android.graphics.Color.colorToHSV(parsed, h)
-                                    hue = h[0]
-                                    saturation = h[1]
-                                    brightness = h[2]
-                                }
-                                isEditingHex = false
-                            }
-                        },
-                        onCopy = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                as ClipboardManager
-                            clipboard.setPrimaryClip(
-                                ClipData.newPlainText("hex_color", "#$hexText"),
-                            )
-                        },
-                        onPaste = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                as ClipboardManager
-                            val text = clipboard.primaryClip
-                                ?.getItemAt(0)
-                                ?.text
-                                ?.toString()
-                                ?: return@HexInputRow
-                            val clean = text
-                                .removePrefix("#")
-                                .uppercase()
-                                .filter { it.isLetterOrDigit() }
-                                .take(6)
-                            if (clean.length == 6) {
-                                runCatching {
-                                    val parsed = android.graphics.Color.parseColor("#$clean")
-                                    val h = FloatArray(3)
-                                    android.graphics.Color.colorToHSV(parsed, h)
-                                    hue = h[0]
-                                    saturation = h[1]
-                                    brightness = h[2]
-                                    hexText = clean
-                                }
-                            }
-                        },
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        onColorSelect(currentColor)
-                        onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(text = stringResource(id = R.string.action_apply))
-                }
+                )
+                previewAndHexRow()
+                applyButton()
             }
         }
     }

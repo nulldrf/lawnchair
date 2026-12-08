@@ -7,7 +7,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -262,7 +262,7 @@ private fun VisualMediaSetting(
     }
 
     if (showPartialAccessDialog) {
-        AlertDialog(
+        LawnchairAlertDialog(
             onDismissRequest = { showPartialAccessDialog = false },
             title = { Text(stringResource(R.string.permissions_photos_videos_full)) },
             text = { Text(stringResource(R.string.permissions_photos_videos_full_description, stringResource(id = R.string.derived_app_name))) },
@@ -385,7 +385,7 @@ private fun FileAccessPermissionDialog(
                 },
             )
         } else {
-            AlertDialog(
+            LawnchairAlertDialog(
                 onDismissRequest = onDismiss,
                 modifier = modifier,
                 title = {

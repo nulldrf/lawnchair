@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.AlertDialog
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -109,7 +109,7 @@ fun UpdateSection(
                 val comparison = context.getApkVersionComparison(updateState.file)
                 val currentMajor = comparison?.first?.getOrNull(0) ?: 0
                 val apkMajor = comparison?.second?.getOrNull(0) ?: 0
-                AlertDialog(
+                LawnchairAlertDialog(
                     onDismissRequest = { showMajorDialog = false },
                     title = { Text(stringResource(R.string.major_update_label)) },
                     text = { Text(stringResource(R.string.major_update_description, "$currentMajor", "$apkMajor")) },

@@ -79,7 +79,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.TipsAndUpdates
-import androidx.compose.material3.AlertDialog
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -1039,7 +1039,7 @@ fun PreferencesDashboard(
     var showDebugDialog by remember { mutableStateOf(false) }
 
     if (showDebugDialog) {
-        AlertDialog(
+        LawnchairAlertDialog(
             onDismissRequest = { showDebugDialog = false },
             title = { Text("Debug Build") },
             text = {

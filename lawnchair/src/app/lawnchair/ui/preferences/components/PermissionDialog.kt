@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
+import app.lawnchair.ui.LawnchairAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -66,7 +66,7 @@ fun PermissionDialog(
     onGoToSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    LawnchairAlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         title = { Text(title) },
@@ -114,7 +114,7 @@ fun WallpaperAccessPermissionDialog(
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         if (isPlayStoreFlavor()) {
-            AlertDialog(
+            LawnchairAlertDialog(
                 onDismissRequest = onDismiss,
                 modifier = modifier,
                 title = {
@@ -138,7 +138,7 @@ fun WallpaperAccessPermissionDialog(
                     listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
                 )
 
-                AlertDialog(
+                LawnchairAlertDialog(
                     onDismissRequest = onDismiss,
                     modifier = modifier,
                     title = {

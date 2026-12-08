@@ -115,8 +115,22 @@ class ThemeProvider @Inject constructor(
     val externalThemeVersion: StateFlow<Int> = _externalThemeVersion.asStateFlow()
 
     private val listeners = CopyOnWriteArrayList<ColorSchemeChangeListener>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingExternalBump = false
+    private val dispatchColorSchemeChangedRunnable = Runnable {
+        if (isClosed) return@Runnable
+        if (pendingExternalBump) {
+            pendingExternalBump = false
+            _externalThemeVersion.value += 1
+        }
+        listeners.forEach(ColorSchemeChangeListener::onColorSchemeChanged)
+    }
+    private val delayedSystemAccentReseedRunnable = Runnable {
+        if (!isClosed) {
+            reseedSystemAccentIfChanged()
+        }
+    }
     private var overlayChangedReceiver: BroadcastReceiver? = null
-    private var systemWallpaperColorsListener: android.app.WallpaperManager.OnColorsChangedListener? = null
     private val wallpaperColorsChangedListener =
         object : WallpaperManagerCompat.OnColorsChangedListener {
             override fun onColorsChanged() {
@@ -146,6 +160,14 @@ class ThemeProvider @Inject constructor(
                                 )
                             }
                         }
+                    }
+
+                    is ColorOption.SystemAccent -> {
+                        // On OEMs like Samsung One UI that do not broadcast OVERLAY_CHANGED,
+                        // re-check system accent immediately and once more after SystemUI settles.
+                        reseedSystemAccentIfChanged()
+                        mainHandler.removeCallbacks(delayedSystemAccentReseedRunnable)
+                        mainHandler.postDelayed(delayedSystemAccentReseedRunnable, 200L)
                     }
 
                     else -> Unit
@@ -222,36 +244,6 @@ class ThemeProvider @Inject constructor(
                 notifyColorSchemeChanged()
             }
             .launchIn(coroutineScope)
-
-        if (Utilities.ATLEAST_O_MR1) {
-            val listener = android.app.WallpaperManager.OnColorsChangedListener { colors, which ->
-                val current = accentColor
-                if (which and android.app.WallpaperManager.FLAG_SYSTEM != 0 &&
-                    current is ColorOption.WallpaperDerived
-                ) {
-                    val newPrimary = colors?.primaryColor?.toArgb()
-                    if (newPrimary != null) {
-                        colorSchemeMap2025.clear()
-                        freshWallpaperPrimary = newPrimary
-                        freshWallpaperSecondary = colors.secondaryColor?.toArgb()
-                        notifyExternalThemeChanged()
-                        if (newPrimary != current.wallpaperPrimary) {
-                            coroutineScope.launch {
-                                preferenceManager2.accentColor.set(
-                                    ColorOption.WallpaperDerived(
-                                        color = newPrimary,
-                                        wallpaperPrimary = newPrimary,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            android.app.WallpaperManager.getInstance(context)
-                .addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
-            systemWallpaperColorsListener = listener
-        }
         tracker.addCloseable(this)
     }
 
@@ -291,7 +283,7 @@ class ThemeProvider @Inject constructor(
                 }
             }
         }
-        context.registerReceiver(receiver, packageFilter, null, Handler(Looper.getMainLooper()))
+        context.registerReceiver(receiver, packageFilter, null, mainHandler)
         overlayChangedReceiver = receiver
     }
 
@@ -578,8 +570,8 @@ class ThemeProvider @Inject constructor(
 
     private fun notifyExternalThemeChanged() {
         if (isClosed) return
-        _externalThemeVersion.value += 1
-        notifyColorSchemeChanged()
+        pendingExternalBump = true
+        scheduleDispatch()
     }
 
     fun addListener(listener: ColorSchemeChangeListener) {
@@ -592,7 +584,12 @@ class ThemeProvider @Inject constructor(
 
     private fun notifyColorSchemeChanged() {
         if (isClosed) return
-        listeners.forEach(ColorSchemeChangeListener::onColorSchemeChanged)
+        scheduleDispatch()
+    }
+
+    private fun scheduleDispatch() {
+        mainHandler.removeCallbacks(dispatchColorSchemeChangedRunnable)
+        mainHandler.post(dispatchColorSchemeChangedRunnable)
     }
 
     fun trimMemory() {
@@ -603,15 +600,11 @@ class ThemeProvider @Inject constructor(
 
     override fun close() {
         isClosed = true
+        mainHandler.removeCallbacks(dispatchColorSchemeChangedRunnable)
+        mainHandler.removeCallbacks(delayedSystemAccentReseedRunnable)
         coroutineScope.cancel()
         trimMemory()
         wallpaperManager.removeOnChangeListener(wallpaperColorsChangedListener)
-        if (Utilities.ATLEAST_O_MR1) {
-            systemWallpaperColorsListener?.let {
-                android.app.WallpaperManager.getInstance(context).removeOnColorsChangedListener(it)
-                systemWallpaperColorsListener = null
-            }
-        }
         overlayChangedReceiver?.let {
             context.unregisterReceiver(it)
             overlayChangedReceiver = null

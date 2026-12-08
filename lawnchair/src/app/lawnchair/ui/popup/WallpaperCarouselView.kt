@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import app.lawnchair.data.wallpaper.Wallpaper
 import app.lawnchair.data.wallpaper.model.WallpaperViewModel
 import app.lawnchair.launcher
+import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.util.decodeSampledBitmapFromFile
 import app.lawnchair.views.component.IconFrame
 import app.lawnchair.views.createContainedLoadingIndicator
@@ -41,12 +42,20 @@ class WallpaperCarouselView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
     private val launcher = context.launcher
+    private val themeProvider = ThemeProvider.INSTANCE.get(context)
     private val viewModel = WallpaperViewModel(launcher.application)
     private val deviceProfile = launcher.deviceProfile
     private var currentItemIndex = 0
     private val iconFrame = IconFrame(context).apply {
         setIcon(R.drawable.ic_tick)
         setBackgroundWithRadius(Themes.getColorAccent(context), 100F)
+    }
+    private val colorSchemeChangeListener = object : ThemeProvider.ColorSchemeChangeListener {
+        override fun onColorSchemeChanged() {
+            post {
+                iconFrame.setBackgroundWithRadius(Themes.getColorAccent(context), 100F)
+            }
+        }
     }
     private val loadingView = createContainedLoadingIndicator(context)
     private val viewScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -58,6 +67,12 @@ class WallpaperCarouselView @JvmOverloads constructor(
         orientation = HORIZONTAL
         addView(loadingView)
         observeWallpapers()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        launcher.deferRecreateForCarouselPopup = true
+        themeProvider.addListener(colorSchemeChangeListener)
     }
 
     /**
@@ -285,6 +300,8 @@ class WallpaperCarouselView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        themeProvider.removeListener(colorSchemeChangeListener)
+        launcher.onCarouselPopupClosed()
         decodeJobs.forEach { it.cancel() }
         decodeJobs.clear()
         viewModel.cleanup()

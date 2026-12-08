@@ -257,6 +257,7 @@ class LawnchairLauncher : QuickstepLauncher() {
             LauncherOptionsPopup.migrateLegacyPreferences(launcher)
         }
         WallpaperService.INSTANCE.get(this).ensureInitialized()
+        themeProvider.addListener(colorSchemeChangeListener)
 
         if (preferenceManager2.themedIcons.firstCached() &&
             packageManager.getThemedIconPacksInstalled(this).isEmpty()
@@ -631,6 +632,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onDestroy() {
         super.onDestroy()
+        themeProvider.removeListener(colorSchemeChangeListener)
         SmartspacerClient.close()
         cancelFrozenRendererCheck()
         // Belt-and-suspenders: cancel pending recreate and remove any overlay re-added
@@ -734,14 +736,38 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
 
+    @Volatile
+    var deferRecreateForCarouselPopup: Boolean = false
+    private var hasDeferredRecreate: Boolean = false
+
+    private val colorSchemeChangeListener = object : ThemeProvider.ColorSchemeChangeListener {
+        override fun onColorSchemeChanged() {
+            if (!isDestroyed && !isFinishing) {
+                hotseat?.updateBackground()
+            }
+        }
+    }
+
     private val pendingRecreateRunnable = Runnable {
         if (sRestartFlags == 0 && !isFinishing && !isDestroyed) {
             recreate()
         }
     }
 
+    fun onCarouselPopupClosed() {
+        deferRecreateForCarouselPopup = false
+        if (hasDeferredRecreate) {
+            hasDeferredRecreate = false
+            recreateIfNotScheduled()
+        }
+    }
+
     fun recreateIfNotScheduled() {
         if (sRestartFlags != 0) return
+        if (deferRecreateForCarouselPopup) {
+            hasDeferredRecreate = true
+            return
+        }
         val handler = Executors.MAIN_EXECUTOR.handler
         handler.removeCallbacks(pendingRecreateRunnable)
         if (hasBeenResumed()) {

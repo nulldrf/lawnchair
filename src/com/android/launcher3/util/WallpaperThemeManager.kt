@@ -75,7 +75,12 @@ class WallpaperThemeManager(private val activity: Activity) :
 
     fun recreateToUpdateTheme() {
         recreateToUpdateTheme = true
-        activity.recreate()
+        val launcher = activity as? app.lawnchair.LawnchairLauncher
+        if (launcher != null && launcher.deferRecreateForCarouselPopup) {
+            launcher.recreateIfNotScheduled()
+        } else {
+            activity.recreate()
+        }
     }
 
     override fun onColorsChanged() {

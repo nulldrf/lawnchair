@@ -25,9 +25,11 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DropTarget;
+import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragOptions;
+import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;

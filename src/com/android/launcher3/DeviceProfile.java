@@ -1819,6 +1819,10 @@ public class DeviceProfile {
             // Lawnchair: Apply iconScale to iconSizePx when scaling down so icons fit inside the
             // actual cell width and height on dense grids (e.g. 8x8) and across DPIs.
             iconSizePx = Math.max(1, pxFromDp(inv.iconSize[mTypeIndex], mMetrics, iconScale));
+            if (isVerticalLayout && iconScale < 1f) {
+                iconTextSizePx = (int) (pxFromSp(inv.iconTextSize[mTypeIndex], mMetrics)
+                        * mTextFactors.getIconTextSizeFactor() * iconScale);
+            }
             if (scale < 1f) {
                 int actualCellWidth = getCellSize().x;
                 if (actualCellWidth > 0 && iconSizePx > actualCellWidth) {

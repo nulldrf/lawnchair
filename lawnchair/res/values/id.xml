@@ -31,4 +31,6 @@
     <item type="id" name="widget_stack_content" />
     <item type="id" name="widget_stack_pager" />
     <item type="id" name="widget_stack_indicator" />
+
+    <item type="id" name="action_launch_cover_app" />
 </resources>

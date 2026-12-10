@@ -190,7 +190,7 @@ class SmartspaceWidgetReader(context: Context) :
         val forecastIntent: Intent? = null,
         val pendingIntent: PendingIntent? = null,
     ) {
-        fun getTitle(unit: Temperature.Unit = temperature.unit): String = "${temperature.inUnit(unit)}${unit.suffix}"
+        fun getTitle(unit: Temperature.Unit = Temperature.preferredUnit() ?: temperature.unit): String = "${temperature.inUnit(unit)}${unit.suffix}"
     }
 
     companion object {

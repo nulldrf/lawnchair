@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.qsb.providers.QsbSearchProvider
+import app.lawnchair.qsb.providers.QsbSearchProviderCategory
 import app.lawnchair.qsb.providers.QsbSearchProviderType
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
@@ -112,6 +113,9 @@ fun SearchProviderPreferences(
                 provider == currentProvider
         }
     }
+    val (searchProviders, aiChatProviders) = remember(availableProviders) {
+        availableProviders.partition { it.category == QsbSearchProviderCategory.SEARCH }
+    }
     var showUnavailable by remember { mutableStateOf(false) }
 
     PreferenceLayout(
@@ -122,42 +126,50 @@ fun SearchProviderPreferences(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Available providers (local, installed apps, and web-capable providers)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) {
-                availableProviders.forEachIndexed { index, provider ->
-                    val appInstalled = installedMap[provider] == true
-                    val selected = currentProvider == provider
-                    val enabled = provider.type != QsbSearchProviderType.APP || appInstalled
-                    val hasAppAndWebsite = provider.type == QsbSearchProviderType.APP_AND_WEBSITE
-                    val title = stringResource(id = provider.name)
+            // Search providers
+            ProviderCategoryGroup(
+                heading = stringResource(R.string.search_provider_category_search),
+                providers = searchProviders,
+                currentProvider = currentProvider,
+                installedMap = installedMap,
+                forceWebsite = forceWebsiteAdapter.state.value,
+                onSelectProvider = { provider ->
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    adapter.onChange(newValue = provider)
+                },
+                onSelectApp = { forceWebsiteAdapter.onChange(newValue = false) },
+                onSelectWebsite = { forceWebsiteAdapter.onChange(newValue = true) },
+                onInstallApp = { provider -> provider.launchOnAppMarket(context = context) },
+                onSponsorClick = { title ->
+                    bottomSheetHandler.show {
+                        SponsorDisclaimer(title) { bottomSheetHandler.hide() }
+                    }
+                },
+                msdlPlayer = msdlPlayer,
+            )
 
-                    AvailableProviderRow(
-                        title = title,
-                        iconRes = provider.themedIcon,
-                        selected = selected,
-                        enabled = enabled,
-                        hasAppAndWebsite = hasAppAndWebsite,
-                        appInstalled = appInstalled,
-                        appSelected = !forceWebsiteAdapter.state.value && appInstalled,
-                        sponsored = provider.sponsored,
-                        shape = segmentedItemShape(index, availableProviders.size),
-                        onClick = {
-                            msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                            adapter.onChange(newValue = provider)
-                        },
-                        onSelectApp = { forceWebsiteAdapter.onChange(newValue = false) },
-                        onSelectWebsite = { forceWebsiteAdapter.onChange(newValue = true) },
-                        onInstallApp = { provider.launchOnAppMarket(context = context) },
-                        onSponsorClick = {
-                            bottomSheetHandler.show {
-                                SponsorDisclaimer(title) { bottomSheetHandler.hide() }
-                            }
-                        },
-                        msdlPlayer = msdlPlayer,
-                    )
-                }
+            // AI chat providers
+            if (aiChatProviders.isNotEmpty()) {
+                ProviderCategoryGroup(
+                    heading = stringResource(R.string.search_provider_category_ai_chat),
+                    providers = aiChatProviders,
+                    currentProvider = currentProvider,
+                    installedMap = installedMap,
+                    forceWebsite = forceWebsiteAdapter.state.value,
+                    onSelectProvider = { provider ->
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                        adapter.onChange(newValue = provider)
+                    },
+                    onSelectApp = { forceWebsiteAdapter.onChange(newValue = false) },
+                    onSelectWebsite = { forceWebsiteAdapter.onChange(newValue = true) },
+                    onInstallApp = { provider -> provider.launchOnAppMarket(context = context) },
+                    onSponsorClick = { title ->
+                        bottomSheetHandler.show {
+                            SponsorDisclaimer(title) { bottomSheetHandler.hide() }
+                        }
+                    },
+                    msdlPlayer = msdlPlayer,
+                )
             }
 
             // Collapsible section for uninstalled app-only providers
@@ -218,6 +230,59 @@ fun SearchProviderPreferences(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderCategoryGroup(
+    heading: String,
+    providers: List<QsbSearchProvider>,
+    currentProvider: QsbSearchProvider,
+    installedMap: Map<QsbSearchProvider, Boolean>,
+    forceWebsite: Boolean,
+    onSelectProvider: (QsbSearchProvider) -> Unit,
+    onSelectApp: () -> Unit,
+    onSelectWebsite: () -> Unit,
+    onInstallApp: (QsbSearchProvider) -> Unit,
+    onSponsorClick: (String) -> Unit,
+    msdlPlayer: MSDLPlayerWrapper,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = heading,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            providers.forEachIndexed { index, provider ->
+                val appInstalled = installedMap[provider] == true
+                val selected = currentProvider == provider
+                val enabled = provider.type != QsbSearchProviderType.APP || appInstalled
+                val hasAppAndWebsite = provider.type == QsbSearchProviderType.APP_AND_WEBSITE
+                val title = stringResource(id = provider.name)
+
+                AvailableProviderRow(
+                    title = title,
+                    iconRes = provider.themedIcon,
+                    selected = selected,
+                    enabled = enabled,
+                    hasAppAndWebsite = hasAppAndWebsite,
+                    appInstalled = appInstalled,
+                    appSelected = !forceWebsite && appInstalled,
+                    sponsored = provider.sponsored,
+                    shape = segmentedItemShape(index, providers.size),
+                    onClick = { onSelectProvider(provider) },
+                    onSelectApp = onSelectApp,
+                    onSelectWebsite = onSelectWebsite,
+                    onInstallApp = { onInstallApp(provider) },
+                    onSponsorClick = { onSponsorClick(title) },
+                    msdlPlayer = msdlPlayer,
+                )
             }
         }
     }

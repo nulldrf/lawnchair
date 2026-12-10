@@ -30,6 +30,7 @@ sealed class QsbSearchProvider(
     val website: String,
     val type: QsbSearchProviderType = QsbSearchProviderType.APP_AND_WEBSITE,
     val sponsored: Boolean = false,
+    val category: QsbSearchProviderCategory = QsbSearchProviderCategory.SEARCH,
 ) {
 
     suspend fun launch(launcher: Launcher) {
@@ -45,7 +46,13 @@ sealed class QsbSearchProvider(
 
     private fun createLaunchIntent(context: Context, forceWebsite: Boolean): Intent? {
         if (!forceWebsite) {
-            val intent = createSearchIntent().takeIf { context.resolveIntent(it) != null }
+            val intent = if (action != null || className != null || dataUri != null) {
+                createSearchIntent().takeIf { context.resolveIntent(it) != null }
+            } else if (packageName.isNotEmpty()) {
+                context.packageManager.getLaunchIntentForPackage(packageName)?.addFlags(INTENT_FLAGS)
+            } else {
+                null
+            }
             if (intent != null) {
                 return intent
             }
@@ -149,6 +156,14 @@ sealed class QsbSearchProvider(
             Kagi,
             Cromite,
             Vivaldi,
+            ChatGPT,
+            Claude,
+            Gemini,
+            Perplexity,
+            DeepSeek,
+            Grok,
+            Copilot,
+            Qwen,
         )
 
         /**
@@ -177,11 +192,16 @@ sealed class QsbSearchProvider(
 
             // Return the best default option if the config.xml value is invalid
             return values()
-                .filterNot { it == AppSearch }
+                .filterNot { it == AppSearch || it.category == QsbSearchProviderCategory.AI_CHAT }
                 .firstOrNull { LawnQsbLayout.resolveIntent(context, it.createSearchIntent()) }
                 ?: AppSearch
         }
     }
+}
+
+enum class QsbSearchProviderCategory {
+    SEARCH,
+    AI_CHAT,
 }
 
 enum class QsbSearchProviderType(val downloadable: Boolean) {

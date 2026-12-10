@@ -1351,4 +1351,16 @@
     <string name="wallpaper_picker_apply_failed">Failed to set wallpaper</string>
     <string name="wallpaper_picker_permission_hint">Grant storage and media access to browse device folders and cache recent wallpapers</string>
     <string name="wallpaper_picker_empty_folder">No images found</string>
+
+    <!-- QSB AI chat providers -->
+    <string name="search_provider_category_search">Search</string>
+    <string name="search_provider_category_ai_chat">AI chat</string>
+    <string name="search_provider_chatgpt">ChatGPT</string>
+    <string name="search_provider_claude">Claude</string>
+    <string name="search_provider_gemini">Gemini</string>
+    <string name="search_provider_perplexity">Perplexity</string>
+    <string name="search_provider_deepseek">DeepSeek</string>
+    <string name="search_provider_grok">Grok</string>
+    <string name="search_provider_copilot">Copilot</string>
+    <string name="search_provider_qwen">Qwen</string>
 </resources>

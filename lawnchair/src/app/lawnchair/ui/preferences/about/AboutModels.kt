@@ -91,7 +91,7 @@ data class Link(
  * from hidden to downloaded, including intermediate states like checking and downloading.
  */
 sealed interface UpdateState {
-    /** The update checker is hidden, typically because it's not a nightly build or update checking is disabled. */
+    /** The update checker is hidden, typically because the device is offline or update checking is disabled. */
     data object Hidden : UpdateState
 
     /** The update checker is currently checking for updates. */

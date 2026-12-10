@@ -1039,7 +1039,7 @@ fun PreferencesDashboard(
         ab(stringResource(R.string.privacy_policy), "privacy policy data collection legal", ScrollKeys.ABOUT_PRIVACY_POLICY)
     }
 
-    val isDebugBuild = BuildConfig.APPLICATION_ID.contains("nightly") || BuildConfig.DEBUG
+    val isDebugBuild = BuildConfig.DEBUG
     var showDebugDialog by remember { mutableStateOf(false) }
 
     if (showDebugDialog) {

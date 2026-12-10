@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class NightlyBuildsRepository(
+class UpdateRepository(
     val applicationContext: Context,
     val api: GitHubService,
 ) {
@@ -149,7 +149,6 @@ class NightlyBuildsRepository(
         val apkAssets = assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
         if (apkAssets.isEmpty()) return null
         val channel = when {
-            BuildConfig.APPLICATION_ID.endsWith(".nightly") -> "nightly"
             BuildConfig.APPLICATION_ID.endsWith(".play") -> "play"
             else -> "github"
         }
@@ -303,7 +302,7 @@ class NightlyBuildsRepository(
     }
 
     companion object {
-        private const val TAG = "NightlyBuildsRepository"
+        private const val TAG = "UpdateRepository"
         private const val REPO_OWNER = "nulldrf"
         private const val REPO_NAME = "lawnchair"
     }

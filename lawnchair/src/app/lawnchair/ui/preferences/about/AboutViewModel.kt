@@ -25,7 +25,7 @@ class AboutViewModel(
     private val prefs2: PreferenceManager2 = PreferenceManager2.getInstance(application)
     private val connectivityManager = application.getSystemService(ConnectivityManager::class.java)
 
-    private val nightlyBuildsRepository = NightlyBuildsRepository(
+    private val updateRepository = UpdateRepository(
         applicationContext = application,
         api = api,
     )
@@ -35,7 +35,7 @@ class AboutViewModel(
     val uiState: StateFlow<AboutUiState>
         field = MutableStateFlow(AboutUiState())
 
-    val updateState = nightlyBuildsRepository.updateState
+    val updateState = updateRepository.updateState
 
     init {
         uiState.update {
@@ -63,10 +63,10 @@ class AboutViewModel(
         }
 
         if (!BuildConfig.APPLICATION_ID.endsWith(".play")) {
-            nightlyBuildsRepository.checkForUpdate()
+            updateRepository.checkForUpdate()
             registerNetworkObserver()
             viewModelScope.launch {
-                nightlyBuildsRepository.updateState.collect { state ->
+                updateRepository.updateState.collect { state ->
                     uiState.update { it.copy(updateState = state) }
                 }
             }
@@ -77,9 +77,9 @@ class AboutViewModel(
         val cm = connectivityManager ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                val current = nightlyBuildsRepository.updateState.value
+                val current = updateRepository.updateState.value
                 if (current is UpdateState.Hidden || current is UpdateState.Failed) {
-                    nightlyBuildsRepository.checkForUpdate(skipConnectivityCheck = true)
+                    updateRepository.checkForUpdate(skipConnectivityCheck = true)
                 }
             }
         }
@@ -98,28 +98,28 @@ class AboutViewModel(
     }
 
     fun retryUpdateCheck() {
-        nightlyBuildsRepository.checkForUpdate(isManualRetry = true)
+        updateRepository.checkForUpdate(isManualRetry = true)
     }
 
     fun downloadUpdate() {
-        nightlyBuildsRepository.downloadUpdate()
+        updateRepository.downloadUpdate()
     }
 
     fun installUpdate(file: File, forceInstall: Boolean = false) {
-        nightlyBuildsRepository.installUpdate(file, forceInstall)
+        updateRepository.installUpdate(file, forceInstall)
     }
 
     fun resetToDownloaded(file: File) {
-        nightlyBuildsRepository.resetToDownloaded(file)
+        updateRepository.resetToDownloaded(file)
     }
 
     private suspend fun fetchActiveContributors(): Set<String> {
         val upstream = runCatching {
-            nightlyBuildsRepository.api.getRepositoryEvents("LawnchairLauncher", "lawnchair")
+            updateRepository.api.getRepositoryEvents("LawnchairLauncher", "lawnchair")
                 .map { it.actor.login.lowercase() }
         }.getOrDefault(emptyList())
         val fork = runCatching {
-            nightlyBuildsRepository.api.getRepositoryEvents("nulldrf", "lawnchair")
+            updateRepository.api.getRepositoryEvents("nulldrf", "lawnchair")
                 .map { it.actor.login.lowercase() }
         }.getOrDefault(emptyList())
         return (upstream + fork).toSet()

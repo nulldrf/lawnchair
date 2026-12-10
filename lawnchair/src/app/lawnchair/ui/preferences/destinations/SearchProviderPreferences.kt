@@ -40,7 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -562,10 +564,11 @@ private fun ProviderIconAvatar(
     iconColor: Color,
 ) {
     val context = LocalContext.current
-    val drawable = remember(context, resId, iconColor) {
+    val opaqueTint = remember(iconColor) { iconColor.copy(alpha = 1f) }
+    val drawable = remember(context, resId, opaqueTint) {
         ResourcesCompat.getDrawable(context.resources, resId, context.theme)
             ?.mutate()
-            ?.apply { setTint(iconColor.toArgb()) }
+            ?.apply { setTint(opaqueTint.toArgb()) }
     }
 
     Box(
@@ -579,7 +582,12 @@ private fun ProviderIconAvatar(
             Image(
                 painter = rememberDrawablePainter(drawable),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        alpha = iconColor.alpha
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    },
             )
         }
     }

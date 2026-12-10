@@ -48,8 +48,8 @@ fun UpdateSection(
     onInstall: (File) -> Unit,
     onForceInstall: (File) -> Unit,
     onDismissMajorUpdate: (File) -> Unit,
-    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }

@@ -161,8 +161,7 @@ private fun classicIconShapeEntries(context: Context): List<ListPreferenceEntry<
     )
 }
 
-fun iconShapeEntries(context: Context): List<ListPreferenceEntry<IconShape>> =
-    classicIconShapeEntries(context) + expressiveIconShapeEntries()
+fun iconShapeEntries(context: Context): List<ListPreferenceEntry<IconShape>> = classicIconShapeEntries(context) + expressiveIconShapeEntries()
 
 // ---------------------------------------------------------------------------
 // Top-level entry point

@@ -7,15 +7,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,10 +44,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
@@ -83,9 +81,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -101,9 +99,7 @@ import app.lawnchair.font.FontCache
 import app.lawnchair.font.googlefonts.GoogleFontsListing
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
-import app.lawnchair.ui.AndroidText
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
-import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import com.android.launcher3.R
@@ -112,8 +108,28 @@ import com.google.android.msdl.data.model.MSDLToken
 import com.patrykmichalik.opto.core.PreferenceImpl
 
 private const val GOOGLE_SANS_FLEX_FAMILY = "Google Sans Flex"
-private val ExposedCorner = 16.dp
-private val SeamCorner = 4.dp
+private val OuterCorner = 20.dp
+private val InnerCorner = 6.dp
+
+private fun segmentedItemShape(index: Int, count: Int): Shape = when {
+    count <= 1 -> RoundedCornerShape(OuterCorner)
+
+    index == 0 -> RoundedCornerShape(
+        topStart = OuterCorner,
+        topEnd = OuterCorner,
+        bottomStart = InnerCorner,
+        bottomEnd = InnerCorner,
+    )
+
+    index == count - 1 -> RoundedCornerShape(
+        topStart = InnerCorner,
+        topEnd = InnerCorner,
+        bottomStart = OuterCorner,
+        bottomEnd = OuterCorner,
+    )
+
+    else -> RoundedCornerShape(InnerCorner)
+}
 
 private enum class ContentType {
     SPECIMEN,
@@ -390,7 +406,12 @@ private fun LazyListScope.fontSectionItems(
     onDeleteFactory: ((FontCache.Family) -> (() -> Unit))? = null,
 ) {
     item(key = "heading_$sectionKey", contentType = ContentType.HEADING) {
-        PreferenceGroupHeading(heading = heading)
+        Text(
+            text = heading,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        )
     }
     itemsIndexed(
         items = families,
@@ -403,8 +424,7 @@ private fun LazyListScope.fontSectionItems(
         FontSelectionRow(
             adapter = adapter,
             family = family,
-            cutTop = index > 0,
-            cutBottom = index < families.lastIndex,
+            shape = segmentedItemShape(index, families.size),
             onDelete = onDeleteFactory?.invoke(family),
         )
     }
@@ -579,191 +599,151 @@ private fun FontSourceFilterRow(
 private fun FontSelectionRow(
     adapter: PreferenceAdapter<FontCache.Font>,
     family: FontCache.Family,
-    cutTop: Boolean,
-    cutBottom: Boolean,
+    shape: Shape,
     modifier: Modifier = Modifier,
     onDelete: (() -> Unit)? = null,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val selectedFont = adapter.state.value
     val selected = family.containsFont(selectedFont)
     val previewFont = if (selected) selectedFont else family.default
+    val hasMultipleVariants = family.variants.size > 1
 
-    var pressed by remember { mutableStateOf(false) }
-
-    val restingTop = if (selected || !cutTop) ExposedCorner else SeamCorner
-    val restingBottom = if (selected || !cutBottom) ExposedCorner else SeamCorner
-
-    val topCorner by animateDpAsState(
-        targetValue = if (pressed) ExposedCorner else restingTop,
-        label = "fontRowTopCorner",
-    )
-    val bottomCorner by animateDpAsState(
-        targetValue = if (pressed) ExposedCorner else restingBottom,
-        label = "fontRowBottomCorner",
-    )
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
+            MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        label = "fontRowContainerColor",
+        animationSpec = tween(durationMillis = 180),
+        label = "fontRowContainer",
     )
-    val badgeBg by animateColorAsState(
+    val avatarContainerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
-        label = "fontRowBadgeBg",
+        animationSpec = tween(durationMillis = 180),
+        label = "fontRowAvatarContainer",
     )
-    val badgeFg by animateColorAsState(
+    val avatarContentColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.onPrimary
         } else {
-            MaterialTheme.colorScheme.onSurface
+            MaterialTheme.colorScheme.onSurfaceVariant
         },
-        label = "fontRowBadgeFg",
+        animationSpec = tween(durationMillis = 180),
+        label = "fontRowAvatarContent",
     )
 
     val titleColor = if (selected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
+        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
     val subtitleColor = if (selected) {
-        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    val subtitle = buildFontSubtitle(
-        family = family,
-        selected = selected,
-        selectedFont = selectedFont,
-    )
+    val subtitle = buildFontSubtitle(family = family)
 
-    Surface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
-                    pressed = true
-                    do {
-                        val event = awaitPointerEvent(pass = PointerEventPass.Final)
-                    } while (event.changes.any { it.pressed })
-                    pressed = false
-                }
-            },
-        shape = RoundedCornerShape(
-            topStart = topCorner,
-            topEnd = topCorner,
-            bottomStart = bottomCorner,
-            bottomEnd = bottomCorner,
-        ),
-        color = containerColor,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
+            .clip(shape)
+            .background(containerColor)
+            .clickable {
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                if (!selected) {
                     adapter.onChange(family.default)
-                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                 }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(avatarContainerColor),
+            contentAlignment = Alignment.Center,
         ) {
+            Text(
+                text = "Aa",
+                style = MaterialTheme.typography.titleSmall,
+                fontFamily = previewFont.composeFontFamily,
+                color = avatarContentColor,
+                maxLines = 1,
+            )
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = formatFamilyTitle(family),
+                style = if (selected) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyLarge,
+                fontFamily = previewFont.composeFontFamily,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (onDelete != null) {
+            IconButton(
+                onClick = {
+                    onDelete()
+                    msdlPlayer.playToken(MSDLToken.SUCCESS)
+                },
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = stringResource(id = R.string.action_delete),
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+
+        if (selected && hasMultipleVariants) {
+            VariantModePill(
+                adapter = adapter,
+                family = family,
+                msdlPlayer = msdlPlayer,
+            )
+        } else if (selected) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(badgeBg),
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "Aa",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = previewFont.composeFontFamily,
-                    color = badgeFg,
-                    maxLines = 1,
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(14.dp),
                 )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = formatFamilyTitle(family),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontFamily = previewFont.composeFontFamily,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = subtitleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (selected && family.variants.size > 1) {
-                    VariantDropdown(adapter = adapter, family = family)
-                }
-
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                } else if (onDelete == null) {
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .border(
-                                width = 2.dp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                                shape = CircleShape,
-                            ),
-                    )
-                }
-
-                if (onDelete != null) {
-                    IconButton(
-                        onClick = {
-                            onDelete()
-                            mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
-                        },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Delete,
-                            contentDescription = stringResource(id = R.string.action_delete),
-                            tint = subtitleColor,
-                        )
-                    }
-                }
             }
         }
     }
@@ -946,55 +926,64 @@ private fun ResetFontActionButton(
 }
 
 @Composable
-private fun VariantDropdown(
+private fun VariantModePill(
     adapter: PreferenceAdapter<FontCache.Font>,
     family: FontCache.Family,
+    msdlPlayer: MSDLPlayerWrapper,
     modifier: Modifier = Modifier,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val selectedFont = adapter.state.value
+    val selectedVariantLabel = variantDisplayLabel(family, selectedFont)
+        .ifEmpty { stringResource(id = R.string.font_weight_regular) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (menuExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "variantPillChevron",
+    )
+
+    DisposableEffect(family) {
+        val fontCache = FontCache.INSTANCE.get(context)
+        family.variants.values.forEach { fontCache.preloadFont(it) }
+        onDispose { }
+    }
+
     Box(modifier = modifier.wrapContentWidth()) {
-        val selectedFont = adapter.state.value
-        val selectedVariantLabel = variantDisplayLabel(family, selectedFont)
-        var showVariants by remember { mutableStateOf(false) }
-
-        val context = LocalContext.current
-        DisposableEffect(family) {
-            val fontCache = FontCache.INSTANCE.get(context)
-            family.variants.values.forEach { fontCache.preloadFont(it) }
-            onDispose { }
-        }
-
-        Surface(
-            onClick = {
-                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                showVariants = true
-            },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        Row(
+            modifier = Modifier
+                .height(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable {
+                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    menuExpanded = true
+                }
+                .padding(start = 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AndroidText(
-                    modifier = Modifier.wrapContentWidth(),
-                    update = {
-                        it.text = selectedVariantLabel
-                        it.setFont(selectedFont)
-                    },
-                )
-                Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            Text(
+                text = selectedVariantLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .size(18.dp)
+                    .rotate(chevronRotation),
+            )
         }
 
         val sortedVariants = family.sortedVariants
         DropdownMenuPopup(
-            expanded = showVariants,
-            onDismissRequest = { showVariants = false },
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
         ) {
             DropdownMenuGroup(
                 shapes = MenuDefaults.groupShape(0, 1),
@@ -1008,9 +997,9 @@ private fun VariantDropdown(
                     SelectableDropdownMenuItem(
                         selected = isSelected,
                         onClick = {
-                            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                            msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
                             adapter.onChange(font)
-                            showVariants = false
+                            menuExpanded = false
                         },
                         text = {
                             Text(
@@ -1037,8 +1026,6 @@ private fun VariantDropdown(
 @Composable
 private fun buildFontSubtitle(
     family: FontCache.Family,
-    selected: Boolean,
-    selectedFont: FontCache.Font,
 ): String {
     val defaultFont = family.default
     return when {
@@ -1049,13 +1036,7 @@ private fun buildFontSubtitle(
         }
 
         family.variants.size > 1 -> {
-            val stylesText = stringResource(id = R.string.pref_fonts_style_count, family.variants.size)
-            if (selected) {
-                val activeVariant = variantDisplayLabel(family, selectedFont)
-                if (activeVariant.isNotEmpty()) "$activeVariant · $stylesText" else stylesText
-            } else {
-                stylesText
-            }
+            stringResource(id = R.string.pref_fonts_style_count, family.variants.size)
         }
 
         defaultFont is FontCache.SystemFont -> defaultFont.family

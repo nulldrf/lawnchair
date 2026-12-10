@@ -96,6 +96,9 @@ data class PathShapeDelegate(val iconShape: IconShape) : ShapeDelegate {
             is IconShape.PathBased ->
                 getPathBasedProvider(shape, startRect, endRect, endRadius)
 
+            is IconShape.PolygonBased ->
+                getPolygonBasedProvider(shape.roundedPolygon, startRect, endRect, endRadius)
+
             is IconShape.CornerBased ->
                 // Fallback: Use IconShape's addToPath with progress interpolation for corner-based shapes
                 getCornerBasedProvider(shape, startRect, endRect, endRadius)
@@ -152,7 +155,15 @@ data class PathShapeDelegate(val iconShape: IconShape) : ShapeDelegate {
             centerX = 50f,
             centerY = 50f,
         )
+        return getPolygonBasedProvider(polygon, startRect, endRect, endRadius)
+    }
 
+    private fun getPolygonBasedProvider(
+        polygon: RoundedPolygon,
+        startRect: Rect,
+        endRect: Rect,
+        endRadius: Float,
+    ): (Float, PathWrapper) -> Unit {
         // Use proper Morph animation with RoundedPolygon for smooth folder animations
         val morph = Morph(
             start = polygon.transformed(

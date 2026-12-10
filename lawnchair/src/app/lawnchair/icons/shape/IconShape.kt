@@ -26,6 +26,11 @@ import android.graphics.PointF
 import android.graphics.Region
 import android.util.Log
 import android.util.PathParser
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.toPath
+import androidx.graphics.shapes.transformed
 import com.android.launcher3.Utilities
 import com.android.launcher3.graphics.PathWrapper
 import com.android.launcher3.graphics.ThemeManager
@@ -169,6 +174,24 @@ sealed class IconShape {
         DefaultShapes {
         private val cachedPath by lazy {
             PathParser.createPathFromPathData(svgPathString)
+        }
+
+        override fun getMaskPath(): Path = Path(cachedPath)
+    }
+
+    open class PolygonBased(
+        override val key: String,
+        private val polygonProvider: () -> RoundedPolygon,
+    ) : IconShape(),
+        DefaultShapes {
+        val roundedPolygon: RoundedPolygon by lazy {
+            polygonProvider()
+                .normalized()
+                .transformed(Matrix().apply { setScale(100f, 100f) })
+        }
+
+        private val cachedPath: Path by lazy {
+            roundedPolygon.toPath()
         }
 
         override fun getMaskPath(): Path = Path(cachedPath)
@@ -462,6 +485,132 @@ sealed class IconShape {
         override val windowTransitionRadius = 0.16f
     }
 
+    // Curated Material 3 Expressive shapes from androidx.compose.material3.MaterialShapes
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object SixSidedCookie : PolygonBased(
+        key = "sixsidedcookie",
+        polygonProvider = { MaterialShapes.Cookie6Sided },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object NineSidedCookie : PolygonBased(
+        key = "ninesidedcookie",
+        polygonProvider = { MaterialShapes.Cookie9Sided },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object TwelveSidedCookie : PolygonBased(
+        key = "twelvesidedcookie",
+        polygonProvider = { MaterialShapes.Cookie12Sided },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object FourLeafClover : PolygonBased(
+        key = "fourleafclover",
+        polygonProvider = { MaterialShapes.Clover4Leaf },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object EightLeafClover : PolygonBased(
+        key = "eightleafclover",
+        polygonProvider = { MaterialShapes.Clover8Leaf },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Sunny : PolygonBased(
+        key = "sunny",
+        polygonProvider = { MaterialShapes.Sunny },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object SoftBurst : PolygonBased(
+        key = "softburst",
+        polygonProvider = { MaterialShapes.SoftBurst },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Burst : PolygonBased(
+        key = "burst",
+        polygonProvider = { MaterialShapes.Burst },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object SoftBoom : PolygonBased(
+        key = "softboom",
+        polygonProvider = { MaterialShapes.SoftBoom },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Puffy : PolygonBased(
+        key = "puffy",
+        polygonProvider = { MaterialShapes.Puffy },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object PuffyDiamond : PolygonBased(
+        key = "puffydiamond",
+        polygonProvider = { MaterialShapes.PuffyDiamond },
+    ) {
+        override val iconScale = 72f / 80f
+    }
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Pentagon : PolygonBased(
+        key = "pentagon",
+        polygonProvider = { MaterialShapes.Pentagon },
+    )
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Gem : PolygonBased(
+        key = "gem",
+        polygonProvider = { MaterialShapes.Gem },
+    )
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Slanted : PolygonBased(
+        key = "slanted",
+        polygonProvider = { MaterialShapes.Slanted },
+    )
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Ghostish : PolygonBased(
+        key = "ghostish",
+        polygonProvider = { MaterialShapes.Ghostish },
+    )
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object Bun : PolygonBased(
+        key = "bun",
+        polygonProvider = { MaterialShapes.Bun },
+    )
+
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    object PixelCircle : PolygonBased(
+        key = "pixelcircle",
+        polygonProvider = { MaterialShapes.PixelCircle },
+    )
+
     // Additional shapes from https://github.com/Evolution-X/vendor_extras/blob/bq2/themes/iconshapes/
 
     object Cloudy : PathBased(
@@ -552,7 +701,24 @@ sealed class IconShape {
             "verysunny" -> VerySunny
             "complexclover" -> ComplexClover
             "foursidedcookie" -> FourSidedCookie
+            "sixsidedcookie" -> SixSidedCookie
             "sevensidedcookie" -> SevenSidedCookie
+            "ninesidedcookie" -> NineSidedCookie
+            "twelvesidedcookie" -> TwelveSidedCookie
+            "fourleafclover" -> FourLeafClover
+            "eightleafclover" -> EightLeafClover
+            "sunny" -> Sunny
+            "softburst" -> SoftBurst
+            "burst" -> Burst
+            "softboom" -> SoftBoom
+            "puffy" -> Puffy
+            "puffydiamond" -> PuffyDiamond
+            "pentagon" -> Pentagon
+            "gem" -> Gem
+            "slanted" -> Slanted
+            "ghostish" -> Ghostish
+            "bun" -> Bun
+            "pixelcircle" -> PixelCircle
             "arch" -> Arch
             "cloudy" -> Cloudy
             "flower" -> Flower

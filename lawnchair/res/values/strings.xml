@@ -433,10 +433,29 @@
     <string name="icon_shape_squircle">Squircle</string>
     <string name="icon_shape_teardrop">Teardrop</string>
     <!-- Icon shapes (Material 3 Expressive) -->
+    <string name="icon_shape_category_expressive">Material 3 Expressive</string>
+    <string name="icon_shape_category_classic">Classic</string>
     <string name="icon_shape_very_sunny">Very sunny</string>
     <string name="icon_shape_complex_clover">Complex clover</string>
     <string name="icon_shape_four_sided_cookie">Four-sided cookie</string>
+    <string name="icon_shape_six_sided_cookie">Six-sided cookie</string>
     <string name="icon_shape_seven_sided_cookie">Seven-sided cookie</string>
+    <string name="icon_shape_nine_sided_cookie">Nine-sided cookie</string>
+    <string name="icon_shape_twelve_sided_cookie">Twelve-sided cookie</string>
+    <string name="icon_shape_four_leaf_clover">Four-leaf clover</string>
+    <string name="icon_shape_eight_leaf_clover">Eight-leaf clover</string>
+    <string name="icon_shape_sunny">Sunny</string>
+    <string name="icon_shape_soft_burst">Soft burst</string>
+    <string name="icon_shape_burst">Burst</string>
+    <string name="icon_shape_soft_boom">Soft boom</string>
+    <string name="icon_shape_puffy">Puffy</string>
+    <string name="icon_shape_puffy_diamond">Puffy diamond</string>
+    <string name="icon_shape_pentagon">Pentagon</string>
+    <string name="icon_shape_gem">Gem</string>
+    <string name="icon_shape_slanted">Slanted</string>
+    <string name="icon_shape_ghostish">Ghostish</string>
+    <string name="icon_shape_bun">Bun</string>
+    <string name="icon_shape_pixel_circle">Pixel circle</string>
     <string name="icon_shape_arch">Arch</string>
     <!-- Additional icon shapes -->
     <string name="icon_shape_cloudy">Cloudy</string>

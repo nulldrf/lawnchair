@@ -20,36 +20,36 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.annotation.Keep
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -58,14 +58,14 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
@@ -75,6 +75,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.lawnchair.icons.shape.IconShape
@@ -92,11 +94,11 @@ import app.lawnchair.ui.preferences.components.WithWallpaper
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.ConnectedButtonGroup
-import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.GeneralCustomIconShapeCreator
-import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
+import com.google.android.msdl.data.model.MSDLToken
 import kotlinx.coroutines.launch
 
 @Keep
@@ -105,39 +107,62 @@ enum class ShapeRoute {
     FOLDER_SHAPE,
 }
 
-fun iconShapeEntries(context: Context): List<ListPreferenceEntry<IconShape>> {
+private fun expressiveIconShapeEntries(): List<ListPreferenceEntry<IconShape>> = listOf(
+    ListPreferenceEntry(IconShape.FourSidedCookie) { stringResource(id = R.string.icon_shape_four_sided_cookie) },
+    ListPreferenceEntry(IconShape.SixSidedCookie) { stringResource(id = R.string.icon_shape_six_sided_cookie) },
+    ListPreferenceEntry(IconShape.SevenSidedCookie) { stringResource(id = R.string.icon_shape_seven_sided_cookie) },
+    ListPreferenceEntry(IconShape.NineSidedCookie) { stringResource(id = R.string.icon_shape_nine_sided_cookie) },
+    ListPreferenceEntry(IconShape.TwelveSidedCookie) { stringResource(id = R.string.icon_shape_twelve_sided_cookie) },
+    ListPreferenceEntry(IconShape.FourLeafClover) { stringResource(id = R.string.icon_shape_four_leaf_clover) },
+    ListPreferenceEntry(IconShape.EightLeafClover) { stringResource(id = R.string.icon_shape_eight_leaf_clover) },
+    ListPreferenceEntry(IconShape.ComplexClover) { stringResource(id = R.string.icon_shape_complex_clover) },
+    ListPreferenceEntry(IconShape.Sunny) { stringResource(id = R.string.icon_shape_sunny) },
+    ListPreferenceEntry(IconShape.VerySunny) { stringResource(id = R.string.icon_shape_very_sunny) },
+    ListPreferenceEntry(IconShape.SoftBurst) { stringResource(id = R.string.icon_shape_soft_burst) },
+    ListPreferenceEntry(IconShape.Burst) { stringResource(id = R.string.icon_shape_burst) },
+    ListPreferenceEntry(IconShape.SoftBoom) { stringResource(id = R.string.icon_shape_soft_boom) },
+    ListPreferenceEntry(IconShape.Puffy) { stringResource(id = R.string.icon_shape_puffy) },
+    ListPreferenceEntry(IconShape.PuffyDiamond) { stringResource(id = R.string.icon_shape_puffy_diamond) },
+    ListPreferenceEntry(IconShape.Arch) { stringResource(id = R.string.icon_shape_arch) },
+    ListPreferenceEntry(IconShape.Pentagon) { stringResource(id = R.string.icon_shape_pentagon) },
+    ListPreferenceEntry(IconShape.Gem) { stringResource(id = R.string.icon_shape_gem) },
+    ListPreferenceEntry(IconShape.Slanted) { stringResource(id = R.string.icon_shape_slanted) },
+    ListPreferenceEntry(IconShape.Ghostish) { stringResource(id = R.string.icon_shape_ghostish) },
+    ListPreferenceEntry(IconShape.Bun) { stringResource(id = R.string.icon_shape_bun) },
+    ListPreferenceEntry(IconShape.PixelCircle) { stringResource(id = R.string.icon_shape_pixel_circle) },
+    ListPreferenceEntry(IconShape.Flower) { stringResource(id = R.string.icon_shape_flower) },
+    ListPreferenceEntry(IconShape.Heart) { stringResource(id = R.string.icon_shape_heart) },
+)
+
+private fun classicIconShapeEntries(context: Context): List<ListPreferenceEntry<IconShape>> {
     val systemShape = IconShapeManager.getSystemIconShape(context)
     return listOf(
         ListPreferenceEntry(systemShape) { stringResource(id = R.string.icon_shape_system) },
         ListPreferenceEntry(IconShape.Circle) { stringResource(id = R.string.icon_shape_circle) },
+        ListPreferenceEntry(IconShape.Squircle) { stringResource(id = R.string.icon_shape_squircle) },
+        ListPreferenceEntry(IconShape.RoundedSquare) { stringResource(id = R.string.icon_shape_rounded_square) },
+        ListPreferenceEntry(IconShape.Cupertino) { stringResource(id = R.string.icon_shape_cupertino) },
+        ListPreferenceEntry(IconShape.Sammy) { stringResource(id = R.string.icon_shape_sammy) },
+        ListPreferenceEntry(IconShape.Square) { stringResource(id = R.string.icon_shape_square) },
+        ListPreferenceEntry(IconShape.SharpSquare) { stringResource(id = R.string.icon_shape_sharp_square) },
+        ListPreferenceEntry(IconShape.Teardrop) { stringResource(id = R.string.icon_shape_teardrop) },
         ListPreferenceEntry(IconShape.Cylinder) { stringResource(id = R.string.icon_shape_cylinder) },
         ListPreferenceEntry(IconShape.Diamond) { stringResource(id = R.string.icon_shape_diamond) },
         ListPreferenceEntry(IconShape.Egg) { stringResource(id = R.string.icon_shape_egg) },
         ListPreferenceEntry(IconShape.Hexagon) { stringResource(id = R.string.icon_shape_hexagon) },
-        ListPreferenceEntry(IconShape.Cupertino) { stringResource(id = R.string.icon_shape_cupertino) },
         ListPreferenceEntry(IconShape.Octagon) { stringResource(id = R.string.icon_shape_octagon) },
-        ListPreferenceEntry(IconShape.Sammy) { stringResource(id = R.string.icon_shape_sammy) },
-        ListPreferenceEntry(IconShape.RoundedSquare) { stringResource(id = R.string.icon_shape_rounded_square) },
-        ListPreferenceEntry(IconShape.SharpSquare) { stringResource(id = R.string.icon_shape_sharp_square) },
-        ListPreferenceEntry(IconShape.Square) { stringResource(id = R.string.icon_shape_square) },
-        ListPreferenceEntry(IconShape.Squircle) { stringResource(id = R.string.icon_shape_squircle) },
-        ListPreferenceEntry(IconShape.Teardrop) { stringResource(id = R.string.icon_shape_teardrop) },
-        ListPreferenceEntry(IconShape.VerySunny) { stringResource(id = R.string.icon_shape_very_sunny) },
-        ListPreferenceEntry(IconShape.ComplexClover) { stringResource(id = R.string.icon_shape_complex_clover) },
-        ListPreferenceEntry(IconShape.FourSidedCookie) { stringResource(id = R.string.icon_shape_four_sided_cookie) },
-        ListPreferenceEntry(IconShape.SevenSidedCookie) { stringResource(id = R.string.icon_shape_seven_sided_cookie) },
-        ListPreferenceEntry(IconShape.Arch) { stringResource(id = R.string.icon_shape_arch) },
+        ListPreferenceEntry(IconShape.RoundedHexagon) { stringResource(id = R.string.icon_shape_roundedhexagon) },
         ListPreferenceEntry(IconShape.Cloudy) { stringResource(id = R.string.icon_shape_cloudy) },
-        ListPreferenceEntry(IconShape.Flower) { stringResource(id = R.string.icon_shape_flower) },
-        ListPreferenceEntry(IconShape.Heart) { stringResource(id = R.string.icon_shape_heart) },
         ListPreferenceEntry(IconShape.Leaf) { stringResource(id = R.string.icon_shape_leaf) },
         ListPreferenceEntry(IconShape.Meow) { stringResource(id = R.string.icon_shape_meow) },
         ListPreferenceEntry(IconShape.Pebble) { stringResource(id = R.string.icon_shape_pebble) },
-        ListPreferenceEntry(IconShape.RoundedHexagon) { stringResource(id = R.string.icon_shape_roundedhexagon) },
         ListPreferenceEntry(IconShape.Stretched) { stringResource(id = R.string.icon_shape_stretched) },
         ListPreferenceEntry(IconShape.Vessel) { stringResource(id = R.string.icon_shape_vessel) },
     )
 }
+
+fun iconShapeEntries(context: Context): List<ListPreferenceEntry<IconShape>> =
+    classicIconShapeEntries(context) + expressiveIconShapeEntries()
 
 // ---------------------------------------------------------------------------
 // Top-level entry point
@@ -169,8 +194,10 @@ private fun TwoTabShapePreference(
     currentTab: ShapeRoute = ShapeRoute.APP_SHAPE,
 ) {
     val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val prefs2 = preferenceManager2()
-    val entries = remember { iconShapeEntries(context) }
+    val expressiveEntries = remember { expressiveIconShapeEntries() }
+    val classicEntries = remember(context) { classicIconShapeEntries(context) }
     val iconShapeAdapter = prefs2.iconShape.getAdapter()
     val folderShapeAdapter = prefs2.folderShape.getAdapter()
     val customIconShape = prefs2.customIconShape.asState()
@@ -194,7 +221,7 @@ private fun TwoTabShapePreference(
         // ── Mockup ───────────────────────────────────────────────────────────
         ShapeMockup(shapeAdapter = activeAdapter)
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // ── Tab row ──────────────────────────────────────────────────────────
         ShapeTabRow(
@@ -202,7 +229,7 @@ private fun TwoTabShapePreference(
             onSelectPage = { scope.launch { pagerState.animateScrollToPage(it) } },
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // ── Pager ────────────────────────────────────────────────────────────
         HorizontalPager(
@@ -212,17 +239,21 @@ private fun TwoTabShapePreference(
             Column {
                 when (page) {
                     0 -> ShapeGridContent(
-                        entries = entries,
+                        expressiveEntries = expressiveEntries,
+                        classicEntries = classicEntries,
                         shapeAdapter = iconShapeAdapter,
                         customIconShape = customIconShape.value,
                         currentTab = ShapeRoute.APP_SHAPE,
+                        msdlPlayer = msdlPlayer,
                     )
 
                     1 -> ShapeGridContent(
-                        entries = entries,
+                        expressiveEntries = expressiveEntries,
+                        classicEntries = classicEntries,
                         shapeAdapter = folderShapeAdapter,
                         customIconShape = customFolderShape.value,
                         currentTab = ShapeRoute.FOLDER_SHAPE,
+                        msdlPlayer = msdlPlayer,
                     )
                 }
             }
@@ -302,134 +333,211 @@ private fun ShapeTabRow(
 }
 
 // ---------------------------------------------------------------------------
-// Shape grid content (grid + custom shape button at bottom)
+// Categorized M3E shape grid content
 // ---------------------------------------------------------------------------
 
 @Composable
 private fun ShapeGridContent(
-    entries: List<ListPreferenceEntry<IconShape>>,
+    expressiveEntries: List<ListPreferenceEntry<IconShape>>,
+    classicEntries: List<ListPreferenceEntry<IconShape>>,
     shapeAdapter: PreferenceAdapter<IconShape>,
     customIconShape: IconShape?,
-    currentTab: ShapeRoute = ShapeRoute.APP_SHAPE,
+    currentTab: ShapeRoute,
+    msdlPlayer: MSDLPlayerWrapper,
 ) {
-    PreferenceGroup(heading = stringResource(id = R.string.presets)) {
-        ShapeGrid(
-            entries = entries,
-            shapeAdapter = shapeAdapter,
-        )
-    }
+    val selectedShape = shapeAdapter.state.value
 
-    // Custom shape option — shown after the presets grid.
-    // If a custom shape exists it appears as a selectable card before the
-    // create/edit button, matching the visual language of the presets grid.
-    if (customIconShape != null) {
-        PreferenceGroup(heading = stringResource(id = R.string.custom)) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = preferenceGroupColor(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ShapeCategorySection(
+            heading = stringResource(id = R.string.icon_shape_category_expressive),
+            entries = expressiveEntries,
+            selectedShape = selectedShape,
+            onSelect = { shape ->
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                shapeAdapter.onChange(shape)
+            },
+        )
+
+        ShapeCategorySection(
+            heading = stringResource(id = R.string.icon_shape_category_classic),
+            entries = classicEntries,
+            selectedShape = selectedShape,
+            onSelect = { shape ->
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                shapeAdapter.onChange(shape)
+            },
+        )
+
+        // Custom shape section
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(id = R.string.custom),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+
+            if (customIconShape != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    ShapeCard(
-                        iconShape = customIconShape,
-                        label = stringResource(id = R.string.custom),
-                        selected = IconShape.isCustomShape(shapeAdapter.state.value),
-                        modifier = Modifier.size(80.dp),
-                        onClick = { shapeAdapter.onChange(customIconShape) },
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ShapeTile(
+                            iconShape = customIconShape,
+                            label = stringResource(id = R.string.custom),
+                            selected = IconShape.isCustomShape(selectedShape),
+                            onClick = {
+                                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                shapeAdapter.onChange(customIconShape)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        repeat(3) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
+
             ModifyCustomIconShapePreference(
                 customIconShape = customIconShape,
                 currentTab = currentTab,
+                msdlPlayer = msdlPlayer,
             )
         }
-    } else {
-        PreferenceGroup(heading = stringResource(id = R.string.custom)) {
-            ModifyCustomIconShapePreference(
-                customIconShape = null,
-                currentTab = currentTab,
-            )
-        }
+
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
-// ---------------------------------------------------------------------------
-// Shape grid row
-// ---------------------------------------------------------------------------
-
 @Composable
-private fun ShapeGrid(
+private fun ShapeCategorySection(
+    heading: String,
     entries: List<ListPreferenceEntry<IconShape>>,
-    shapeAdapter: PreferenceAdapter<IconShape>,
+    selectedShape: IconShape,
+    onSelect: (IconShape) -> Unit,
 ) {
-    val lazyListState = rememberLazyListState()
-    val selectedShape = shapeAdapter.state.value
+    val rows = remember(entries) { entries.chunked(4) }
 
-    // Scroll to selected shape on first composition.
-    LaunchedEffect(selectedShape) {
-        val index = entries.indexOfFirst { it.value == selectedShape }
-        if (index != -1) lazyListState.scrollToItem(index)
-    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = heading,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = preferenceGroupColor(),
-    ) {
-        LazyRow(
-            state = lazyListState,
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            items(entries, key = { it.value.key }) { entry ->
-                ShapeCard(
-                    iconShape = entry.value,
-                    label = entry.label(),
-                    selected = entry.value == selectedShape,
-                    modifier = Modifier.size(72.dp),
-                    onClick = { shapeAdapter.onChange(entry.value) },
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                rows.forEach { rowEntries ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        rowEntries.forEach { entry ->
+                            ShapeTile(
+                                iconShape = entry.value,
+                                label = entry.label(),
+                                selected = entry.value == selectedShape,
+                                onClick = { onSelect(entry.value) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(4 - rowEntries.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Individual shape card
+// Individual M3E shape tile
 // ---------------------------------------------------------------------------
 
 /**
- * A square card showing only the shape preview canvas. No label is shown
- * unless the user long-presses, which triggers a [PlainTooltip] with the
- * shape name — keeping the grid clean while remaining discoverable.
- *
- * Selected state: [MaterialTheme.colorScheme.primaryContainer] background.
- * Unselected state: transparent — the item sits flush inside the
- * single outer [PreferenceGroup] card instead of getting its own box.
+ * M3E shape tile with morphing rounded highlight, preview canvas, and label.
+ * Internal padding keeps both the shape canvas and the label comfortably inset
+ * so the rounded selection highlight never clips the shape or text beneath it.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalFoundationApi::class,
+)
 @Composable
-private fun ShapeCard(
+private fun ShapeTile(
     iconShape: IconShape,
     label: String,
     selected: Boolean,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tooltipState = rememberTooltipState()
     val scope = rememberCoroutineScope()
 
+    val tileCorner by animateDpAsState(
+        targetValue = if (selected) 18.dp else 12.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "shapeTileCorner",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            Color.Transparent
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "shapeTileContainer",
+    )
+    val shapeScale by animateFloatAsState(
+        targetValue = if (selected) 1.05f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "shapeTileScale",
+    )
+    val fillColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "shapeTileFill",
+    )
+    val labelColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val tileShape = RoundedCornerShape(tileCorner)
+
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+            positioning = androidx.compose.material3.TooltipAnchorPosition.Above,
+        ),
         tooltip = {
             PlainTooltip {
                 Text(
@@ -440,38 +548,54 @@ private fun ShapeCard(
             }
         },
         state = tooltipState,
+        modifier = modifier,
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                Color.Transparent
-            },
-            modifier = modifier.combinedClickable(
-                onClick = onClick,
-                onLongClick = { scope.launch { tooltipState.show() } },
-            ),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                // Shape canvas — fills 60% of the card area
-                IconShapePreview(
-                    iconShape = iconShape,
-                    modifier = Modifier.fillMaxSize(0.6f),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(tileShape)
+                .background(containerColor)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { scope.launch { tooltipState.show() } },
                 )
-            }
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            IconShapePreview(
+                iconShape = iconShape,
+                strokeColor = MaterialTheme.colorScheme.primary,
+                fillColor = fillColor,
+                strokeWidth = if (selected) 2.dp else 1.5.dp,
+                modifier = Modifier
+                    .size(38.dp)
+                    .scale(shapeScale),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = labelColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Create / Edit custom icon shape button (unchanged logic, kept at bottom)
+// Create / Edit custom icon shape pill button (M3E)
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ModifyCustomIconShapePreference(
     customIconShape: IconShape?,
     currentTab: ShapeRoute,
+    msdlPlayer: MSDLPlayerWrapper,
     modifier: Modifier = Modifier,
 ) {
     val navController = LocalNavController.current
@@ -489,32 +613,26 @@ private fun ModifyCustomIconShapePreference(
 
     val icon = if (created) Icons.Rounded.Edit else Icons.Rounded.Add
 
-    Surface(
-        onClick = { navController.navigate(route = route) },
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = preferenceGroupColor(),
+    FilledTonalButton(
+        onClick = {
+            msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+            navController.navigate(route = route)
+        },
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CompositionLocalProvider(
-                LocalContentColor provides MaterialTheme.colorScheme.secondary,
-                LocalTextStyle provides MaterialTheme.typography.bodyMedium,
-            ) {
-                Text(text = text)
-            }
-            Spacer(modifier = Modifier.requiredWidth(12.dp))
-            Icon(
-                imageVector = icon,
-                tint = MaterialTheme.colorScheme.secondary,
-                contentDescription = null,
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
@@ -528,6 +646,7 @@ fun IconShapePreview(
     modifier: Modifier = Modifier,
     strokeColor: Color = MaterialTheme.colorScheme.primary,
     fillColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f),
+    strokeWidth: androidx.compose.ui.unit.Dp = 1.5.dp,
 ) {
     // getMaskPath() on SystemBased delegates to nearestShape.getMaskPath(), which
     // approximates the system shape from a short list. On Samsung, the nearest
@@ -552,10 +671,12 @@ fun IconShapePreview(
         val pathBounds = path.getBounds()
         if (pathBounds.width <= 0f || pathBounds.height <= 0f) return@Canvas
 
-        val strokeWidth = 4f
+        // Inset by full stroke width on both sides so thick strokes never clip
+        val strokePx = strokeWidth.toPx()
+        val strokeInset = strokePx * 2f
         val fitScale = minOf(
-            (size.width - strokeWidth) / (pathBounds.width + strokeWidth),
-            (size.height - strokeWidth) / (pathBounds.height + strokeWidth),
+            (size.width - strokeInset) / pathBounds.width,
+            (size.height - strokeInset) / pathBounds.height,
         )
         if (fitScale <= 0f) return@Canvas
 
@@ -573,7 +694,7 @@ fun IconShapePreview(
                 drawPath(
                     path = path,
                     color = strokeColor,
-                    style = Stroke(width = strokeWidth),
+                    style = Stroke(width = strokePx / fitScale),
                 )
             }
         }

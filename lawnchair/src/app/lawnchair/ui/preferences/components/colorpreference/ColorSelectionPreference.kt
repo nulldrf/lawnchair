@@ -2,6 +2,7 @@ package app.lawnchair.ui.preferences.components.colorpreference
 
 import android.content.Context
 import android.graphics.Color
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,8 @@ import app.lawnchair.ui.preferences.components.layout.ConnectedButtonGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
+import com.google.android.msdl.data.model.MSDLToken
 import com.patrykmichalik.opto.domain.Preference
 import kotlinx.coroutines.launch
 
@@ -64,6 +67,7 @@ fun ColorSelection(
     val adapter = preference.getAdapter()
     val appliedColor = adapter.state.value
     val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val navController = LocalNavController.current
     val selectedColor = remember { mutableIntStateOf(appliedColor.forCustomPicker(context)) }
     val selectedColorApplied = remember(adapter) {
@@ -104,6 +108,7 @@ fun ColorSelection(
                 Button(
                     enabled = !selectedColorApplied.value,
                     onClick = {
+                        msdlPlayer.playToken(MSDLToken.SUCCESS)
                         adapter.onChange(newValue = ColorOption.CustomColor(selectedColor.intValue))
                         navController.popBackStack()
                     },
@@ -172,6 +177,7 @@ fun ColorSelection(
 // Selection indicator banner
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SelectionIndicator(
     appliedColor: ColorOption,
@@ -188,11 +194,16 @@ private fun SelectionIndicator(
         appliedColor is ColorOption.WallpaperDerived -> appliedColor.color
         else -> appliedColor.colorPreferenceEntry.lightColor(context)
     }
-    val dotColor = if (dotColorInt != 0) {
+    val targetDotColor = if (dotColorInt != 0) {
         ComposeColor(dotColorInt)
     } else {
         MaterialTheme.colorScheme.primary
     }
+    val dotColor by animateColorAsState(
+        targetValue = targetDotColor,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "selectionIndicatorDot",
+    )
 
     // Tint alpha is stronger on dark backgrounds so the wash registers.
     val containerTint = dotColor.copy(alpha = if (isDark) 0.28f else 0.14f)

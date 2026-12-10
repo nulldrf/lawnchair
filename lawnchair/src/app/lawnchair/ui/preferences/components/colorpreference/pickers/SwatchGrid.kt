@@ -1,5 +1,6 @@
 package app.lawnchair.ui.preferences.components.colorpreference.pickers
 
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,7 +51,9 @@ import app.lawnchair.theme.color.resolveEffectiveSpec
 import app.lawnchair.theme.toAndroidColor
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceEntry
 import app.lawnchair.ui.theme.isSelectedThemeDark
+import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.systemui.monet.SpecVersion
+import com.google.android.msdl.data.model.MSDLToken
 import dev.kdrag0n.monet.theme.ColorScheme
 
 object SwatchGridDefaults {
@@ -150,6 +155,7 @@ fun <T> SimpleColorSwatch(
     isDark: Boolean = isSelectedThemeDark,
 ) {
     val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     // Check lightColor == 0 to detect Default — darkColor calls lightenColor(0)
     // which returns a non-zero value, so checking colorInt == 0 in dark mode fails.
     val lightColorInt = entry.lightColor(context)
@@ -201,7 +207,10 @@ fun <T> SimpleColorSwatch(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clickable(onClick = onClick),
+                .clickable {
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    onClick()
+                },
         ) {
             Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
                 val circleRadius = (size.minDimension / 2f) - (ringStroke.toPx() + ringGap.toPx())
@@ -253,6 +262,7 @@ fun <T> SimpleColorSwatch(
 // Full Monet swatch — split-circle, used for accent color only
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ColorSwatch(
     entry: ColorPreferenceEntry<T>,
@@ -266,6 +276,7 @@ fun <T> ColorSwatch(
     isDark: Boolean = isSelectedThemeDark,
 ) {
     val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val themeProvider = remember(context) { ThemeProvider.INSTANCE.get(context) }
     val baseColorInt = if (isDark) entry.darkColor(context) else entry.lightColor(context)
 
@@ -292,11 +303,18 @@ fun <T> ColorSwatch(
     val innerCircle = remember(scheme) {
         Color(scheme.accent1[600]?.toAndroidColor() ?: baseColorInt)
     }
-    val containerBg = remember(scheme, isDark) {
+    val unselectedBg = remember(scheme, isDark) {
         if (isDark) {
             Color(scheme.accent1[900]?.toAndroidColor() ?: baseColorInt)
         } else {
             Color(scheme.accent1[50]?.toAndroidColor() ?: baseColorInt)
+        }
+    }
+    val selectedBg = remember(scheme, isDark) {
+        if (isDark) {
+            Color(scheme.accent1[600]?.toAndroidColor() ?: baseColorInt)
+        } else {
+            Color(scheme.accent1[300]?.toAndroidColor() ?: baseColorInt)
         }
     }
     val checkTint = topHalf
@@ -305,6 +323,18 @@ fun <T> ColorSwatch(
         targetState = selected,
         label = "swatchSelection",
     )
+    val containerBg by selectionTransition.animateColor(
+        transitionSpec = { MaterialTheme.motionScheme.fastEffectsSpec() },
+        label = "swatchContainerBg",
+    ) { isSelected ->
+        if (isSelected) selectedBg else unselectedBg
+    }
+    val cardCorner by selectionTransition.animateDp(
+        transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
+        label = "swatchCardCorner",
+    ) { isSelected ->
+        if (isSelected) 22.dp else 16.dp
+    }
     val centerCircleSize by selectionTransition.animateDp(
         transitionSpec = {
             spring(
@@ -333,9 +363,12 @@ fun <T> ColorSwatch(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(cardCorner))
             .background(containerBg)
-            .clickable(onClick = onClick),
+            .clickable {
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                onClick()
+            },
     ) {
         Canvas(modifier = Modifier.size(54.dp)) {
             val radius = size.minDimension / 2f

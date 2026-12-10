@@ -1,7 +1,14 @@
 package app.lawnchair.ui.preferences.destinations
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +17,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,11 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -53,10 +60,16 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.systemui.monet.SpecVersion
 import com.android.systemui.monet.Style
+import com.google.android.msdl.data.model.MSDLToken
 import dev.kdrag0n.colorkt.Color as KdragColor
 import dev.kdrag0n.monet.theme.toComposeColor
+
+private val OuterCorner = 20.dp
+private val InnerCorner = 6.dp
+private val SelectedCorner = 24.dp
 
 @Composable
 fun ColorStyleScreen(
@@ -64,6 +77,7 @@ fun ColorStyleScreen(
     showLegacyKdrag: Boolean = false,
 ) {
     val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val themeProvider = remember(context) { ThemeProvider.INSTANCE.get(context) }
     val prefs2 = preferenceManager2()
     val styleAdapter = prefs2.colorStyle.getAdapter()
@@ -146,20 +160,23 @@ fun ColorStyleScreen(
         }
     }
 
+    val specBadgeStyles = remember {
+        setOf(Style.SPRITZ, Style.TONAL_SPOT, Style.VIBRANT, Style.EXPRESSIVE)
+    }
+
     PreferenceLayoutLazyColumn(
         backArrowVisible = !LocalIsExpandedScreen.current,
         label = stringResource(id = R.string.color_style_label),
         modifier = modifier,
     ) {
-        items(
+        itemsIndexed(
             items = styles,
-            key = { it.toString() },
-        ) { style ->
+            key = { _, it -> it.toString() },
+        ) { index, style ->
             // Show the effective spec as a badge on styles that support spec variants:
             // - CMF (Spec 2026 only) always displays "2026"
             // - Spritz, TonalSpot, Vibrant, Expressive display the active or fallback spec ("2025" / "2021")
             // - LegacyKdrag (ZCAM) and 2021-only styles show no spec badge.
-            val specBadgeStyles = setOf(Style.SPRITZ, Style.TONAL_SPOT, Style.VIBRANT, Style.EXPRESSIVE)
             val cardSpec = resolveEffectiveSpec(currentSpec, fallbackSpec, style)
             val badgeSpec = when {
                 style is Cmf -> SpecVersion.SPEC_2026
@@ -167,141 +184,218 @@ fun ColorStyleScreen(
                 else -> null
             }
 
-            ColorStyleCard(
+            if (index > 0) {
+                Spacer(modifier = Modifier.height(ListItemDefaults.SegmentedGap))
+            }
+
+            ColorStyleRow(
                 style = style,
                 isSelected = style == effectiveCurrentStyle,
+                isFirst = index == 0,
+                isLast = index == styles.lastIndex,
                 previewColors = allPreviewColors.getValue(style),
-                onClick = { styleAdapter.onChange(style) },
+                onClick = {
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    styleAdapter.onChange(style)
+                },
                 specBadge = badgeSpec,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-//  Card
+//  Segmented Row
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ColorStyleCard(
+private fun ColorStyleRow(
     style: ColorStyle,
     isSelected: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
     previewColors: StylePreviewColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     specBadge: SpecVersion? = null,
 ) {
-    val cardShape = MaterialTheme.shapes.extraLarge
+    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
 
-    val backgroundColor = if (isSelected) {
-        lerp(previewColors.cardBackground, previewColors.primary, 0.18f)
+    val topCorner by animateDpAsState(
+        targetValue = when {
+            isSelected -> SelectedCorner
+            isFirst -> OuterCorner
+            else -> InnerCorner
+        },
+        animationSpec = spatialSpec,
+        label = "colorStyleTopCorner",
+    )
+    val bottomCorner by animateDpAsState(
+        targetValue = when {
+            isSelected -> SelectedCorner
+            isLast -> OuterCorner
+            else -> InnerCorner
+        },
+        animationSpec = spatialSpec,
+        label = "colorStyleBottomCorner",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = effectsSpec,
+        label = "colorStyleContainer",
+    )
+    val badgeBgColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        animationSpec = effectsSpec,
+        label = "colorStyleSpecBadgeBg",
+    )
+    val badgeFgColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = effectsSpec,
+        label = "colorStyleSpecBadgeFg",
+    )
+
+    val rowShape = RoundedCornerShape(
+        topStart = topCorner,
+        topEnd = topCorner,
+        bottomStart = bottomCorner,
+        bottomEnd = bottomCorner,
+    )
+
+    val titleColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
-        previewColors.cardBackground
+        MaterialTheme.colorScheme.onSurface
+    }
+    val descColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    val borderColor = if (isSelected) previewColors.primary else previewColors.outlineVariant
-    val borderWidth = if (isSelected) 2.dp else 1.dp
-
-    Surface(
-        color = backgroundColor,
-        shape = cardShape,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxWidth()
-            .border(width = borderWidth, color = borderColor, shape = cardShape)
-            .clip(cardShape)
-            .clickable(onClick = onClick),
+            .clip(rowShape)
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        StylePreviewIcon(
+            colors = previewColors,
+            isSelected = isSelected,
+            modifier = Modifier.size(46.dp),
+        )
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.weight(1f),
         ) {
-            StylePreviewIcon(
-                colors = previewColors,
-                modifier = Modifier.size(56.dp),
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier.weight(1f),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(id = style.nameResourceId),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = previewColors.onCardBackground,
-                    )
-                    // Spec badge — shows the effective spec version for this style
-                    if (specBadge != null) {
-                        val badgeLabel = when (specBadge) {
-                            SpecVersion.SPEC_2026 -> "2026"
-                            SpecVersion.SPEC_2025 -> "2025"
-                            else -> "2021"
-                        }
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = previewColors.primary.copy(alpha = 0.18f),
-                        ) {
-                            Text(
-                                text = badgeLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = previewColors.onCardBackground.copy(alpha = 0.75f),
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                            )
-                        }
+                Text(
+                    text = stringResource(id = style.nameResourceId),
+                    style = if (isSelected) {
+                        MaterialTheme.typography.bodyLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.bodyLarge
+                    },
+                    color = titleColor,
+                )
+                if (specBadge != null) {
+                    val badgeLabel = when (specBadge) {
+                        SpecVersion.SPEC_2026 -> "2026"
+                        SpecVersion.SPEC_2025 -> "2025"
+                        else -> "2021"
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = badgeBgColor,
+                    ) {
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = badgeFgColor,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        )
                     }
                 }
-                Text(
-                    text = stringResource(id = style.descriptionResourceId),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = previewColors.onCardBackground.copy(alpha = 0.72f),
-                )
             }
+            Text(
+                text = stringResource(id = style.descriptionResourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = descColor,
+            )
+        }
 
-            if (isSelected) {
-                Spacer(modifier = Modifier.width(12.dp))
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .drawBehind { drawCircle(color = previewColors.primary) },
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = backgroundColor,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
+        AnimatedVisibility(
+            visible = isSelected,
+            enter = scaleIn(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
+            exit = scaleOut(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(14.dp),
+                )
             }
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-//  Style preview icon — three-arc circle in a rounded rect
+//  Style preview icon — three-arc circle in a morphing swatch tile
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StylePreviewIcon(
     colors: StylePreviewColors,
+    isSelected: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val tileCorner by animateDpAsState(
+        targetValue = if (isSelected) 23.dp else 14.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "colorStyleSwatchCorner",
+    )
+
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.clip(RoundedCornerShape(14.dp)),
+        modifier = modifier.clip(RoundedCornerShape(tileCorner)),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(color = colors.container)
 
-            val diameter = size.minDimension * 0.78f
+            val diameter = size.minDimension * 0.74f
             val radius = diameter / 2f
             val cx = size.width / 2f
             val cy = size.height / 2f
@@ -345,9 +439,6 @@ private data class StylePreviewColors(
     val secondary: Color,
     val tertiary: Color,
     val container: Color,
-    val cardBackground: Color,
-    val onCardBackground: Color,
-    val outlineVariant: Color,
 )
 
 private fun buildStylePreviewColors(
@@ -367,18 +458,12 @@ private fun buildStylePreviewColors(
     )
 
     val containerKey = if (isDark) 700 else 100
-    val cardBgKey = if (isDark) 900 else 50
-    val onCardKey = if (isDark) 100 else 900
-    val outlineKey = if (isDark) 700 else 300
 
     return StylePreviewColors(
         primary = scheme.accent1.composeColor(500),
         secondary = scheme.accent2.composeColor(400),
         tertiary = scheme.accent3.composeColor(300),
-        container = scheme.neutral1.composeColor(containerKey),
-        cardBackground = scheme.neutral2.composeColor(cardBgKey),
-        onCardBackground = scheme.neutral1.composeColor(onCardKey),
-        outlineVariant = scheme.neutral2.composeColor(outlineKey),
+        container = scheme.neutral2.composeColor(containerKey),
     )
 }
 

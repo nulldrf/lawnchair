@@ -2,6 +2,8 @@ package app.lawnchair.ui.preferences.about
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -29,13 +31,29 @@ class NightlyBuildsRepository(
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val updateState: StateFlow<UpdateState>
-        field = MutableStateFlow<UpdateState>(UpdateState.UpToDate())
+        field = MutableStateFlow<UpdateState>(UpdateState.Hidden)
 
     private var currentBuildNumber: Int = 0
     private var latestBuildNumber: Int = 0
     private var currentCommitHash: String = BuildConfig.COMMIT_HASH
 
-    fun checkForUpdate() {
+    fun hasInternetConnection(): Boolean {
+        val cm = applicationContext.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    fun checkForUpdate(
+        isManualRetry: Boolean = false,
+        skipConnectivityCheck: Boolean = false,
+    ) {
+        if (updateState.value is UpdateState.Checking) return
+        if (!skipConnectivityCheck && !hasInternetConnection()) {
+            updateState.update { UpdateState.Hidden }
+            return
+        }
+
         coroutineScope.launch(Dispatchers.Default) {
             updateState.update { UpdateState.Checking }
             try {
@@ -118,7 +136,11 @@ class NightlyBuildsRepository(
                         Log.e(TAG, "Failed to check for update", e)
                     }
                 }
-                updateState.update { UpdateState.Failed }
+                if (!isManualRetry && !hasInternetConnection()) {
+                    updateState.update { UpdateState.Hidden }
+                } else {
+                    updateState.update { UpdateState.Failed }
+                }
             }
         }
     }

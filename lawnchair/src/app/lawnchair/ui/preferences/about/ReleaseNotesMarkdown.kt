@@ -11,19 +11,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -32,8 +38,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 
 private sealed interface MarkdownBlock {
     data class Heading(val level: Int, val text: String) : MarkdownBlock
@@ -42,6 +51,7 @@ private sealed interface MarkdownBlock {
     data class NumberedItem(val number: String, val indentLevel: Int, val text: String) : MarkdownBlock
     data class Blockquote(val text: String) : MarkdownBlock
     data class CodeBlock(val code: String) : MarkdownBlock
+    data class Image(val url: String, val alt: String?) : MarkdownBlock
     data object Divider : MarkdownBlock
 }
 
@@ -50,6 +60,7 @@ fun ReleaseNotesMarkdown(
     markdown: String,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val blocks = remember(markdown) { parseMarkdownBlocks(markdown) }
     val primaryColor = MaterialTheme.colorScheme.primary
     val codeBg = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -178,6 +189,73 @@ fun ReleaseNotesMarkdown(
                     }
                 }
 
+                is MarkdownBlock.Image -> {
+                    val caption = block.alt?.trim()?.takeIf {
+                        it.isNotEmpty() && !it.equals("image", ignoreCase = true)
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Surface(
+                            color = codeBg,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            SubcomposeAsyncImage(
+                                model = remember(context, block.url) {
+                                    ImageRequest.Builder(context)
+                                        .data(block.url)
+                                        .crossfade(true)
+                                        .build()
+                                },
+                                contentDescription = block.alt,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 280.dp)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                loading = {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(140.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(24.dp),
+                                            strokeWidth = 2.5.dp,
+                                        )
+                                    }
+                                },
+                                error = {
+                                    if (caption != null) {
+                                        Text(
+                                            text = caption,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = secondaryColor,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                        if (caption != null) {
+                            Text(
+                                text = caption,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = secondaryColor,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+
                 MarkdownBlock.Divider -> {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 4.dp),
@@ -275,6 +353,20 @@ private fun parseMarkdownBlocks(markdown: String): List<MarkdownBlock> {
             continue
         }
 
+        val imagesInLine = extractImages(trimmed)
+        if (imagesInLine.isNotEmpty()) {
+            flushParagraph()
+            imagesInLine.forEach { (url, alt) ->
+                result.add(MarkdownBlock.Image(url = url, alt = alt))
+            }
+            val remainingText = stripImages(trimmed)
+            if (remainingText.isNotEmpty()) {
+                result.add(MarkdownBlock.Paragraph(remainingText))
+            }
+            i++
+            continue
+        }
+
         if (paragraphBuffer.isNotEmpty()) {
             paragraphBuffer.append(' ')
         }
@@ -284,6 +376,31 @@ private fun parseMarkdownBlocks(markdown: String): List<MarkdownBlock> {
 
     flushParagraph()
     return result
+}
+
+private fun extractImages(line: String): List<Pair<String, String?>> {
+    val images = mutableListOf<Pair<String, String?>>()
+    val matches = (
+        MARKDOWN_IMAGE_REGEX.findAll(line).map { match ->
+            match.range.first to (match.groupValues[2].trim() to match.groupValues[1].trim().ifEmpty { null })
+        } + HTML_IMAGE_REGEX.findAll(line).mapNotNull { match ->
+            val tag = match.value
+            val src = HTML_SRC_ATTR_REGEX.find(tag)?.groupValues?.get(1)?.trim() ?: return@mapNotNull null
+            val alt = HTML_ALT_ATTR_REGEX.find(tag)?.groupValues?.get(1)?.trim()?.ifEmpty { null }
+            match.range.first to (src to alt)
+        }
+        ).sortedBy { it.first }
+    matches.forEach { (_, pair) -> images.add(pair) }
+    return images
+}
+
+private fun stripImages(line: String): String {
+    return line
+        .replace(LINKED_MARKDOWN_IMAGE_REGEX, "")
+        .replace(MARKDOWN_IMAGE_REGEX, "")
+        .replace(HTML_IMAGE_REGEX, "")
+        .replace(HTML_WRAPPER_TAG_REGEX, "")
+        .trim()
 }
 
 private fun buildInlineMarkdown(
@@ -379,3 +496,9 @@ private val BULLET_REGEX = Regex("^(\\s*)[-*•]\\s+(.+)$")
 private val NUMBERED_REGEX = Regex("^(\\s*)(\\d+)\\.\\s+(.+)$")
 private val DIVIDER_REGEX = Regex("^([-*_])\\1{2,}$")
 private val INLINE_LINK_REGEX = Regex("\\[([^\\]]+)]\\((https?://[^)]+)\\)")
+private val MARKDOWN_IMAGE_REGEX = Regex("!\\[([^\\]]*)]\\((https?://[^)\\s]+)(?:\\s+\"[^\"]*\")?\\)")
+private val LINKED_MARKDOWN_IMAGE_REGEX = Regex("\\[!\\[[^\\]]*]\\(https?://[^)]+\\)]\\(https?://[^)]+\\)")
+private val HTML_IMAGE_REGEX = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
+private val HTML_SRC_ATTR_REGEX = Regex("src\\s*=\\s*[\"'](https?://[^\"']+)[\"']", RegexOption.IGNORE_CASE)
+private val HTML_ALT_ATTR_REGEX = Regex("alt\\s*=\\s*[\"']([^\"']*)[\"']", RegexOption.IGNORE_CASE)
+private val HTML_WRAPPER_TAG_REGEX = Regex("</?(?:p|div|a|br|center)(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)

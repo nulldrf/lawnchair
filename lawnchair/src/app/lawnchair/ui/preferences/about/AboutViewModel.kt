@@ -1,6 +1,8 @@
 package app.lawnchair.ui.preferences.about
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.lawnchair.preferences2.PreferenceManager2
@@ -21,11 +23,14 @@ class AboutViewModel(
 
     private val api: GitHubService = gitHubApiRetrofit.create()
     private val prefs2: PreferenceManager2 = PreferenceManager2.getInstance(application)
+    private val connectivityManager = application.getSystemService(ConnectivityManager::class.java)
 
     private val nightlyBuildsRepository = NightlyBuildsRepository(
         applicationContext = application,
         api = api,
     )
+
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     val uiState: StateFlow<AboutUiState>
         field = MutableStateFlow(AboutUiState())
@@ -59,12 +64,41 @@ class AboutViewModel(
 
         if (!BuildConfig.APPLICATION_ID.endsWith(".play")) {
             nightlyBuildsRepository.checkForUpdate()
+            registerNetworkObserver()
             viewModelScope.launch {
                 nightlyBuildsRepository.updateState.collect { state ->
                     uiState.update { it.copy(updateState = state) }
                 }
             }
         }
+    }
+
+    private fun registerNetworkObserver() {
+        val cm = connectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                val current = nightlyBuildsRepository.updateState.value
+                if (current is UpdateState.Hidden || current is UpdateState.Failed) {
+                    nightlyBuildsRepository.checkForUpdate(skipConnectivityCheck = true)
+                }
+            }
+        }
+        runCatching {
+            cm.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        networkCallback?.let { callback ->
+            runCatching { connectivityManager?.unregisterNetworkCallback(callback) }
+            networkCallback = null
+        }
+    }
+
+    fun retryUpdateCheck() {
+        nightlyBuildsRepository.checkForUpdate(isManualRetry = true)
     }
 
     fun downloadUpdate() {

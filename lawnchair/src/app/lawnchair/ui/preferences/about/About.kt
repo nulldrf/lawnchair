@@ -217,6 +217,7 @@ fun About(
                     }
                 },
                 onDismissMajorUpdate = { viewModel.resetToDownloaded(it) },
+                onRetry = { viewModel.retryUpdateCheck() },
             )
         }
         item {

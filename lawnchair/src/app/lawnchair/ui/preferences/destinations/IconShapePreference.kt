@@ -394,16 +394,18 @@ private fun ShapeGridContent(
                             .padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        ShapeTile(
-                            iconShape = customIconShape,
-                            label = stringResource(id = R.string.custom),
-                            selected = IconShape.isCustomShape(selectedShape),
-                            onClick = {
-                                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                                shapeAdapter.onChange(customIconShape)
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            ShapeTile(
+                                iconShape = customIconShape,
+                                label = stringResource(id = R.string.custom),
+                                selected = IconShape.isCustomShape(selectedShape),
+                                onClick = {
+                                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                    shapeAdapter.onChange(customIconShape)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         repeat(3) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
@@ -456,13 +458,15 @@ private fun ShapeCategorySection(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         rowEntries.forEach { entry ->
-                            ShapeTile(
-                                iconShape = entry.value,
-                                label = entry.label(),
-                                selected = entry.value == selectedShape,
-                                onClick = { onSelect(entry.value) },
-                                modifier = Modifier.weight(1f),
-                            )
+                            Box(modifier = Modifier.weight(1f)) {
+                                ShapeTile(
+                                    iconShape = entry.value,
+                                    label = entry.label(),
+                                    selected = entry.value == selectedShape,
+                                    onClick = { onSelect(entry.value) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                         repeat(4 - rowEntries.size) {
                             Spacer(modifier = Modifier.weight(1f))

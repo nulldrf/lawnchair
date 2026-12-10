@@ -505,10 +505,10 @@ private fun ActiveFontSpecimenCard(
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = activeFamily.sortedVariants,
-                        key = { it.fullDisplayName },
-                    ) { variant ->
+                        key = { index, variant -> "${variant}_$index" },
+                    ) { _, variant ->
                         val label = variantDisplayLabel(activeFamily, variant)
                         val isVariantSelected = variant == selectedFont ||
                             (selectedFont !in activeFamily.variants.values && label == selectedVariantLabel)

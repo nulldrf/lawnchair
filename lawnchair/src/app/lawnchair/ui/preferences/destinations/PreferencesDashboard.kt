@@ -663,6 +663,7 @@ fun PreferencesDashboard(
     val searchResultSettingsEntryAdapter = prefs2.searchResultSettingsEntry.getAdapter()
     val searchResulRecentSuggestionAdapter = prefs2.searchResulRecentSuggestion.getAdapter()
     val searchResultCalculatorAdapter = prefs2.searchResultCalculator.getAdapter()
+    val searchResultUnitConverterAdapter = prefs2.searchResultUnitConverter.getAdapter()
 
     // Folders state
     val showIconLabelsOnHomeScreenFolderAdapterObj = prefs2.showIconLabelsOnHomeScreenFolder.getAdapter()
@@ -954,6 +955,7 @@ fun PreferencesDashboard(
         sa(stringResource(R.string.search_pref_result_settings_title), "android settings search results", ScrollKeys.DS_SETTINGS, visible = showDrawerSearchBarEnabled && (isAsiSearch || isLocalSearch), toggle = if (isAsiSearch) searchResultSettingsAdapter.toToggle() else searchResultSettingsEntryAdapter.toToggle())
         sa(stringResource(R.string.search_pref_result_history_title), "search history results", ScrollKeys.DS_HISTORY, visible = showDrawerSearchBarEnabled && isLocalSearch, toggle = searchResulRecentSuggestionAdapter.toToggle())
         sa(stringResource(R.string.all_apps_search_result_calculator), "calculator search", ScrollKeys.DS_CALCULATOR, visible = showDrawerSearchBarEnabled && isLocalSearch, toggle = searchResultCalculatorAdapter.toToggle())
+        sa(stringResource(R.string.all_apps_search_result_unit_converter), "unit converter length area temperature volume mass speed data time search", ScrollKeys.DS_UNIT_CONVERTER, visible = showDrawerSearchBarEnabled && isLocalSearch, toggle = searchResultUnitConverterAdapter.toToggle())
 
         fun f(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
             if (visible) add(SearchableEntry(label, kw, labelFolders, R.drawable.ic_folder, Folders, sk, toggle))

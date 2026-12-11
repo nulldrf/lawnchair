@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app.lawnchair.allapps.views.SearchResultUnitConverter xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/search_result_unit_converter"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/unit_converter_compose"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+</app.lawnchair.allapps.views.SearchResultUnitConverter>

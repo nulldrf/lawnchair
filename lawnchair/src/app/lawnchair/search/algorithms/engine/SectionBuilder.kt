@@ -97,6 +97,24 @@ data object CalculationSectionBuilder : SectionBuilder {
     }
 }
 
+data object UnitConversionSectionBuilder : SectionBuilder {
+    override fun build(
+        context: Context,
+        factory: SearchTargetFactory,
+        results: List<SearchResult>,
+    ): List<SearchTargetCompat> {
+        val conversions = results.filterIsInstance<SearchResult.UnitConversion>()
+        if (conversions.isEmpty()) {
+            return emptyList()
+        }
+        val targets = mutableListOf<SearchTargetCompat>()
+        targets.add(factory.createHeaderTarget(context.getString(R.string.all_apps_search_result_unit_converter)))
+        targets.addAll(conversions.map { factory.createUnitConverterTarget(it.data) })
+        targets.add(factory.createHeaderTarget(SPACE))
+        return targets
+    }
+}
+
 data object WebSuggestionsSectionBuilder : SectionBuilder {
     override fun build(
         context: Context,

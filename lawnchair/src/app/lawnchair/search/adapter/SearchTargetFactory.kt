@@ -127,6 +127,34 @@ class SearchTargetFactory(
         )
     }
 
+    fun createUnitConverterTarget(
+        conversion: app.lawnchair.search.algorithms.data.UnitConversion,
+    ): SearchTargetCompat {
+        val formattedOutput = app.lawnchair.search.algorithms.data.UnitConverter.formatValue(conversion.convert())
+        val title = "$formattedOutput ${conversion.toUnit.symbol}"
+        val subtitle = "${app.lawnchair.search.algorithms.data.UnitConverter.formatValue(conversion.inputValue)} ${conversion.fromUnit.symbol}"
+        val id = "unit_converter_${conversion.inputValue}_${conversion.fromUnit.id}_${conversion.toUnit.id}"
+        val action = SearchActionCompat.Builder(id, title)
+            .setSubtitle(subtitle)
+            .setIntent(Intent())
+            .build()
+
+        val extras = bundleOf(
+            EXTRA_UNIT_INPUT_VALUE to conversion.inputValue,
+            EXTRA_UNIT_FROM_ID to conversion.fromUnit.id,
+            EXTRA_UNIT_TO_ID to conversion.toUnit.id,
+        )
+
+        return createSearchTarget(
+            id,
+            action,
+            UNIT_CONVERTER,
+            SearchTargetCompat.RESULT_TYPE_UNIT_CONVERTER,
+            UNIT_CONVERTER,
+            extras,
+        )
+    }
+
     fun createHeaderTarget(header: String, pkg: String = HEADER): SearchTargetCompat {
         val id = "header_$header"
         val action = SearchActionCompat.Builder(id, header)
@@ -563,5 +591,9 @@ const val SETTINGS = "setting"
 const val SHORTCUT = "shortcut"
 const val HISTORY = "recent_keyword"
 const val CALCULATOR = "calculator"
+const val UNIT_CONVERTER = "unit_converter"
+const val EXTRA_UNIT_INPUT_VALUE = "unit_input_value"
+const val EXTRA_UNIT_FROM_ID = "unit_from_id"
+const val EXTRA_UNIT_TO_ID = "unit_to_id"
 const val EMPTY_STATE = "empty_state"
 const val SEARCH_SETTINGS = "search_settings"

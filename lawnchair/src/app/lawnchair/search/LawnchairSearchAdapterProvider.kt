@@ -38,6 +38,7 @@ class LawnchairSearchAdapterProvider(
         append(SEARCH_RESULT_CALCULATOR, R.layout.search_result_tall_icon_row_calculator)
         append(SEARCH_RESULT_EMPTY_STATE, R.layout.search_result_empty_state)
         append(SEARCH_RESULT_SEARCH_SETTINGS, R.layout.search_result_search_settings)
+        append(SEARCH_RESULT_UNIT_CONVERTER, R.layout.search_result_unit_converter)
     }
     private var quickLaunchItem: SearchResultView? = null
         set(value) {
@@ -121,6 +122,7 @@ class LawnchairSearchAdapterProvider(
         private const val SEARCH_RESULT_CALCULATOR = 1 shl 20
         private const val SEARCH_RESULT_EMPTY_STATE = 1 shl 21
         private const val SEARCH_RESULT_SEARCH_SETTINGS = 1 shl 22
+        private const val SEARCH_RESULT_UNIT_CONVERTER = 1 shl 23
 
         val viewTypeMap = mapOf(
             LayoutType.ICON_SINGLE_VERTICAL_TEXT to SEARCH_RESULT_ICON,
@@ -136,6 +138,7 @@ class LawnchairSearchAdapterProvider(
             LayoutType.CALCULATOR to SEARCH_RESULT_CALCULATOR,
             LayoutType.EMPTY_STATE to SEARCH_RESULT_EMPTY_STATE,
             LayoutType.SEARCH_SETTINGS to SEARCH_RESULT_SEARCH_SETTINGS,
+            app.lawnchair.search.adapter.UNIT_CONVERTER to SEARCH_RESULT_UNIT_CONVERTER,
         )
     }
 }

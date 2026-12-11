@@ -248,4 +248,10 @@ private fun LocalSearchSettings(
             label = stringResource(R.string.all_apps_search_result_calculator),
         )
     }
+    ScrollAnchor(ScrollKeys.DS_UNIT_CONVERTER, scrollState) {
+        SwitchPreference(
+            adapter = prefs2.searchResultUnitConverter.getAdapter(),
+            label = stringResource(R.string.all_apps_search_result_unit_converter),
+        )
+    }
 }

@@ -1467,6 +1467,11 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = false,
     )
 
+    val searchResultUnitConverter = preference(
+        key = booleanPreferencesKey(name = "search_result_unit_converter"),
+        defaultValue = true,
+    )
+
     val searchResultApps = preference(
         key = booleanPreferencesKey(name = "search_result_apps"),
         defaultValue = true,

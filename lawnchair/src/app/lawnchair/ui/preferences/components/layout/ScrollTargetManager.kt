@@ -196,6 +196,7 @@ object ScrollKeys {
     const val DS_SETTINGS = "dsearch.settings"
     const val DS_HISTORY = "dsearch.history"
     const val DS_CALCULATOR = "dsearch.calculator"
+    const val DS_UNIT_CONVERTER = "dsearch.unit_converter"
 
     // Folders
     const val FOLDER_SHAPE = "folder.shape"

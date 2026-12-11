@@ -1265,6 +1265,19 @@
     <string name="search_pref_result_web_title">Web suggestions</string>
     <string name="search_pref_result_history_title">Search history</string>
     <string name="all_apps_search_result_calculator">Calculator</string>
+    <string name="all_apps_search_result_unit_converter">Unit converter</string>
+    <string name="unit_converter_swap">Swap units</string>
+    <string name="unit_converter_copy">Copy result</string>
+    <string name="unit_converter_copied">Copied %1$s</string>
+    <string name="unit_converter_tap_to_copy">Tap result to copy</string>
+    <string name="unit_category_length">Length</string>
+    <string name="unit_category_area">Area</string>
+    <string name="unit_category_temperature">Temperature</string>
+    <string name="unit_category_volume">Volume</string>
+    <string name="unit_category_mass">Mass</string>
+    <string name="unit_category_speed">Speed</string>
+    <string name="unit_category_data">Data</string>
+    <string name="unit_category_time">Time</string>
 
     <string name="search_empty_state_title">Start searching</string>
     <string name="search_empty_state_no_history_subtitle">Find apps, contacts, and more. Your recent searches will appear here.</string>

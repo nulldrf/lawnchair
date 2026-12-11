@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -59,6 +60,7 @@ import app.lawnchair.search.adapter.SearchTargetCompat
 import app.lawnchair.search.algorithms.data.UnitConversion
 import app.lawnchair.search.algorithms.data.UnitConverter
 import app.lawnchair.search.algorithms.data.UnitDef
+import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.theme.LawnchairTheme
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -165,7 +167,9 @@ private fun UnitConverterCard(
         ).show()
     }
 
-    val actionPillBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val pillBg = remember(context, MaterialTheme.colorScheme.background) {
+        Color(ColorTokens.ColorBackground.resolveColor(context))
+    }
 
     Column(
         modifier = Modifier
@@ -181,13 +185,13 @@ private fun UnitConverterCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = pillBg,
             ) {
                 Text(
                     text = stringResource(id = conversion.category.labelRes),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
@@ -200,7 +204,7 @@ private fun UnitConverterCard(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(actionPillBg)
+                        .background(pillBg)
                         .clickable {
                             msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                             val prevFrom = fromUnit
@@ -221,7 +225,7 @@ private fun UnitConverterCard(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(actionPillBg)
+                        .background(pillBg)
                         .clickable { copyResult() },
                     contentAlignment = Alignment.Center,
                 ) {

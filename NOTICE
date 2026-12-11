@@ -1,0 +1,26 @@
+Lawnchair (nulldrf fork)
+Copyright (C) 2026 nulldrf
+
+This repository is a fork of Lawnchair, distributed as a combined work under
+the GNU General Public License, Version 3 (see LICENSE).
+
+Original upstream components and attributions:
+- The Android Open Source Project (AOSP) Launcher3
+  Copyright (C) 2005-2025 The Android Open Source Project
+  Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE.txt).
+
+- Lawnchair
+  Copyright (C) 2019-2026 Lawnchair
+  Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE.txt),
+  with legacy components licensed under the GNU General Public License,
+  Version 3 (see individual source file headers).
+
+- nulldrf (Fork Maintainer)
+  Copyright (C) 2026 nulldrf (https://github.com/nulldrf/lawnchair)
+  All new features, modifications, and additions in this fork are licensed
+  under the GNU General Public License, Version 3 (GPL-3.0).
+
+Attribution Notice (GPLv3 Section 7(b) & Apache 2.0 Section 4(d)):
+Redistributions and derivative works based on this fork must retain this
+NOTICE file along with all original copyright, license, and author attribution
+notices for AOSP, Lawnchair, and nulldrf.

@@ -1269,7 +1269,6 @@
     <string name="unit_converter_swap">Swap units</string>
     <string name="unit_converter_copy">Copy result</string>
     <string name="unit_converter_copied">Copied %1$s</string>
-    <string name="unit_converter_tap_to_copy">Tap result to copy</string>
     <string name="unit_category_length">Length</string>
     <string name="unit_category_area">Area</string>
     <string name="unit_category_temperature">Temperature</string>

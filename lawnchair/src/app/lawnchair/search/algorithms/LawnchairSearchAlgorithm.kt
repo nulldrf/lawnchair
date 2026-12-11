@@ -193,7 +193,7 @@ sealed class LawnchairSearchAlgorithm(
 
         layoutType == SEARCH_SETTINGS -> transparentBackground
 
-        layoutType == app.lawnchair.search.adapter.UNIT_CONVERTER -> transparentBackground
+        layoutType == app.lawnchair.search.adapter.UNIT_CONVERTER -> normalBackground
 
         //        layoutType == PLAY_PLACEHOLDER -> transparentBackground
 //        layoutType == EDUCARD -> transparentBackground

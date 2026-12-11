@@ -71,10 +71,13 @@ class SearchResultUnitConverter @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr),
     SearchResultView {
 
-    override val isQuickLaunch: Boolean = false
+    private var flags = 0
+    override val isQuickLaunch: Boolean
+        get() = hasFlag(flags, SearchResultView.FLAG_QUICK_LAUNCH)
     override val titleText: CharSequence? = null
 
     private var boundConversion by mutableStateOf<UnitConversion?>(null)
+    private var activeCopyPayload: String? = null
     private lateinit var composeView: ComposeView
 
     override fun onFinishInflate() {
@@ -84,18 +87,33 @@ class SearchResultUnitConverter @JvmOverloads constructor(
         composeView.setContent {
             LawnchairTheme {
                 boundConversion?.let { conversion ->
-                    UnitConverterCard(conversion = conversion)
+                    UnitConverterCard(
+                        conversion = conversion,
+                        onCopyPayloadChange = { activeCopyPayload = it },
+                    )
                 }
             }
         }
     }
 
-    override fun launch(): Boolean = false
+    override fun launch(): Boolean {
+        val payload = activeCopyPayload ?: return false
+        MSDLPlayerWrapper.INSTANCE.get(context).playToken(MSDLToken.SUCCESS)
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("unit_conversion", payload))
+        Toast.makeText(
+            context,
+            context.getString(R.string.unit_converter_copied, payload),
+            Toast.LENGTH_SHORT,
+        ).show()
+        return true
+    }
 
     override fun bind(
         target: SearchTargetCompat,
         shortcuts: List<SearchTargetCompat>,
     ) {
+        flags = getFlags(target.extras)
         val extras = target.extras
         val value = extras.getDouble(EXTRA_UNIT_INPUT_VALUE, Double.NaN)
         val fromUnit = extras.getString(EXTRA_UNIT_FROM_ID)?.let { UnitConverter.findById(it) }
@@ -117,6 +135,7 @@ class SearchResultUnitConverter @JvmOverloads constructor(
 @Composable
 private fun UnitConverterCard(
     conversion: UnitConversion,
+    onCopyPayloadChange: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
@@ -133,6 +152,7 @@ private fun UnitConverterCard(
     val formattedInput = UnitConverter.formatValue(activeConversion.inputValue)
     val formattedOutput = UnitConverter.formatValue(activeConversion.convert())
     val copyPayload = "$formattedOutput ${toUnit.symbol}"
+    onCopyPayloadChange(copyPayload)
 
     fun copyResult() {
         msdlPlayer.playToken(MSDLToken.SUCCESS)
@@ -145,135 +165,120 @@ private fun UnitConverterCard(
         ).show()
     }
 
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
+    val actionPillBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        // Top row: category chip + swap & copy buttons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top row: category chip + swap & copy buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                Text(
+                    text = stringResource(id = conversion.category.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(actionPillBg)
+                        .clickable {
+                            msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                            val prevFrom = fromUnit
+                            fromUnit = toUnit
+                            toUnit = prevFrom
+                        },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(id = conversion.category.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    Icon(
+                        imageVector = Icons.Rounded.SwapVert,
+                        contentDescription = stringResource(id = R.string.unit_converter_swap),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(actionPillBg)
+                        .clickable { copyResult() },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable {
-                                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                                val prevFrom = fromUnit
-                                fromUnit = toUnit
-                                toUnit = prevFrom
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SwapVert,
-                            contentDescription = stringResource(id = R.string.unit_converter_swap),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable { copyResult() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(id = R.string.unit_converter_copy),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(id = R.string.unit_converter_copy),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
+        }
 
-            // Input expression
+        // Input expression
+        Text(
+            text = "$formattedInput ${fromUnit.symbol} (${fromUnit.name}) =",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        // Main result + M3E target unit dropdown pill
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
-                text = "$formattedInput ${fromUnit.symbol} (${fromUnit.name}) =",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = formattedOutput,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { copyResult() },
             )
 
-            // Main result + M3E target unit dropdown pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = formattedOutput,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { copyResult() },
-                )
-
-                TargetUnitDropdownPill(
-                    selectedUnit = toUnit,
-                    units = categoryUnits,
-                    onSelectUnit = { selected ->
-                        toUnit = selected
-                    },
-                    msdlPlayer = msdlPlayer,
-                )
-            }
-
-            // Footer
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = toUnit.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(id = R.string.unit_converter_tap_to_copy),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                )
-            }
+            TargetUnitDropdownPill(
+                selectedUnit = toUnit,
+                units = categoryUnits,
+                onSelectUnit = { selected ->
+                    toUnit = selected
+                },
+                msdlPlayer = msdlPlayer,
+            )
         }
+
+        // Target unit full name
+        Text(
+            text = toUnit.name,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

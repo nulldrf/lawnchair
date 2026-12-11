@@ -135,6 +135,13 @@ fun HomeScreenPreferences(
                     description = stringResource(id = R.string.infinite_scrolling_description),
                 )
             }
+            ScrollAnchor(ScrollKeys.HOME_ALWAYS_SHOW_PAGE_INDICATOR, scrollState) {
+                SwitchPreference(
+                    adapter = prefs2.alwaysShowPageIndicator.getAdapter(),
+                    label = stringResource(id = R.string.always_show_page_indicator_label),
+                    description = stringResource(id = R.string.always_show_page_indicator_description),
+                )
+            }
         }
         if (hasMotionSensor) {
             PreferenceGroup {

@@ -512,6 +512,7 @@ fun PreferencesDashboard(
     val showDeckLayoutAdapter = prefs2.showDeckLayout.getAdapter()
     val addIconToHomeAdapter = prefs2.addIconToHome.getAdapter()
     val infiniteScrollingAdapter = prefs2.infiniteScrolling.getAdapter()
+    val alwaysShowPageIndicatorAdapter = prefs2.alwaysShowPageIndicator.getAdapter()
     val panToMoveEnabledAdapter = prefs2.panToMoveEnabled.getAdapter()
     val enableFeedAdapter = prefs2.enableFeed.getAdapter()
     val enableFeedState = enableFeedAdapter.state.value
@@ -767,6 +768,7 @@ fun PreferencesDashboard(
         h(stringResource(R.string.auto_add_shortcuts_label), "add new apps home screen auto install", ScrollKeys.AUTO_ADD_SHORTCUTS, visible = !deckLayout.state.value, toggle = if (!lockHomeScreenAdapter.state.value) addIconToHomeAdapter.toToggle() else null)
         h(stringResource(R.string.gesture_double_tap), "double tap home screen gesture", ScrollKeys.HOME_DOUBLE_TAP)
         h(stringResource(R.string.infinite_scrolling_label), "loop pages wrap around infinite", ScrollKeys.INFINITE_SCROLLING, toggle = infiniteScrollingAdapter.toToggle())
+        h(stringResource(R.string.always_show_page_indicator_label), "dot pagination page indicator dots always visible", ScrollKeys.HOME_ALWAYS_SHOW_PAGE_INDICATOR, toggle = alwaysShowPageIndicatorAdapter.toToggle())
         h(stringResource(R.string.pan_to_move_icon_label), "tilt pan move icon across pages motion sensor", ScrollKeys.HOME_PAN_TO_MOVE, visible = hasMotionSensor, toggle = panToMoveEnabledAdapter.toToggle())
         h(stringResource(R.string.pan_to_move_sensitivity_label), "tilt pan sensitivity motion sensor", ScrollKeys.HOME_PAN_TO_MOVE_SENSITIVITY, visible = hasMotionSensor && panToMoveEnabledAdapter.state.value)
         h(stringResource(R.string.remove_all_views_from_home_screen), "clear home screen remove all views", ScrollKeys.HOME_CLEAR)

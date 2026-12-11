@@ -270,6 +270,9 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             hideAfterDelay();
         } else if (!shouldAutoHide) {
             mDelayedPaginationFadeHandler.removeCallbacksAndMessages(null);
+            if (mPaginationPaint.getAlpha() < VISIBLE_ALPHA) {
+                animatePaginationToAlpha(VISIBLE_ALPHA);
+            }
         }
     }
 

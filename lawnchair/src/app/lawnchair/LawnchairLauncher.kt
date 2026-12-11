@@ -251,6 +251,10 @@ class LawnchairLauncher : QuickstepLauncher() {
         preferenceManager2.backPressGestureHandler.onEach(launchIn = lifecycleScope) { handler ->
             hasBackGesture = handler !is GestureHandlerConfig.NoOp
         }
+        preferenceManager2.alwaysShowPageIndicator.onEach(launchIn = lifecycleScope) { alwaysShow ->
+            val multiPage = stateManager.state.hasFlag(LauncherState.FLAG_MULTI_PAGE)
+            workspace.pageIndicator?.setShouldAutoHide(!alwaysShow && !multiPage)
+        }
 
         lifecycleScope.launch {
             LauncherOptionsPopup.restoreMissingPopupOptions(launcher)
@@ -940,6 +944,8 @@ class LawnchairLauncher : QuickstepLauncher() {
             LauncherAppState.getInstance(this).model.reloadIfActive()
         }
     }
+
+    override fun shouldAlwaysShowPageIndicator(): Boolean = preferenceManager2.alwaysShowPageIndicator.firstCached()
 
     companion object {
         private const val TAG = "LawnchairLauncher"

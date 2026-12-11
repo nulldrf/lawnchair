@@ -702,6 +702,11 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    val alwaysShowPageIndicator = preference(
+        key = booleanPreferencesKey(name = "always_show_page_indicator"),
+        defaultValue = false,
+    )
+
     val drawerIconLabelSizeFactor = preference(
         key = floatPreferencesKey(name = "drawer_icon_label_size_factor"),
         defaultValue = resourceProvider.getFloat(R.dimen.config_default_drawer_icon_label_size_factor),

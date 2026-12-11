@@ -68,6 +68,7 @@ object ScrollKeys {
     const val AUTO_ADD_SHORTCUTS = "home.auto_add"
     const val HOME_DOUBLE_TAP = "home.double_tap"
     const val INFINITE_SCROLLING = "home.infinite_scrolling"
+    const val HOME_ALWAYS_SHOW_PAGE_INDICATOR = "home.always_show_page_indicator"
     const val HOME_PAN_TO_MOVE = "home.pan_to_move"
     const val HOME_PAN_TO_MOVE_SENSITIVITY = "home.pan_to_move_sensitivity"
     const val HOME_CLEAR = "home.clear"

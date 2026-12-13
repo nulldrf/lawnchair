@@ -26,11 +26,17 @@ jobs:
             echo storePassword='${{ secrets.KEYSTORE_PASSWORD }}' >> keystore.properties
             echo keyAlias='${{ secrets.KEY_ALIAS }}' >> keystore.properties
             echo keyPassword='${{ secrets.KEY_PASSWORD }}' >> keystore.properties
-      - name: Build release APK
-        run: ./gradlew assembleLawnWithQuickstepGithubRelease
-      - name: Upload artifact
+      - name: Build release APKs
+        run: ./gradlew assembleLawnWithQuickstepGithubRelease assembleLawnWithQuickstepPlayRelease
+      - name: Upload GitHub flavor artifact
         uses: actions/upload-artifact@v7
         with:
           name: Release APK
           path: build/outputs/apk/lawnWithQuickstepGithub/release/*.apk
+          archive: false
+      - name: Upload Play flavor artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Release APK (Play)
+          path: build/outputs/apk/lawnWithQuickstepPlay/release/*.apk
           archive: false

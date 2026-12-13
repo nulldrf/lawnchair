@@ -491,7 +491,7 @@ enum class Style(
     CMF(
         // Fallback single-source approximation matching SchemeCmf chroma ratios
         // (1.0x / 0.5x / 0.75x / 0.2x / 0.2x); real SPEC_2026 rendering uses
-        // materialkolor's SchemeCmf + ColorSpec2026.
+        // material-color-utilities's SchemeCmf + ColorSpec2026.
         CoreSpec(
             a1 = TonalSpec(HueSource(), ChromaSource()),
             a2 = TonalSpec(HueSource(), ChromaMultiple(0.5)),

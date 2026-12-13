@@ -78,7 +78,7 @@ public class AccentColorExtractor extends LocalColorExtractor implements ThemePr
     /**
      * Builds the color override array from a SPEC_2025 {@link MonetColorSchemeCompat2025}.
      * Delegates to the Kotlin {@code toColorOverrides()} method so all
-     * materialkolor/TonalPalette API access stays in Kotlin.
+     * material-color-utilities/TonalPalette API access stays in Kotlin.
      */
     @Nullable
     protected SparseIntArray generateColorsOverride2025(MonetColorSchemeCompat2025 scheme2025) {
@@ -134,7 +134,7 @@ public class AccentColorExtractor extends LocalColorExtractor implements ThemePr
     protected void notifyListener() {
         if (mListener == null) return;
         // colorScheme2025 returns non-null for any accent+style combination that
-        // has a SPEC_2025 materialkolor variant. Use it when available so widget
+        // has a SPEC_2025 material-color-utilities variant. Use it when available so widget
         // colors match the vibrant 2025 palette used by the rest of Lawnchair's UI.
         MonetColorSchemeCompat2025 scheme2025 = mThemeProvider.colorScheme2025(isDark(mContext));
         if (scheme2025 != null) {

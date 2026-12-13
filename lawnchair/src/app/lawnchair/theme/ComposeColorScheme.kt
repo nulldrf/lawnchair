@@ -175,11 +175,11 @@ fun dev.kdrag0n.monet.theme.ColorScheme.toComposeColorScheme(isDark: Boolean): C
  * Converts a [MonetColorSchemeCompat2025] to a Compose [ColorScheme].
  *
  * Reads role values directly from [MonetColorSchemeCompat2025.scheme] — a
- * materialkolor [DynamicScheme] whose ARGB properties are pre-computed by
+ * material-color-utilities [DynamicScheme] whose ARGB properties are pre-computed by
  * [MaterialDynamicColors] + [ColorSpec2025] / [ColorSpec2026].
  *
  * No tone arithmetic, no sparse grid lookups, no [setLuminance] workarounds.
- * Every value is the canonical HCT result matching what MaterialKolor produces.
+ * Every value is the canonical HCT result produced by upstream material-color-utilities.
  *
  * Surface roles (background, surface, surfaceContainer* etc.) use [ColorSpec2025]
  * / [ColorSpec2026] tone logic which accounts for yellow hue special cases,

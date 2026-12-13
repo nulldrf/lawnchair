@@ -2,23 +2,24 @@ package app.lawnchair.theme.color
 
 import androidx.annotation.ColorInt
 import com.android.systemui.monet.Style
-import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.hct.Hct
-import com.materialkolor.scheme.DynamicScheme
-import com.materialkolor.scheme.SchemeCmf
-import com.materialkolor.scheme.SchemeContent
-import com.materialkolor.scheme.SchemeExpressive
-import com.materialkolor.scheme.SchemeFruitSalad
-import com.materialkolor.scheme.SchemeMonochrome
-import com.materialkolor.scheme.SchemeNeutral
-import com.materialkolor.scheme.SchemeRainbow
-import com.materialkolor.scheme.SchemeTonalSpot
-import com.materialkolor.scheme.SchemeVibrant
+import com.google.material.color.dynamiccolor.ColorSpec
+import com.google.material.color.dynamiccolor.DynamicScheme
+import com.google.material.color.hct.Hct
+import com.google.material.color.palettes.TonalPalette
+import com.google.material.color.scheme.SchemeCmf
+import com.google.material.color.scheme.SchemeContent
+import com.google.material.color.scheme.SchemeExpressive
+import com.google.material.color.scheme.SchemeFruitSalad
+import com.google.material.color.scheme.SchemeMonochrome
+import com.google.material.color.scheme.SchemeNeutral
+import com.google.material.color.scheme.SchemeRainbow
+import com.google.material.color.scheme.SchemeTonalSpot
+import com.google.material.color.scheme.SchemeVibrant
 
 /**
- * Holds a materialkolor [DynamicScheme] for the SPEC_2025 / SPEC_2026 path.
+ * Holds a material-color-utilities [DynamicScheme] for the SPEC_2025 / SPEC_2026 path.
  *
- * Uses the canonical HCT-based palette generation from materialkolor/material-color-utilities,
+ * Uses the canonical HCT-based palette generation from material-color-utilities,
  * which gives exact [TonalPalette.tone(t)] lookups at any integer tone 0–100 with no sparse
  * grid, no nearest-key fallback, and no CIE Lab luminance workarounds.
  *
@@ -69,7 +70,7 @@ class MonetColorSchemeCompat2025(
     ): android.util.SparseIntArray {
         val result = android.util.SparseIntArray(5 * 13)
 
-        fun addPalette(palette: com.materialkolor.palettes.TonalPalette, resMap: android.util.SparseIntArray) {
+        fun addPalette(palette: TonalPalette, resMap: android.util.SparseIntArray) {
             for (i in 0 until resMap.size()) {
                 val shade = resMap.keyAt(i)
                 val resId = resMap.valueAt(i)

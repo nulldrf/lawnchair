@@ -34,7 +34,7 @@ import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.SafeCloseable
 import com.android.systemui.monet.SpecVersion
 import com.android.systemui.monet.Style
-import com.materialkolor.dynamiccolor.ColorSpec
+import com.google.material.color.dynamiccolor.ColorSpec
 import dev.kdrag0n.colorkt.Color
 import dev.kdrag0n.colorkt.conversion.ConversionGraph.convert
 import dev.kdrag0n.colorkt.rgb.Srgb
@@ -470,7 +470,7 @@ class ThemeProvider @Inject constructor(
 
         // These ColorStyle subtypes have no SPEC_2025/2026 implementation — DynamicScheme's own
         // maybeFallbackSpecVersion forces them to SPEC_2021 tone logic internally,
-        // but they'd still run through the materialkolor HCT engine instead of the
+        // but they'd still run through the material-color-utilities HCT engine instead of the
         // original CAM16 ColorScheme.kt engine, producing colors that don't match
         // the rest of the SPEC_2021 UI. Returning null here routes them through
         // resolveColorScheme (the legacy kdrag0n path) instead, exactly like

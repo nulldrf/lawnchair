@@ -120,7 +120,7 @@ fun getColorScheme(darkTheme: Boolean): ColorScheme {
 
     // Styles with no SPEC_2025/2026 implementation. DynamicScheme's own
     // maybeFallbackSpecVersion forces these to SPEC_2021 tone logic internally,
-    // but routing them through the materialkolor HCT engine would still produce
+    // but routing them through the material-color-utilities HCT engine would still produce
     // colors that don't match the rest of the SPEC_2021 UI (different engine,
     // different rounding). They must use the legacy CAM16 ColorScheme.kt engine
     // instead, exactly as if the user had picked SPEC_2021 themselves.
@@ -133,16 +133,16 @@ fun getColorScheme(darkTheme: Boolean): ColorScheme {
 
     // Routing:
     //   1. Effective spec is SPEC_2021                    → legacy engine
-    //   2. Effective spec is SPEC_2025 + 2025-capable     → materialkolor SPEC_2025
-    //   3. Effective spec is SPEC_2026 + CMF              → materialkolor SPEC_2026 (SchemeCmf)
+    //   2. Effective spec is SPEC_2025 + 2025-capable     → material-color-utilities SPEC_2025
+    //   3. Effective spec is SPEC_2026 + CMF              → material-color-utilities SPEC_2026 (SchemeCmf)
     //   4. SystemAccent, LegacyKdrag, or non-2025 style   → legacy / ZCAM / system engine
-    val useMaterialKolor =
+    val useMcu =
         (effectiveSpec == SpecVersion.SPEC_2025 || effectiveSpec == SpecVersion.SPEC_2026) &&
             !isSystemAccent &&
             !styleHasNo2025Variant &&
             effectiveStyle !is LegacyKdrag
 
-    if (useMaterialKolor) {
+    if (useMcu) {
         val scheme2025 = remember(
             accentColor,
             effectiveStyle,

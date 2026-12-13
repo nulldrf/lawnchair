@@ -5,7 +5,7 @@ import dev.kdrag0n.monet.theme.ColorScheme
 import dev.kdrag0n.monet.theme.ColorSwatch
 
 /**
- * Wraps a [MonetColorSchemeCompat2025] materialkolor [DynamicScheme] as a kdrag0n
+ * Wraps a [MonetColorSchemeCompat2025] material-color-utilities [DynamicScheme] as a kdrag0n
  * [ColorScheme] so all existing [app.lawnchair.theme.color.tokens.ColorToken]
  * implementations can consume SPEC_2025 colours without modification.
  *
@@ -38,12 +38,12 @@ class Spec2025CompatColorScheme(
         Shade.S1000.lightness,
     )
 
-    private fun buildSwatch(palette: com.materialkolor.palettes.TonalPalette): ColorSwatch = allShades.associateWith { shade ->
+    private fun buildSwatch(palette: com.google.material.color.palettes.TonalPalette): ColorSwatch = allShades.associateWith { shade ->
         val tone = (1000 - shade) / 10
         AndroidColor(palette.tone(tone))
     }
 
-    // Map materialkolor palette roles to kdrag0n swatch names
+    // Map material-color-utilities palette roles to kdrag0n swatch names
     override val neutral1: ColorSwatch = buildSwatch(scheme2025.scheme.neutralPalette)
     override val neutral2: ColorSwatch = buildSwatch(scheme2025.scheme.neutralVariantPalette)
     override val accent1: ColorSwatch = buildSwatch(scheme2025.scheme.primaryPalette)

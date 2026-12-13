@@ -513,6 +513,8 @@ spotless {
     }
     kotlin {
         target("lawnchair/src/**/*.kt")
+        // LC-Note: Keep vendored upstream material-color-utilities verbatim to upstream formatting
+        targetExclude("lawnchair/src/com/google/material/color/**/*.kt")
         ktlint(libs.ktlint.get().version).customRuleSets([
             libs.composeRules.get().toString()
         ]).editorConfigOverride([

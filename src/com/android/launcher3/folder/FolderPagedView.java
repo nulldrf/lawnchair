@@ -349,7 +349,16 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         } else {
             if (mFolder.isInAppDrawer()) {
                 icon = mViewCache.getView(R.layout.all_apps_folder_application, getContext(), null);
-                ((BubbleTextView) icon).applyFromItemInfoWithIcon((ItemInfoWithIcon) item);
+                BubbleTextView btv = (BubbleTextView) icon;
+                boolean isHorizontalAllApps = mFolder.mActivityContext.getDeviceProfile()
+                        .isHorizontalAllAppsIconLayout();
+                btv.setCenterVertically(!isHorizontalAllApps);
+                btv.setLayoutHorizontal(isHorizontalAllApps);
+                if (isHorizontalAllApps) {
+                    btv.setMinLines(1);
+                    btv.setPadding(btv.getPaddingLeft(), 0, btv.getPaddingRight(), 0);
+                }
+                btv.applyFromItemInfoWithIcon((ItemInfoWithIcon) item);
             } else {
                 icon = mViewCache.getView(R.layout.folder_application, getContext(), null);
                 // LC-Note: Allow creation of item from workspace and from other places

@@ -1105,6 +1105,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mLastSearchContainerHeight = searchHeight;
             applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
         }
+        if (changed && mIsHorizontalDrawer) {
+            post(() -> {
+                applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
+                updateHorizontalPageIndicatorForActiveTab();
+            });
+        }
         updateRecyclerViewClipBounds();
     }
 
@@ -1580,6 +1586,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (lp.bottomMargin != desiredMargin) {
             lp.bottomMargin = desiredMargin;
             mHorizontalPageIndicator.setLayoutParams(lp);
+            if (isInLayout()) {
+                mHorizontalPageIndicator.post(mHorizontalPageIndicator::requestLayout);
+            }
         }
     }
 
@@ -1594,6 +1603,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         AdapterHolder holder = mAH.get(activeTab);
         if (holder != null
                 && holder.mLayoutManager instanceof HorizontalPagedAppsLayoutManager horizontalLm) {
+            // Right after updateGrid() on rotation, slotMap is invalidated (pageCount == 0)
+            // until the next onLayoutChildren() pass. Keep current visibility until layout
+            // recomputes slots so the indicator doesn't get stuck GONE/0x0 mid-layout.
+            if (horizontalLm.getPageCount() == 0
+                    && holder.mAdapter.getItemCount() > 0) {
+                return;
+            }
             syncHorizontalPageIndicator(
                     horizontalLm.getScrollOffsetX(),
                     horizontalLm.getMaxScrollX(),
@@ -1616,11 +1632,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mHorizontalPageIndicator.setVisibility(GONE);
             return;
         }
+        boolean wasVisible = mHorizontalPageIndicator.getVisibility() == VISIBLE;
         mHorizontalPageIndicator.setVisibility(VISIBLE);
         mHorizontalPageIndicator.setMarkersCount(pageCount);
         mHorizontalPageIndicator.setActiveMarker(currentPage);
         int scrollForIndicator = isRtl ? Math.max(0, maxScrollX - scrollOffsetX) : scrollOffsetX;
         mHorizontalPageIndicator.setScroll(scrollForIndicator, maxScrollX);
+        if (!wasVisible && isInLayout()) {
+            mHorizontalPageIndicator.post(mHorizontalPageIndicator::requestLayout);
+        }
     }
 
     private void setDeviceManagementResources() {

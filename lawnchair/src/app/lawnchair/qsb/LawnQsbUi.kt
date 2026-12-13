@@ -457,7 +457,11 @@ fun QsbIcon(
             ),
             contentDescription = icon.contentDescription,
             tint = ComposeColor.Unspecified,
-            modifier = Modifier.fillMaxSize(),
+            modifier = if (icon.id == QsbIconId.CLEAR) {
+                Modifier.size(22.dp)
+            } else {
+                Modifier.fillMaxSize()
+            },
         )
     }
 }

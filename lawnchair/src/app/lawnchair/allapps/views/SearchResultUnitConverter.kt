@@ -36,6 +36,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -202,10 +204,11 @@ private fun UnitConverterCard(
             ) {
                 Box(
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(34.dp)
                         .clip(CircleShape)
                         .background(pillBg)
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                             val prevFrom = fromUnit
                             fromUnit = toUnit
@@ -223,10 +226,11 @@ private fun UnitConverterCard(
 
                 Box(
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(34.dp)
                         .clip(CircleShape)
                         .background(pillBg)
-                        .clickable { copyResult() },
+                        .clickable(role = Role.Button) { copyResult() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

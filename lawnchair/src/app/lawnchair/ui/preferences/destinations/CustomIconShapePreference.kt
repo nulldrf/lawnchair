@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.lawnchair.icons.shape.IconCornerShape
@@ -531,13 +532,14 @@ private fun SharedCornerControlsCard(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val roundnessLabel = stringResource(id = R.string.custom_icon_shape_corner_roundness)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = stringResource(id = R.string.custom_icon_shape_corner_roundness),
+                        text = roundnessLabel,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -556,7 +558,12 @@ private fun SharedCornerControlsCard(
                     },
                     valueRange = valueRange,
                     steps = getSteps(valueRange, step),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = roundnessLabel
+                            stateDescription = scaleReadout
+                        },
                 )
             }
         }

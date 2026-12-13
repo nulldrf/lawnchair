@@ -45,6 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
@@ -145,15 +150,20 @@ fun HiddenAppsPreferences(
                                 items = filteredApps,
                                 isFirstChild = true,
                             ) { _, app ->
+                                val isChecked = hiddenApps.contains(app.key.toString())
                                 AppItem(
                                     app = app,
                                     onClick = {
                                         mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                         toggleHiddenApp(app)
                                     },
+                                    modifier = Modifier.semantics {
+                                        role = Role.Checkbox
+                                        toggleableState = ToggleableState(isChecked)
+                                    },
                                 ) {
                                     Checkbox(
-                                        checked = hiddenApps.contains(app.key.toString()),
+                                        checked = isChecked,
                                         onCheckedChange = null,
                                     )
                                 }

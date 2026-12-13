@@ -55,6 +55,7 @@ class ComposeBottomSheet<T>(
         activityContext.dragLayer.addView(this)
         requestApplyInsets()
         mIsOpen = true
+        announceAccessibilityChanges()
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +110,7 @@ class ComposeBottomSheet<T>(
         dismissHandler = null
         mIsOpen = false
         (parent as? ViewGroup)?.removeView(this)
+        announceAccessibilityChanges()
     }
 
     override fun onDetachedFromWindow() {

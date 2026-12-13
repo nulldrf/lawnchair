@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -81,6 +82,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -650,12 +653,16 @@ private fun FontSelectionRow(
             .padding(horizontal = 16.dp)
             .clip(shape)
             .background(containerColor)
-            .clickable {
-                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                if (!selected) {
-                    adapter.onChange(family.default)
-                }
-            }
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    if (!selected) {
+                        adapter.onChange(family.default)
+                    }
+                },
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -673,6 +680,7 @@ private fun FontSelectionRow(
                 fontFamily = previewFont.composeFontFamily,
                 color = avatarContentColor,
                 maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
 

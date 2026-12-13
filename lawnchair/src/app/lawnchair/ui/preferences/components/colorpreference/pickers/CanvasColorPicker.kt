@@ -54,6 +54,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -294,6 +296,7 @@ private fun HexInputRow(
             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val hexInputLabel = stringResource(id = R.string.a11y_hex_color_input)
         BasicTextField(
             value = hexText,
             onValueChange = onHexTextChange,
@@ -304,20 +307,22 @@ private fun HexInputRow(
                 fontSize = 13.sp,
             ),
             singleLine = true,
-            modifier = Modifier.width(52.dp),
+            modifier = Modifier
+                .width(52.dp)
+                .semantics { contentDescription = hexInputLabel },
         )
-        IconButton(onClick = onCopy, modifier = Modifier.size(28.dp)) {
+        IconButton(onClick = onCopy, modifier = Modifier.size(40.dp)) {
             Icon(
                 imageVector = Icons.Rounded.ContentCopy,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                contentDescription = stringResource(id = R.string.action_copy),
+                modifier = Modifier.size(16.dp),
             )
         }
-        IconButton(onClick = onPaste, modifier = Modifier.size(28.dp)) {
+        IconButton(onClick = onPaste, modifier = Modifier.size(40.dp)) {
             Icon(
                 imageVector = Icons.Rounded.ContentPaste,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                contentDescription = stringResource(id = R.string.action_paste),
+                modifier = Modifier.size(16.dp),
             )
         }
     }

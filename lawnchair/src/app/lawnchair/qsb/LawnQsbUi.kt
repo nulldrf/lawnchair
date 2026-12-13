@@ -348,6 +348,7 @@ fun LawnQsbUi(
         .clip(shape)
         .background(ComposeColor(style.backgroundColor).copy(alpha = style.backgroundAlpha), shape)
         .combinedClickable(
+            role = Role.Button,
             onClick = actions.onQsbClick,
             onLongClick = actions.onQsbLongClick,
             interactionSource = remember { MutableInteractionSource() },
@@ -389,7 +390,7 @@ fun LawnQsbUi(
                     themed = state.startIcon.themed,
                     method = state.startIcon.method,
                 ),
-                contentDescription = state.startIcon.contentDescription,
+                contentDescription = if (actions.onStartIconClick != null) state.startIcon.contentDescription else null,
                 modifier = Modifier.size(24.dp),
             )
         }

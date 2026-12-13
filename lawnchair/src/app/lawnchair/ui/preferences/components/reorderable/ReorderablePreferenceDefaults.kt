@@ -1,12 +1,12 @@
 package app.lawnchair.ui.preferences.components.reorderable
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.layout.LocalPreferenceContainerColor
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
@@ -96,13 +98,13 @@ fun ReorderableSwitchPreference(
         onCheckedChange(newValue)
     }
     PreferenceTemplate(
-        modifier = modifier.clickable(
+        modifier = modifier.toggleable(
+            value = checked,
             enabled = enabled,
-            onClick = {
-                wrappedOnCheckedChange(!checked)
-            },
+            role = Role.Switch,
             interactionSource = interactionSource,
             indication = ripple(),
+            onValueChange = wrappedOnCheckedChange,
         ),
         contentModifier = Modifier
             .fillMaxHeight(),
@@ -117,7 +119,7 @@ fun ReorderableSwitchPreference(
                     .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
                     .height(24.dp),
                 checked = checked,
-                onCheckedChange = wrappedOnCheckedChange,
+                onCheckedChange = null,
                 enabled = enabled,
                 colors = SwitchDefaults.colors(
                     checkedIconColor = MaterialTheme.colorScheme.primary,
@@ -153,14 +155,14 @@ fun ReorderableDragHandle(
     isDraggable: Boolean = true,
 ) {
     IconButton(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics {},
         enabled = isDraggable,
         onClick = {},
         interactionSource = interactionSource,
     ) {
         Icon(
             imageVector = Icons.Rounded.DragHandle,
-            contentDescription = "Drag indicator",
+            contentDescription = null,
             modifier = Modifier.width(24.dp),
         )
     }

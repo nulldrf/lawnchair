@@ -170,6 +170,7 @@ fun About(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.combinedClickable(
                         onClick = {},
+                        onLongClickLabel = stringResource(id = R.string.a11y_view_commit),
                         onLongClick = {
                             val commitUrl =
                                 "https://github.com/nulldrf/lawnchair/commit/${BuildConfig.COMMIT_HASH}"

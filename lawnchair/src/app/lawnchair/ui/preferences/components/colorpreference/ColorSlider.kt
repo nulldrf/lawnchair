@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.controls.getSteps
 import app.lawnchair.ui.preferences.components.controls.snapSliderValue
@@ -47,6 +50,8 @@ fun RgbColorSlider(
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
     val step = 0f
     val rgbRange = 0f..255f
+    val valueText = snapSliderValue(rgbRange.start, value.toFloat(), step)
+        .roundToInt().toString()
 
     PreferenceTemplate(
         modifier = modifier,
@@ -61,8 +66,6 @@ fun RgbColorSlider(
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
-                    val valueText = snapSliderValue(rgbRange.start, value.toFloat(), step)
-                        .roundToInt().toString()
                     Text(text = valueText, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -90,7 +93,11 @@ fun RgbColorSlider(
                     modifier = Modifier
                         .height(24.dp)
                         .weight(1f)
-                        .padding(horizontal = 3.dp),
+                        .padding(horizontal = 3.dp)
+                        .semantics {
+                            contentDescription = label
+                            stateDescription = valueText
+                        },
                 )
                 Box(
                     modifier = Modifier
@@ -129,6 +136,16 @@ fun HsbColorSlider(
         HsbSliderType.BRIGHTNESS -> stringResource(id = R.string.hsb_brightness)
     }
 
+    val snappedValue = snapSliderValue(range.start, value, step)
+    val formattedValue = if (showAsPercentage) {
+        stringResource(
+            id = R.string.n_percent,
+            (snappedValue * 100).roundToInt(),
+        )
+    } else {
+        "${snappedValue.roundToInt()}°"
+    }
+
     PreferenceTemplate(
         title = {
             Row(
@@ -141,17 +158,7 @@ fun HsbColorSlider(
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
-                    val valueText = snapSliderValue(range.start, value, step)
-                    Text(
-                        text = if (showAsPercentage) {
-                            stringResource(
-                                id = R.string.n_percent,
-                                (valueText * 100).roundToInt(),
-                            )
-                        } else {
-                            "${valueText.roundToInt()}°"
-                        },
-                    )
+                    Text(text = formattedValue)
                 }
             }
         },
@@ -191,7 +198,11 @@ fun HsbColorSlider(
                     colors = SliderDefaults.colors(),
                     modifier = Modifier
                         .height(24.dp)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = label
+                            stateDescription = formattedValue
+                        },
                 )
             }
         },

@@ -33,8 +33,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -68,6 +70,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -385,6 +391,7 @@ private fun FeaturedSectionCard(
                 ) { index, wallpaper ->
                     FeaturedWallpaperTile(
                         wallpaper = wallpaper,
+                        index = index,
                         isSelected = index == 0,
                         onClick = { onWallpaperClick(wallpaper) },
                     )
@@ -397,6 +404,7 @@ private fun FeaturedSectionCard(
 @Composable
 private fun FeaturedWallpaperTile(
     wallpaper: Wallpaper,
+    index: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -415,6 +423,7 @@ private fun FeaturedWallpaperTile(
     }
 
     val shape = RoundedCornerShape(20.dp)
+    val tileDescription = stringResource(id = R.string.a11y_wallpaper_item, index + 1)
     Box(
         modifier = modifier
             .width(92.dp)
@@ -431,7 +440,14 @@ private fun FeaturedWallpaperTile(
                     Modifier
                 },
             )
-            .clickable(onClick = onClick),
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = tileDescription
+            },
         contentAlignment = Alignment.Center,
     ) {
         val loaded = bitmap
@@ -830,11 +846,11 @@ private fun FolderImagesGrid(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(
+        gridItemsIndexed(
             items = images,
-            key = { it.toString() },
-            contentType = { "folder_image" },
-        ) { uri ->
+            key = { _, uri -> uri.toString() },
+            contentType = { _, _ -> "folder_image" },
+        ) { index, uri ->
             val cacheKey = remember(uri, thumbW, thumbH) {
                 mediaThumbnailCacheKey(uri, thumbW, thumbH)
             }
@@ -844,13 +860,15 @@ private fun FolderImagesGrid(
                     value = decodeMediaThumbnailCached(context, uri, thumbW, thumbH)
                 }
             }
+            val itemDescription = stringResource(id = R.string.a11y_wallpaper_item, index + 1)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(9f / 16f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { onImageClick(uri) },
+                    .clickable(role = Role.Button) { onImageClick(uri) }
+                    .semantics { contentDescription = itemDescription },
             ) {
                 val loaded = bitmap
                 if (loaded != null) {
@@ -900,7 +918,9 @@ private fun ApplyWallpaperBottomSheet(
             text = stringResource(R.string.wallpaper_picker_apply_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            modifier = Modifier
+                .padding(horizontal = 8.dp, vertical = 12.dp)
+                .semantics { heading() },
         )
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             options.forEachIndexed { index, (label, iconRes, flags) ->

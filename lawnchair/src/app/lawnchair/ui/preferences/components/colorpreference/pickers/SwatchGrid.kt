@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +40,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -196,6 +200,7 @@ fun <T> SimpleColorSwatch(
         if (isSelected) 3.dp else 0.dp
     }
 
+    val swatchLabel = entry.label()
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -207,9 +212,16 @@ fun <T> SimpleColorSwatch(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clickable {
-                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    onClick()
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                    onClick = {
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                        onClick()
+                    },
+                )
+                .semantics {
+                    contentDescription = swatchLabel
                 },
         ) {
             Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -251,6 +263,7 @@ fun <T> SimpleColorSwatch(
                             fontSize = 22.sp,
                         ),
                         color = defaultBadgeFg,
+                        modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
             }
@@ -358,6 +371,7 @@ fun <T> ColorSwatch(
         if (isSelected) 1f else 0f
     }
 
+    val swatchLabel = entry.label()
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -365,9 +379,16 @@ fun <T> ColorSwatch(
             .aspectRatio(1f)
             .clip(RoundedCornerShape(cardCorner))
             .background(containerBg)
-            .clickable {
-                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                onClick()
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    onClick()
+                },
+            )
+            .semantics {
+                contentDescription = swatchLabel
             },
     ) {
         Canvas(modifier = Modifier.size(54.dp)) {

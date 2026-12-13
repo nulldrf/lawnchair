@@ -336,7 +336,7 @@ fun FolderItem(
                 ) {
                     Icon(
                         Icons.Rounded.Delete,
-                        contentDescription = "Delete",
+                        contentDescription = stringResource(id = R.string.action_delete),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

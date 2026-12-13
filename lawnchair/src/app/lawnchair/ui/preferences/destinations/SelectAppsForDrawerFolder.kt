@@ -30,6 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -220,6 +226,10 @@ fun SelectAppsForDrawerFolder(
                                         msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                         state.toggleItemStatus(itemKey, !isActive)
                                     },
+                                    modifier = Modifier.semantics {
+                                        role = Role.Checkbox
+                                        toggleableState = ToggleableState(isActive)
+                                    },
                                     endWidget = {
                                         IconButton(
                                             onClick = {
@@ -227,6 +237,7 @@ fun SelectAppsForDrawerFolder(
                                                 state.toggleItemStatus(itemKey, !isActive)
                                             },
                                             shapes = IconButtonDefaults.shapes(),
+                                            modifier = Modifier.clearAndSetSemantics {},
                                         ) {
                                             Icon(
                                                 imageVector = if (isActive) Icons.Rounded.Remove else Icons.Rounded.Add,

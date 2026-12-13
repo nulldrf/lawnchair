@@ -37,6 +37,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.os.Looper;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -47,6 +48,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewDebug;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
@@ -707,6 +709,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 && mInfo.spanY >= 2;
     }
 
+    private static final int[] ENLARGED_SLOT_ACTION_IDS = {
+            R.id.a11y_enlarged_folder_slot_0,
+            R.id.a11y_enlarged_folder_slot_1,
+            R.id.a11y_enlarged_folder_slot_2,
+            R.id.a11y_enlarged_folder_slot_3,
+    };
+
     /**
      * Lawnchair: Hit-tests the last touch-down point against directly-tappable app slots inside
      * an enlarged 2x2 folder, returning the tapped item or {@code null} to open the full folder.
@@ -719,6 +728,52 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         kotlin.Pair<ItemInfo, Rect> hit = mEnlargedRenderer.findDirectLaunchItem(
                 mLastTouchDownX, mLastTouchDownY);
         return hit != null ? hit.getFirst() : null;
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        if (isEnlargedActive() && !isEnlargedHeroMode() && mEnlargedRenderer != null) {
+            java.util.List<ItemInfo> items = mEnlargedRenderer.getDirectLaunchItems();
+            int count = Math.min(items.size(), ENLARGED_SLOT_ACTION_IDS.length);
+            for (int i = 0; i < count; i++) {
+                ItemInfo item = items.get(i);
+                CharSequence label = item.title;
+                if (label != null && label.length() > 0) {
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            ENLARGED_SLOT_ACTION_IDS[i],
+                            getResources().getString(R.string.a11y_open_app, label)));
+                }
+            }
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                    R.id.a11y_enlarged_folder_open,
+                    getResources().getString(R.string.a11y_open_folder)));
+        }
+    }
+
+    @Override
+    public boolean performAccessibilityAction(int action, Bundle arguments) {
+        if (isEnlargedActive() && !isEnlargedHeroMode() && mEnlargedRenderer != null) {
+            if (action == R.id.a11y_enlarged_folder_open) {
+                com.android.launcher3.touch.ItemClickHandler.openFolder(this);
+                return true;
+            }
+            java.util.List<ItemInfo> items = mEnlargedRenderer.getDirectLaunchItems();
+            int count = Math.min(items.size(), ENLARGED_SLOT_ACTION_IDS.length);
+            for (int i = 0; i < count; i++) {
+                if (action == ENLARGED_SLOT_ACTION_IDS[i]) {
+                    return com.android.launcher3.touch.ItemClickHandler
+                            .launchEnlargedFolderItem(this, items.get(i));
+                }
+            }
+            if (action == AccessibilityNodeInfo.ACTION_CLICK) {
+                // Clear any stale touch-down coordinates so TalkBack activation opens the folder
+                // predictably instead of launching whichever slot was last physically touched.
+                mLastTouchDownX = -1f;
+                mLastTouchDownY = -1f;
+            }
+        }
+        return super.performAccessibilityAction(action, arguments);
     }
 
     /**

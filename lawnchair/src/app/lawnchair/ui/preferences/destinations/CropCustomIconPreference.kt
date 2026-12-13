@@ -76,6 +76,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
@@ -574,12 +577,19 @@ private fun CropZoomSliderRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
+        val zoomLabel = stringResource(id = R.string.a11y_zoom)
+        val zoomState = stringResource(id = R.string.n_percent, (zoom * 100).toInt())
         Slider(
             value = zoom,
             onValueChange = onZoomChange,
             valueRange = CustomImageIconHelper.MIN_ZOOM..CustomImageIconHelper.MAX_ZOOM,
             enabled = enabled,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics {
+                    contentDescription = zoomLabel
+                    stateDescription = zoomState
+                },
         )
         Icon(
             imageVector = Icons.Rounded.ZoomIn,

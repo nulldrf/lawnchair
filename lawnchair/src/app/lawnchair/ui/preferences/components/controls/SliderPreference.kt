@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -150,6 +153,18 @@ private fun SliderPreference(
         onDispose { }
     }
 
+    val snappedValue = snapSliderValue(valueRange.start, sliderValue, step)
+    val formattedValue = (
+        if (showAsPercentage) {
+            stringResource(
+                id = R.string.n_percent,
+                (snappedValue * 100).roundToInt(),
+            ) + " $showUnit"
+        } else {
+            snappedValue.roundToInt().toString() + " $showUnit"
+        }
+        ).trim()
+
     PreferenceTemplate(
         title = {
             Row(
@@ -167,16 +182,8 @@ private fun SliderPreference(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                     LocalTextStyle provides MaterialTheme.typography.bodyLarge,
                 ) {
-                    val value = snapSliderValue(valueRange.start, sliderValue, step)
                     Text(
-                        text = if (showAsPercentage) {
-                            stringResource(
-                                id = R.string.n_percent,
-                                (value * 100).roundToInt(),
-                            ) + " $showUnit"
-                        } else {
-                            value.roundToInt().toString() + " $showUnit"
-                        },
+                        text = formattedValue,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -237,7 +244,11 @@ private fun SliderPreference(
                 steps = getSteps(valueRange, step),
                 modifier = Modifier
                     .padding(top = 2.dp, bottom = 8.dp)
-                    .height(24.dp),
+                    .height(24.dp)
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = formattedValue
+                    },
                 enabled = enabled,
             )
         },

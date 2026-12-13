@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.util.isPlayStoreFlavor
@@ -236,10 +238,18 @@ fun PermissionRow(
     permissionName: String,
     modifier: Modifier = Modifier,
 ) {
+    val grantedLabel = stringResource(id = R.string.a11y_permission_granted)
     Row(
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
             .clickable(onClick = onClick, enabled = !isChecked)
+            .then(
+                if (isChecked) {
+                    Modifier.semantics { stateDescription = grantedLabel }
+                } else {
+                    Modifier
+                },
+            )
             .fillMaxWidth()
             .padding(vertical = 16.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

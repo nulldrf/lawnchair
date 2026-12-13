@@ -347,23 +347,22 @@ fun IconPackPreferences(
                     stringResource(id = R.string.icon_pack_fallback_label, index)
                 }
 
+                val reorderActions = listOfNotNull(
+                    if (index > 0) {
+                        CustomAccessibilityAction(moveUpLabel) { moveAppliedBy(index, -1) }
+                    } else {
+                        null
+                    },
+                    if (index < localApplied.lastIndex) {
+                        CustomAccessibilityAction(moveDownLabel) { moveAppliedBy(index, 1) }
+                    } else {
+                        null
+                    },
+                )
+
                 ReorderableItem(
                     state = reorderableState,
                     key = pack.packageName,
-                    modifier = Modifier.semantics {
-                        customActions = listOfNotNull(
-                            if (index > 0) {
-                                CustomAccessibilityAction(moveUpLabel) { moveAppliedBy(index, -1) }
-                            } else {
-                                null
-                            },
-                            if (index < localApplied.lastIndex) {
-                                CustomAccessibilityAction(moveDownLabel) { moveAppliedBy(index, 1) }
-                            } else {
-                                null
-                            },
-                        )
-                    },
                 ) { isDragging ->
                     SegmentedDraggableIconPackRow(
                         pack = pack,
@@ -375,6 +374,7 @@ fun IconPackPreferences(
                         onDragStart = { haptic.performHapticFeedback(ReorderHapticFeedbackType.START) },
                         onDragStop = { haptic.performHapticFeedback(ReorderHapticFeedbackType.END) },
                         onClick = { deactivatePack(pack) },
+                        accessibilityActions = reorderActions,
                     )
                 }
             }
@@ -488,6 +488,7 @@ private fun ReorderableCollectionItemScope.SegmentedDraggableIconPackRow(
     onDragStart: () -> Unit,
     onDragStop: () -> Unit,
     onClick: () -> Unit,
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val containerColor = animatedSegmentedContainerColor(
         isDragging = isDragging,
@@ -520,6 +521,13 @@ private fun ReorderableCollectionItemScope.SegmentedDraggableIconPackRow(
                 .longPressDraggableHandle(
                     onDragStarted = { onDragStart() },
                     onDragStopped = { onDragStop() },
+                )
+                .then(
+                    if (accessibilityActions.isNotEmpty()) {
+                        Modifier.semantics { customActions = accessibilityActions }
+                    } else {
+                        Modifier
+                    },
                 ),
             leadingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {

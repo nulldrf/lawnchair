@@ -158,15 +158,8 @@ public class ItemClickHandler {
                 return;
             }
             ItemInfo touchedItem = folderIcon.getEnlargedTouchedItem();
-            if (touchedItem != null) {
-                Launcher launcher = Launcher.getLauncher(v.getContext());
-                if (touchedItem instanceof WorkspaceItemInfo workspaceItem) {
-                    onClickAppShortcut(folderIcon, workspaceItem, launcher);
-                    return;
-                } else if (touchedItem instanceof AppInfo appInfo) {
-                    startAppShortcutOrInfoActivity(folderIcon, appInfo, launcher);
-                    return;
-                }
+            if (touchedItem != null && launchEnlargedFolderItem(folderIcon, touchedItem)) {
+                return;
             }
             openFolder(folderIcon);
             return;
@@ -196,6 +189,22 @@ public class ItemClickHandler {
             StatsLogManager.newInstance(folderIcon.getContext()).logger().withItemInfo(folder.mInfo)
                     .log(LAUNCHER_FOLDER_OPEN);
         }
+    }
+
+    /**
+     * Lawnchair: Launches a direct-launch app item from an enlarged 2x2 folder (used by both
+     * touch hit-testing and TalkBack custom accessibility actions).
+     */
+    public static boolean launchEnlargedFolderItem(FolderIcon folderIcon, ItemInfo item) {
+        Launcher launcher = Launcher.getLauncher(folderIcon.getContext());
+        if (item instanceof WorkspaceItemInfo workspaceItem) {
+            onClickAppShortcut(folderIcon, workspaceItem, launcher);
+            return true;
+        } else if (item instanceof AppInfo appInfo) {
+            startAppShortcutOrInfoActivity(folderIcon, appInfo, launcher);
+            return true;
+        }
+        return false;
     }
 
     /**

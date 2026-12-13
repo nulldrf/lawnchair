@@ -54,6 +54,9 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -282,6 +285,7 @@ fun CustomizeFolderContent(
                             ClickableIcon(
                                 painter = painterResource(id = R.drawable.ic_undo),
                                 onClick = { onTitleChange(initialTitle) },
+                                contentDescription = stringResource(id = R.string.action_reset),
                             )
                         }
                     },
@@ -366,13 +370,18 @@ private fun FolderPreviewCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val changeIconCd = stringResource(R.string.folder_icon_change_cd)
             Box(
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.large)
                     .clickable(
-                        onClickLabel = stringResource(R.string.folder_icon_change_cd),
+                        onClickLabel = changeIconCd,
+                        role = Role.Button,
                         onClick = onChangeIcon,
                     )
+                    .semantics {
+                        contentDescription = changeIconCd
+                    }
                     .padding(6.dp),
             ) {
                 AnimatedContent(
@@ -389,7 +398,7 @@ private fun FolderPreviewCard(
                         mode == FolderPreviewMode.CUSTOM_ICON && customDrawable != null -> {
                             Image(
                                 painter = rememberDrawablePainter(drawable = customDrawable),
-                                contentDescription = stringResource(R.string.folder_icon_change_cd),
+                                contentDescription = null,
                                 modifier = Modifier.size(60.dp),
                             )
                         }
@@ -397,7 +406,7 @@ private fun FolderPreviewCard(
                         mode == FolderPreviewMode.COVER_MODE && previewData.coverDrawable != null -> {
                             Image(
                                 painter = rememberDrawablePainter(drawable = previewData.coverDrawable),
-                                contentDescription = stringResource(R.string.folder_icon_change_cd),
+                                contentDescription = null,
                                 modifier = Modifier.size(60.dp),
                             )
                         }

@@ -67,6 +67,7 @@ fun AppItem(
 fun AppItem(
     app: App,
     onClick: (app: App) -> Unit,
+    modifier: Modifier = Modifier,
     widget: (@Composable () -> Unit)? = null,
     endWidget: (@Composable () -> Unit)? = null,
 ) {
@@ -74,6 +75,7 @@ fun AppItem(
         label = app.label,
         icon = app.icon,
         onClick = { onClick(app) },
+        modifier = modifier,
         widget = widget,
         endWidget = endWidget,
     )

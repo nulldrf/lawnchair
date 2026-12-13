@@ -31,6 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.LawnchairAlertDialog
@@ -63,7 +69,15 @@ fun UpdateSection(
             UpdateState.Hidden -> { /* Render nothing */ }
 
             UpdateState.Checking -> {
-                ContainedLoadingIndicator(modifier = Modifier.padding(top = 8.dp))
+                val checkingLabel = stringResource(R.string.a11y_checking_for_updates)
+                ContainedLoadingIndicator(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .semantics {
+                            contentDescription = checkingLabel
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                )
             }
 
             is UpdateState.UpToDate -> {
@@ -94,14 +108,20 @@ fun UpdateSection(
             }
 
             is UpdateState.Downloading -> {
+                val downloadLabel = stringResource(R.string.download_update)
+                val progressText = "${(updateState.progress * 100).toInt()}%"
                 LinearProgressIndicator(
                     progress = { updateState.progress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(16.dp)
+                        .semantics {
+                            contentDescription = downloadLabel
+                            stateDescription = progressText
+                        },
                 )
                 Text(
-                    text = "${(updateState.progress * 100).toInt()}%",
+                    text = progressText,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -118,11 +138,15 @@ fun UpdateSection(
             }
 
             is UpdateState.Failed -> {
+                val retryLabel = stringResource(R.string.a11y_retry_update_check)
                 Row(
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .clip(CircleShape)
-                        .clickable {
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = retryLabel,
+                        ) {
                             msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                             onRetry()
                         }

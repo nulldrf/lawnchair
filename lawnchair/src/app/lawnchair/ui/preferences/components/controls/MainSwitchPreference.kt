@@ -23,6 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
@@ -123,7 +128,12 @@ fun MainSwitchPreference(
         SegmentedListItem(
             onClick = { wrappedOnCheckedChange(!checked) },
             selected = checked,
-            modifier = Modifier.defaultMinSize(minHeight = 72.dp),
+            modifier = Modifier
+                .defaultMinSize(minHeight = 72.dp)
+                .semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(checked)
+                },
             shapes = ListItemDefaults.shapes().copy(
                 shape = CircleShape,
                 selectedShape = CircleShape,
@@ -137,7 +147,7 @@ fun MainSwitchPreference(
                 Switch(
                     modifier = Modifier.padding(start = 12.dp),
                     checked = checked,
-                    onCheckedChange = wrappedOnCheckedChange,
+                    onCheckedChange = null,
                     enabled = enabled,
                     interactionSource = interactionSource,
                     colors = switchColors,

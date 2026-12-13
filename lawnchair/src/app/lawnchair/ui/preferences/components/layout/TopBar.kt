@@ -38,9 +38,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.launcher3.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,6 +59,7 @@ fun TopBar(
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val buttonPadding = 4.dp
+    val navigateUpDescription = stringResource(id = R.string.a11y_navigate_up)
 
     if (isExpandedScreen) {
         val titleModifier = if (onExpandedTitleClick != null) {
@@ -92,6 +95,7 @@ fun TopBar(
                         ClickableIcon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             onClick = { backDispatcher?.onBackPressed() },
+                            contentDescription = navigateUpDescription,
                         )
                     }
                 }
@@ -136,6 +140,7 @@ fun TopBar(
                         ClickableIcon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             onClick = { backDispatcher?.onBackPressed() },
+                            contentDescription = navigateUpDescription,
                         )
                     }
                 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreviewLawnchair
+import com.android.launcher3.R
 
 @Composable
 fun PreferenceSearchScaffold(
@@ -134,6 +136,7 @@ private fun SearchBar(
         ClickableIcon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
             onClick = { backDispatcher?.onBackPressed() },
+            contentDescription = stringResource(id = R.string.a11y_navigate_up),
         )
         Box(modifier = Modifier.weight(1f)) {
             SearchTextField(
@@ -156,6 +159,7 @@ private fun SearchBar(
                         ClickableIcon(
                             imageVector = Icons.Rounded.Clear,
                             onClick = { onValueChange("") },
+                            contentDescription = stringResource(id = R.string.search_input_action_clear_results),
                         )
                     }
                 }

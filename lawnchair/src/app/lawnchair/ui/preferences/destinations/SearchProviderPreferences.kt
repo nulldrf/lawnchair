@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
@@ -341,7 +343,12 @@ private fun AvailableProviderRow(
             .fillMaxWidth()
             .clip(shape)
             .background(containerColor)
-            .clickable(enabled = enabled, onClick = onClick)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -374,6 +381,7 @@ private fun AvailableProviderRow(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
+                contentDescription = stringResource(id = R.string.a11y_sponsored_info),
             )
         }
 
@@ -553,6 +561,7 @@ private fun UnavailableProviderRow(
             painter = painterResource(id = R.drawable.ic_download),
             onClick = onDownloadClick,
             tint = MaterialTheme.colorScheme.primary,
+            contentDescription = stringResource(id = R.string.a11y_download),
         )
     }
 }

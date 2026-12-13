@@ -1398,4 +1398,22 @@
     <string name="search_provider_grok">Grok</string>
     <string name="search_provider_copilot">Copilot</string>
     <string name="search_provider_qwen">Qwen</string>
+
+    <!-- Accessibility -->
+    <string name="a11y_navigate_up">Navigate up</string>
+    <string name="a11y_more_options">More options</string>
+    <string name="a11y_sponsored_info">Sponsored info</string>
+    <string name="a11y_download">Download</string>
+    <string name="a11y_change_icon">Change icon</string>
+    <string name="a11y_call_contact">Call</string>
+    <string name="a11y_message_contact">Message</string>
+    <string name="a11y_wallpaper_item">Wallpaper %1$d</string>
+    <string name="a11y_open_app">Open %1$s</string>
+    <string name="a11y_open_folder">Open folder</string>
+    <string name="a11y_permission_granted">Granted</string>
+    <string name="a11y_hex_color_input">Hex color code</string>
+    <string name="a11y_checking_for_updates">Checking for updates</string>
+    <string name="a11y_retry_update_check">Retry update check</string>
+    <string name="a11y_zoom">Zoom</string>
+    <string name="a11y_view_commit">View commit on GitHub</string>
 </resources>

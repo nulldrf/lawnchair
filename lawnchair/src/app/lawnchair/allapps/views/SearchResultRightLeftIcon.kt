@@ -139,6 +139,11 @@ class SearchResultRightLeftIcon(context: Context, attrs: AttributeSet?) :
                 tag = it
             }
             val number = target.searchAction?.subtitle.toString()
+            val contactName = title.text?.toString()?.takeIf { it.isNotBlank() }
+            val callLabel = resources.getString(R.string.a11y_call_contact)
+            val messageLabel = resources.getString(R.string.a11y_message_contact)
+            call.contentDescription = if (contactName != null) "$callLabel $contactName" else callLabel
+            message.contentDescription = if (contactName != null) "$messageLabel $contactName" else messageLabel
             message.setOnClickListener {
                 defSmsAppInfo?.let { appInfo ->
                     launchApp(appInfo.packageName, number)

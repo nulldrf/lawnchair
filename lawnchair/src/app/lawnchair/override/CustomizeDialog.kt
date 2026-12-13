@@ -34,6 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.lawnchair.BlankActivity
 import app.lawnchair.gestures.type.GestureType
@@ -73,13 +76,19 @@ fun CustomizeDialog(
             .padding(bottom = 16.dp),
     ) {
         val iconPainter = rememberDrawablePainter(drawable = icon)
+        val changeIconDescription = stringResource(id = R.string.a11y_change_icon)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(top = 8.dp, bottom = 16.dp)
                 .clip(MaterialTheme.shapes.small)
                 .addIfNotNull(launchSelectIcon) {
-                    clickable(onClick = it)
+                    clickable(
+                        role = Role.Button,
+                        onClick = it,
+                    ).semantics {
+                        contentDescription = changeIconDescription
+                    }
                 }
                 .padding(all = 8.dp),
         ) {
@@ -118,6 +127,7 @@ fun CustomizeDialog(
                     ClickableIcon(
                         painter = painterResource(id = R.drawable.ic_undo),
                         onClick = { onTitleChange(defaultTitle) },
+                        contentDescription = stringResource(id = R.string.action_reset),
                     )
                 }
             },

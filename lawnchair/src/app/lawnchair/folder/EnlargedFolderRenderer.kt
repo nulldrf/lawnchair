@@ -404,6 +404,16 @@ class EnlargedFolderRenderer(
      * hero mode (Cover Mode / custom icon) or the user tapped the overflow mini cluster, an empty
      * slot, or the folder background/label.
      */
+    fun getDirectLaunchItems(): List<ItemInfo> {
+        if (isHeroModeActive()) return emptyList()
+        val info = folderIcon.mInfo ?: return emptyList()
+        val contents = info.getContents()
+        if (contents.isEmpty()) return emptyList()
+        val hasOverflow = contents.size > QUADRANT_COUNT
+        val directCount = if (hasOverflow) DIRECT_COUNT_WITH_OVERFLOW else contents.size
+        return contents.subList(0, directCount.coerceAtMost(contents.size))
+    }
+
     fun findDirectLaunchItem(x: Float, y: Float): Pair<ItemInfo, Rect>? {
         if (isHeroModeActive()) return null
         val info = folderIcon.mInfo ?: return null

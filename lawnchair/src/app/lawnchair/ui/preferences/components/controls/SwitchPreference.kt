@@ -35,6 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -93,9 +99,19 @@ fun SwitchPreference(
         checkedIconColor = MaterialTheme.colorScheme.primary,
     )
 
+    val contentModifier = if (onClick == null) {
+        Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        }
+    } else {
+        Modifier
+    }
+
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
+        contentModifier = contentModifier,
         enabled = enabled,
         description = description?.let { { Text(text = it) } },
         endWidget = {
@@ -109,9 +125,17 @@ fun SwitchPreference(
                     )
                 }
                 Switch(
-                    modifier = Modifier.padding(start = if (onClick != null) 16.dp else 0.dp),
+                    modifier = Modifier
+                        .padding(start = if (onClick != null) 16.dp else 0.dp)
+                        .then(
+                            if (onClick != null) {
+                                Modifier.semantics { contentDescription = label }
+                            } else {
+                                Modifier
+                            },
+                        ),
                     checked = checked,
-                    onCheckedChange = wrappedOnCheckedChange,
+                    onCheckedChange = if (onClick != null) wrappedOnCheckedChange else null,
                     enabled = enabled,
                     interactionSource = interactionSource,
                     colors = switchColors,

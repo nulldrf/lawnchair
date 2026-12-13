@@ -509,7 +509,6 @@ fun PreferencesDashboard(
                 manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
         } == true
     }
-    val showDeckLayoutAdapter = prefs2.showDeckLayout.getAdapter()
     val addIconToHomeAdapter = prefs2.addIconToHome.getAdapter()
     val infiniteScrollingAdapter = prefs2.infiniteScrolling.getAdapter()
     val alwaysShowPageIndicatorAdapter = prefs2.alwaysShowPageIndicator.getAdapter()
@@ -764,7 +763,7 @@ fun PreferencesDashboard(
         fun h(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
             if (visible) add(SearchableEntry(label, kw, labelHomeScreen, R.drawable.ic_home_screen, HomeScreen, sk, toggle))
         }
-        h(stringResource(R.string.layout), "home layout lawndeck default deck", ScrollKeys.HOME_LAYOUT, visible = showDeckLayoutAdapter.state.value)
+        h(stringResource(R.string.layout), "home layout lawndeck default deck drawerless no app drawer all apps home", ScrollKeys.HOME_LAYOUT)
         h(stringResource(R.string.auto_add_shortcuts_label), "add new apps home screen auto install", ScrollKeys.AUTO_ADD_SHORTCUTS, visible = !deckLayout.state.value, toggle = if (!lockHomeScreenAdapter.state.value) addIconToHomeAdapter.toToggle() else null)
         h(stringResource(R.string.gesture_double_tap), "double tap home screen gesture", ScrollKeys.HOME_DOUBLE_TAP)
         h(stringResource(R.string.infinite_scrolling_label), "loop pages wrap around infinite", ScrollKeys.INFINITE_SCROLLING, toggle = infiniteScrollingAdapter.toToggle())
@@ -1021,7 +1020,6 @@ fun PreferencesDashboard(
         val breadcrumbExperimental = "$labelExtras › $labelExperimental"
         e(stringResource(R.string.font_picker_label), "font customization typography typeface heading body weight", ScrollKeys.FONT_PICKER, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = enableFontSelectionAdapter.toToggle())
         e(stringResource(R.string.workspace_increase_max_grid_size_label), "max grid size 20x20 increase workspace", ScrollKeys.MAX_GRID_SIZE, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = workspaceIncreaseMaxGridSizeAdapter.toToggle())
-        e(stringResource(R.string.show_deck_layout), "deck layout drawerless no app drawer all apps home", ScrollKeys.DECK_LAYOUT, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = showDeckLayoutAdapter.toToggle())
         e(stringResource(R.string.folder_animation_speed_label), "folder animation speed duration fast slow smooth experimental", ScrollKeys.EXP_FOLDER_ANIM_SPEED, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
         e(stringResource(R.string.always_use_default_home_page_label), "always use default home page screen experimental", ScrollKeys.EXP_ALWAYS_DEFAULT_HOME_PAGE, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
         e(stringResource(R.string.wallpaper_blur), "blur wallpaper background frosted experimental", ScrollKeys.EXP_WALLPAPER_BLUR, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = wallpaperBlurToggle)

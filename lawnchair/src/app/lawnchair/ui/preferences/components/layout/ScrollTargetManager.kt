@@ -245,7 +245,6 @@ object ScrollKeys {
     // Experimental features
     const val FONT_PICKER = "exp.font_picker"
     const val MAX_GRID_SIZE = "exp.max_grid"
-    const val DECK_LAYOUT = "exp.deck_layout"
     const val EXP_FOLDER_ANIM_SPEED = "exp.folder_anim_speed"
     const val EXP_ALWAYS_DEFAULT_HOME_PAGE = "exp.always_default_home_page"
     const val EXP_WALLPAPER_BLUR = "exp.wallpaper_blur"

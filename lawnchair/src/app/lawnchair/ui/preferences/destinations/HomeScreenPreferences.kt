@@ -100,12 +100,9 @@ fun HomeScreenPreferences(
         modifier = modifier,
     ) {
         val lockHomeScreenAdapter = prefs2.lockHomeScreen.getAdapter()
-        val showDeckLayout = prefs2.showDeckLayout.getAdapter().state.value
 
-        if (showDeckLayout) {
-            ScrollAnchor(ScrollKeys.HOME_LAYOUT, scrollState) {
-                HomeLayoutSettings()
-            }
+        ScrollAnchor(ScrollKeys.HOME_LAYOUT, scrollState) {
+            HomeLayoutSettings()
         }
 
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {

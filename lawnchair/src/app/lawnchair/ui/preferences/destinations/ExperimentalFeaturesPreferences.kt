@@ -71,13 +71,6 @@ fun ExperimentalFeaturesPreferences(
                     description = stringResource(id = R.string.workspace_increase_max_grid_size_description),
                 )
             }
-            ScrollAnchor(ScrollKeys.DECK_LAYOUT, scrollState) {
-                SwitchPreference(
-                    adapter = prefs2.showDeckLayout.getAdapter(),
-                    label = stringResource(R.string.show_deck_layout),
-                    description = stringResource(R.string.show_deck_layout_description),
-                )
-            }
             /* TODO: Make this stable in the next version of Lawnchair 16 */
             ScrollAnchor(ScrollKeys.EXP_FOLDER_ANIM_SPEED, scrollState) {
                 ListPreference(

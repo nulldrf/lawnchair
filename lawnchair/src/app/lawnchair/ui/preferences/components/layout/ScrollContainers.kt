@@ -3,11 +3,14 @@ package app.lawnchair.ui.preferences.components.layout
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.util.addIf
 import kotlinx.coroutines.awaitCancellation
 
+private val MaxPreferenceContentWidth = 760.dp
+
 internal val LocalPreferenceColumnScrollState = compositionLocalOf<ScrollState?> { null }
 
 @Composable
@@ -39,19 +44,26 @@ fun PreferenceColumn(
         NestedScrollStretch(
             modifier = modifier,
         ) {
-            Column(
-                verticalArrangement = verticalArrangement,
-                horizontalAlignment = horizontalAlignment,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .addIf(scrollState != null) {
-                        this
-                            .verticalScroll(scrollState!!)
-                    }
-                    .padding(contentPadding)
-                    .padding(top = 8.dp, bottom = 16.dp),
-                content = content,
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    verticalArrangement = verticalArrangement,
+                    horizontalAlignment = horizontalAlignment,
+                    modifier = Modifier
+                        .widthIn(max = MaxPreferenceContentWidth)
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .addIf(scrollState != null) {
+                            this
+                                .verticalScroll(scrollState!!)
+                        }
+                        .padding(contentPadding)
+                        .padding(top = 8.dp, bottom = 16.dp),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -75,14 +87,21 @@ fun PreferenceLazyColumn(
     NestedScrollStretch(
         modifier = modifier,
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .addIf(!isChild) {
-                    fillMaxHeight()
-                },
-            contentPadding = contentPadding,
-            state = state,
-            content = content,
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = MaxPreferenceContentWidth)
+                    .fillMaxWidth()
+                    .addIf(!isChild) {
+                        fillMaxHeight()
+                    },
+                contentPadding = contentPadding,
+                state = state,
+                content = content,
+            )
+        }
     }
 }

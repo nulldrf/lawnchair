@@ -54,6 +54,7 @@ internal class PreferenceTopBarState(
 }
 
 internal val LocalPreferenceTopBarState = compositionLocalOf<PreferenceTopBarState?> { null }
+val LocalSettingsRootBlurActive = compositionLocalOf { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,18 +77,22 @@ fun PreferenceScaffold(
     val topBarState = remember(scrollBehavior) { PreferenceTopBarState(scrollBehavior) }
 
     // Blurred wallpaper background for settings screens.
+    // In Two-Pane mode the root container renders a single seamless blurred wallpaper so the
+    // two panes don't duplicate/seam the crop or thrash the shared bitmap cache.
+    val rootBlurActive = LocalSettingsRootBlurActive.current
     val prefs = preferenceManager2()
-    val blurEnabled = prefs.settingsBlurBackground.getAdapter().state.value
+    val blurEnabled = !rootBlurActive && prefs.settingsBlurBackground.getAdapter().state.value
     val blurIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
     val blurState = rememberSettingsBlurState(blurEnabled, blurIntensity)
 
     val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
     val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (0.72f * 255).toInt()))
-    val bitmap = blurState.bitmap
-    val showBlur = bitmap != null
+    val bitmap = if (rootBlurActive) null else blurState.bitmap
+    val showLocalBlur = bitmap != null
+    val isTransparentBackground = rootBlurActive || showLocalBlur
 
-    Box(modifier = modifier.fillMaxSize().then(blurState.sizeModifier)) {
-        if (showBlur) {
+    Box(modifier = modifier.fillMaxSize().then(if (rootBlurActive) Modifier else blurState.sizeModifier)) {
+        if (showLocalBlur) {
             Image(
                 bitmap = bitmap!!.asImageBitmap(),
                 contentDescription = null,
@@ -105,7 +110,7 @@ fun PreferenceScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = if (showBlur) Color.Transparent else MaterialTheme.colorScheme.surface,
+            containerColor = if (isTransparentBackground) Color.Transparent else MaterialTheme.colorScheme.surface,
             topBar = {
                 TopBar(
                     backArrowVisible = backArrowVisible,
@@ -113,7 +118,7 @@ fun PreferenceScaffold(
                     expandedLabel = expandedLabel,
                     onExpandedTitleClick = onExpandedTitleClick,
                     isExpandedScreen = isExpandedScreen,
-                    containerColor = if (showBlur) Color.Transparent else MaterialTheme.colorScheme.surface,
+                    containerColor = if (isTransparentBackground) Color.Transparent else MaterialTheme.colorScheme.surface,
                     actions = actions,
                     scrollBehavior = scrollBehavior,
                     modifier = Modifier.onGloballyPositioned { coords ->

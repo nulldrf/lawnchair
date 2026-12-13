@@ -219,7 +219,7 @@ private fun TwoTabShapePreference(
     PreferenceLayout(
         label = stringResource(id = R.string.icon_shape_label),
         modifier = modifier,
-        backArrowVisible = !LocalIsExpandedScreen.current,
+        backArrowVisible = true,
         isExpandedScreen = true,
     ) {
         // ── Mockup ───────────────────────────────────────────────────────────

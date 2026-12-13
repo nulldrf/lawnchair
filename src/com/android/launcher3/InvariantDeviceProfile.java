@@ -216,6 +216,7 @@ public class InvariantDeviceProfile {
      * sizes that share the same DB.
      */
     public int numDatabaseHotseatIcons;
+    public int numShownTwoPanelHotseatIcons;
 
     public float[] hotseatBarBottomSpace;
     public float[] hotseatQsbSpace;
@@ -1157,8 +1158,10 @@ public class InvariantDeviceProfile {
                     typeIndex = INDEX_DEFAULT;
                 }
             }
-            numShownHotseatIcons =
-                    isTwoPanels ? inv.numDatabaseHotseatIcons : inv.numShownHotseatIcons;
+            int twoPanelHotseatIcons = inv.numShownTwoPanelHotseatIcons > 0
+                    ? inv.numShownTwoPanelHotseatIcons
+                    : inv.numDatabaseHotseatIcons;
+            numShownHotseatIcons = isTwoPanels ? twoPanelHotseatIcons : inv.numShownHotseatIcons;
             numAllAppsColumns = isTwoPanels ? inv.numDatabaseAllAppsColumns : inv.numAllAppsColumns;
             hotseatSpecsId = isTwoPanels ? inv.hotseatSpecsTwoPanelId : inv.hotseatSpecsId;
             workspaceCellSpecsId = isTwoPanels ? inv.workspaceCellSpecsTwoPanelId

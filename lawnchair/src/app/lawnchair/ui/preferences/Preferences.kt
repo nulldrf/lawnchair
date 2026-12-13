@@ -17,7 +17,10 @@
 package app.lawnchair.ui.preferences
 
 import android.content.Intent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
@@ -35,12 +38,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.window.layout.DisplayFeature
+import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.ui.preferences.components.layout.LocalSettingsRootBlurActive
+import app.lawnchair.ui.preferences.components.layout.rememberSettingsBlurState
 import app.lawnchair.ui.preferences.destinations.PreferencesDashboard
 import app.lawnchair.ui.preferences.navigation.CropCustomIcon
 import app.lawnchair.ui.preferences.navigation.General
@@ -142,25 +154,51 @@ private fun PreferenceScreen(
     val moveableNavHost = remember { movableContentOf { navHost() } }
     when {
         useTwoPane -> {
-            TwoPane(
-                first = {
-                    PreferencesDashboard(
-                        currentRoute = currentTopRoute,
-                        onNavigate = {
-                            navController.navigate(it) {
-                                launchSingleTop = true
-                                popUpTo(navController.graph.id)
-                            }
-                            onRouteChange(it)
-                        },
+            val prefs = preferenceManager2()
+            val blurEnabled = prefs.settingsBlurBackground.getAdapter().state.value
+            val blurIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
+            val blurState = rememberSettingsBlurState(blurEnabled, blurIntensity)
+            val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
+            val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (0.72f * 255).toInt()))
+            val bitmap = blurState.bitmap
+            val showBlur = bitmap != null
+
+            Box(modifier = Modifier.fillMaxSize().then(blurState.sizeModifier)) {
+                if (showBlur) {
+                    Image(
+                        bitmap = bitmap!!.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
                     )
-                },
-                second = {
-                    moveableNavHost()
-                },
-                strategy = HorizontalTwoPaneStrategy(splitOffset = 420.dp),
-                displayFeatures = displayFeatures,
-            )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(scrimColor),
+                    )
+                }
+                CompositionLocalProvider(LocalSettingsRootBlurActive provides showBlur) {
+                    TwoPane(
+                        first = {
+                            PreferencesDashboard(
+                                currentRoute = currentTopRoute,
+                                onNavigate = {
+                                    navController.navigate(it) {
+                                        launchSingleTop = true
+                                        popUpTo(navController.graph.id)
+                                    }
+                                    onRouteChange(it)
+                                },
+                            )
+                        },
+                        second = {
+                            moveableNavHost()
+                        },
+                        strategy = HorizontalTwoPaneStrategy(splitOffset = 420.dp),
+                        displayFeatures = displayFeatures,
+                    )
+                }
+            }
         }
 
         isExpandedScreen -> {

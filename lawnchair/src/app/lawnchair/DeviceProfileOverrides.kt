@@ -13,6 +13,7 @@ import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.util.DaggerSingletonObject
+import com.android.launcher3.util.DisplayController
 import com.android.launcher3.util.SafeCloseable
 import javax.inject.Inject
 
@@ -22,26 +23,37 @@ class DeviceProfileOverrides @Inject constructor(
 ) : SafeCloseable {
     private val preferenceManager2 = PreferenceManager2.getInstance(context)
 
-    private val predefinedGrids = InvariantDeviceProfile.parseAllGridOptions(context)
-        .map { option ->
-            val gridInfo = DBGridInfo(
-                numHotseatColumns = option.numHotseatIcons,
-                numRows = option.numRows,
-                numColumns = option.numColumns,
-            )
-            gridInfo to option.name
+    private var cachedDeviceType: Int = -1
+    private var cachedPredefinedGrids: List<Pair<DBGridInfo, String>> = emptyList()
+
+    private fun getPredefinedGrids(): List<Pair<DBGridInfo, String>> {
+        val currentDeviceType = DisplayController.INSTANCE.get(context).info.deviceType
+        if (currentDeviceType != cachedDeviceType || cachedPredefinedGrids.isEmpty()) {
+            cachedDeviceType = currentDeviceType
+            cachedPredefinedGrids = InvariantDeviceProfile.parseAllGridOptions(context)
+                .map { option ->
+                    val gridInfo = DBGridInfo(
+                        numHotseatColumns = option.numHotseatIcons,
+                        numRows = option.numRows,
+                        numColumns = option.numColumns,
+                    )
+                    gridInfo to option.name
+                }
         }
+        return cachedPredefinedGrids
+    }
 
     fun getGridInfo() = DBGridInfo(preferenceManager2)
 
-    fun getGridInfo(gridName: String) = predefinedGrids
+    fun getGridInfo(gridName: String) = getPredefinedGrids()
         .first { it.second == gridName }
         .first
 
     fun getGridName(gridInfo: DBGridInfo): String {
-        val match = predefinedGrids
+        val grids = getPredefinedGrids()
+        val match = grids
             .firstOrNull { it.first.numRows >= gridInfo.numRows && it.first.numColumns >= gridInfo.numColumns }
-            ?: predefinedGrids.last()
+            ?: grids.last()
         return match.second
     }
 
@@ -164,7 +176,13 @@ class DeviceProfileOverrides @Inject constructor(
             idp.numDatabaseAllAppsColumns = numAllAppsColumns
             idp.numAllAppsRows = numAllAppsRows
             idp.numFolderRows[INDEX_DEFAULT] = numFolderRows
+            idp.numFolderRows[INDEX_LANDSCAPE] = numFolderRows
+            idp.numFolderRows[INDEX_TWO_PANEL_PORTRAIT] = numFolderRows
+            idp.numFolderRows[INDEX_TWO_PANEL_LANDSCAPE] = numFolderRows
             idp.numFolderColumns[INDEX_DEFAULT] = numFolderColumns
+            idp.numFolderColumns[INDEX_LANDSCAPE] = numFolderColumns
+            idp.numFolderColumns[INDEX_TWO_PANEL_PORTRAIT] = numFolderColumns
+            idp.numFolderColumns[INDEX_TWO_PANEL_LANDSCAPE] = numFolderColumns
 
             // Foldable overrides for hotseat and allapps columns
             if (foldableShownHotseatIcons > 0) {
@@ -172,13 +190,18 @@ class DeviceProfileOverrides @Inject constructor(
             }
             if (foldableDatabaseHotseatIcons > 0) {
                 idp.numDatabaseHotseatIcons = foldableDatabaseHotseatIcons
+                idp.numShownTwoPanelHotseatIcons = foldableDatabaseHotseatIcons
+            } else {
+                idp.numShownTwoPanelHotseatIcons = idp.numDatabaseHotseatIcons
             }
             if (foldableDatabaseAllAppsColumns > 0) {
                 idp.numDatabaseAllAppsColumns = foldableDatabaseAllAppsColumns
             }
 
-            // Ensure database can hold enough icons for multi-row / multi-page dock
-            val requiredSlots = idp.numShownHotseatIcons * numHotseatRows * numDockPages
+            // Ensure database can hold enough icons for multi-row / multi-page dock without
+            // expanding the single-row unfolded hotseat count on two-panel foldables.
+            val baseShownHotseat = maxOf(idp.numShownHotseatIcons, idp.numShownTwoPanelHotseatIcons)
+            val requiredSlots = baseShownHotseat * numHotseatRows * numDockPages
             if (idp.numDatabaseHotseatIcons < requiredSlots) {
                 idp.numDatabaseHotseatIcons = requiredSlots
             }

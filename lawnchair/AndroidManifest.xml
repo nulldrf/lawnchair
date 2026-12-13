@@ -84,9 +84,11 @@
         <activity
             android:name="app.lawnchair.ui.preferences.PreferenceActivity"
             android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="true"
             android:label="@string/settings_button_text"
             android:icon="@mipmap/ic_settings"
+            android:resizeableActivity="true"
             android:theme="@style/Theme.Lawnchair"
             android:windowSoftInputMode="adjustResize"
             android:enableOnBackInvokedCallback="true">

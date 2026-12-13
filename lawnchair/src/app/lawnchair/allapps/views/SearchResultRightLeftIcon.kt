@@ -26,7 +26,7 @@ class SearchResultRightLeftIcon(context: Context, attrs: AttributeSet?) :
     SearchResultView {
 
     private val launcher = context.launcher
-    private var grid: DeviceProfile = launcher.deviceProfile
+    private val grid: DeviceProfile get() = launcher.deviceProfile
     private lateinit var title: TextView
     private lateinit var avatar: SearchResultIcon
     private lateinit var call: ImageView

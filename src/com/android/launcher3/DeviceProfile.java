@@ -414,7 +414,8 @@ public class DeviceProfile {
         boolean taskbarOrBubbleBarOnPhones = enableTinyTaskbar()
                 || (enableBubbleBar() && enableBubbleBarOnPhones());
         // LC-TODO: Maybe we hook this up with taskbarOrBubbleBarOnPhones next time
-        isTaskbarPresent = isTaskBarEnabled && wmProxy.isTaskbarDrawnInProcess();
+        isTaskbarPresent = (mDeviceProperties.isTablet() || isTaskBarEnabled)
+                && wmProxy.isTaskbarDrawnInProcess();
 
         // Some more constants.
         context = getContext(context, info, inv.isFixedLandscape
@@ -978,7 +979,7 @@ public class DeviceProfile {
         updateHotseatWidthAndBorderSpace(inv.numColumns);
         int numWorkspaceColumns = getPanelCount() * inv.numColumns;
         if (mDeviceProperties.isTwoPanels()) {
-            updateHotseatWidthAndBorderSpace(inv.numDatabaseHotseatIcons);
+            updateHotseatWidthAndBorderSpace(numShownHotseatIcons);
             // If hotseat doesn't fit with current width, increase column span to fit by multiple
             // of 2.
             while (hotseatBorderSpace < getHotseatProfile().getMinIconSpacePx()
@@ -1949,10 +1950,10 @@ public class DeviceProfile {
         }
         var allAppLeftRightMarginMultiplier = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getDrawerLeftRightMarginFactor());
-        var marginMultiplier = allAppLeftRightMarginMultiplier * (!getDeviceProperties().isTablet() ? 100 : 10);
+        var marginMultiplier = allAppLeftRightMarginMultiplier
+                * (!getDeviceProperties().isTablet() && !mIsResponsiveGrid ? 100 : 10);
         allAppsLeftRightMargin = (int) (allAppsLeftRightMargin * marginMultiplier);
 
-        // todo fix how drawer padding values are calculated in responsive grid type
         int leftPadding = (int) (allAppsPadding.left != 0 ? allAppsPadding.left * marginMultiplier : marginMultiplier);
         int rightPadding = (int) (allAppsPadding.right != 0 ? allAppsPadding.right * marginMultiplier
                 : marginMultiplier);

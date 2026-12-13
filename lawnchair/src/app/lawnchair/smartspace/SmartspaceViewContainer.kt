@@ -1,6 +1,7 @@
 package app.lawnchair.smartspace
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
@@ -13,16 +14,19 @@ import app.lawnchair.launcher
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Smartspace
 import com.android.launcher3.CheckLongPressHelper
+import com.android.launcher3.DeviceProfile
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView
 
 class SmartspaceViewContainer @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     private val previewMode: Boolean = false,
-) : FrameLayout(context, attrs) {
+) : FrameLayout(context, attrs),
+    DeviceProfile.OnDeviceProfileChangeListener {
 
     private val longPressHelper = CheckLongPressHelper(this) { performLongClick() }
     private val smartspaceView: View
@@ -31,15 +35,44 @@ class SmartspaceViewContainer @JvmOverloads constructor(
         val inflater = LayoutInflater.from(context)
         smartspaceView = inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView
         smartspaceView.previewMode = previewMode
-        val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
-        val leftPadding = dp.widgetPadding.left
-        val rightPadding = dp.widgetPadding.right
-        smartspaceView.setPadding(leftPadding, top, rightPadding, bottom)
+        updateSmartspacePadding(InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context))
         setOnLongClickListener {
             openOptions()
             true
         }
         addView(smartspaceView)
+    }
+
+    private fun updateSmartspacePadding(dp: DeviceProfile) {
+        val leftPadding = dp.widgetPadding.left
+        val rightPadding = dp.widgetPadding.right
+        smartspaceView.setPadding(leftPadding, top, rightPadding, bottom)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!previewMode) {
+            val activity = ActivityContext.lookupContextNoThrow<LawnchairLauncher>(context)
+            activity?.addOnDeviceProfileChangeListener(this)
+            activity?.deviceProfile?.let(::updateSmartspacePadding)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (!previewMode) {
+            ActivityContext.lookupContextNoThrow<LawnchairLauncher>(context)
+                ?.removeOnDeviceProfileChangeListener(this)
+        }
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDeviceProfileChanged(dp: DeviceProfile) {
+        updateSmartspacePadding(dp)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateSmartspacePadding(InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context))
     }
 
     private fun openOptions() {

@@ -178,7 +178,7 @@ class PositionalListState<T, K : Any>(
         activeCount = newCount
     }
 
-    internal fun toggleItemStatus(itemId: K, makeActive: Boolean) {
+    fun toggleItemStatus(itemId: K, makeActive: Boolean) {
         val currentIndex = items.indexOfFirst { it.id == itemId }
         if (currentIndex == -1) return
 

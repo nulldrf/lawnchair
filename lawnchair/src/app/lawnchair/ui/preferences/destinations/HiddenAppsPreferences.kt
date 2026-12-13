@@ -17,8 +17,11 @@
 package app.lawnchair.ui.preferences.destinations
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -32,8 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -45,6 +52,10 @@ import app.lawnchair.ui.OverflowMenuGrouped
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
+import app.lawnchair.ui.preferences.components.controls.AppSearchEmptyState
+import app.lawnchair.ui.preferences.components.controls.InlineAppSearchBar
+import app.lawnchair.ui.preferences.components.controls.filterAppsByQuery
+import app.lawnchair.ui.preferences.components.controls.withoutTopPadding
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
@@ -70,7 +81,16 @@ fun HiddenAppsPreferences(
             stringResource(id = R.string.hidden_apps_label_with_count, hiddenApps.size)
         }
     val apps by appsState(comparator = hiddenAppsComparator(hiddenApps))
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredApps = remember(apps, searchQuery) { filterAppsByQuery(apps, searchQuery) }
     val state = rememberLazyListState()
+
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotEmpty()) {
+            state.scrollToItem(0)
+        }
+    }
+
     PreferenceScaffold(
         label = pageTitle,
         actions = {
@@ -86,46 +106,69 @@ fun HiddenAppsPreferences(
         },
         modifier = modifier,
         isExpandedScreen = LocalIsExpandedScreen.current,
-    ) {
-        Crossfade(targetState = apps.isNotEmpty(), label = "") { present ->
-            if (present) {
-                PreferenceLazyColumn(it, state = state) {
-                    val toggleHiddenApp = { app: App ->
-                        val key = app.key.toString()
-                        val newSet = apps.asSequence()
-                            .filter { hiddenApps.contains(it.key.toString()) }
-                            .map { it.key.toString() }
-                            .toMutableSet()
-                        val isHidden = !hiddenApps.contains(key)
-                        if (isHidden) newSet.add(key) else newSet.remove(key)
-                        adapter.onChange(newSet)
-                    }
-                    preferenceGroupItems(
-                        items = apps,
-                        isFirstChild = true,
-                    ) { _, app ->
-                        AppItem(
-                            app = app,
-                            onClick = {
-                                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                                toggleHiddenApp(app)
-                            },
-                        ) {
-                            Checkbox(
-                                checked = hiddenApps.contains(app.key.toString()),
-                                onCheckedChange = null,
-                            )
+    ) { contentPadding ->
+        Column(modifier = Modifier.fillMaxSize()) {
+            InlineAppSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                modifier = Modifier.padding(
+                    top = contentPadding.calculateTopPadding() + 8.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 4.dp,
+                ),
+            )
+            val listPadding = contentPadding.withoutTopPadding()
+            Crossfade(
+                targetState = apps.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+                label = "",
+            ) { present ->
+                if (present) {
+                    PreferenceLazyColumn(listPadding, state = state) {
+                        val toggleHiddenApp = { app: App ->
+                            val key = app.key.toString()
+                            val newSet = apps.asSequence()
+                                .filter { hiddenApps.contains(it.key.toString()) }
+                                .map { it.key.toString() }
+                                .toMutableSet()
+                            val isHidden = !hiddenApps.contains(key)
+                            if (isHidden) newSet.add(key) else newSet.remove(key)
+                            adapter.onChange(newSet)
+                        }
+                        if (filteredApps.isEmpty() && searchQuery.isNotBlank()) {
+                            item(key = "empty_search") {
+                                AppSearchEmptyState()
+                            }
+                        } else {
+                            preferenceGroupItems(
+                                items = filteredApps,
+                                isFirstChild = true,
+                            ) { _, app ->
+                                AppItem(
+                                    app = app,
+                                    onClick = {
+                                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                        toggleHiddenApp(app)
+                                    },
+                                ) {
+                                    Checkbox(
+                                        checked = hiddenApps.contains(app.key.toString()),
+                                        onCheckedChange = null,
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-            } else {
-                PreferenceLazyColumn(it, enabled = false) {
-                    preferenceGroupItems(
-                        count = 20,
-                        isFirstChild = true,
-                    ) {
-                        AppItemPlaceholder {
-                            Spacer(Modifier.width(24.dp))
+                } else {
+                    PreferenceLazyColumn(listPadding, enabled = false) {
+                        preferenceGroupItems(
+                            count = 20,
+                            isFirstChild = true,
+                        ) {
+                            AppItemPlaceholder {
+                                Spacer(Modifier.width(24.dp))
+                            }
                         }
                     }
                 }

@@ -1,23 +1,34 @@
-﻿package app.lawnchair.ui.preferences.destinations
+package app.lawnchair.ui.preferences.destinations
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +38,10 @@ import app.lawnchair.data.folder.model.FolderViewModel
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
+import app.lawnchair.ui.preferences.components.controls.AppSearchEmptyState
+import app.lawnchair.ui.preferences.components.controls.InlineAppSearchBar
+import app.lawnchair.ui.preferences.components.controls.filterAppsByQuery
+import app.lawnchair.ui.preferences.components.controls.withoutTopPadding
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
@@ -37,6 +52,8 @@ import app.lawnchair.ui.preferences.components.reorderable.rememberPositionalLis
 import app.lawnchair.util.App
 import app.lawnchair.util.appsState
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
+import com.google.android.msdl.data.model.MSDLToken
 
 @Composable
 fun SelectAppsForDrawerFolder(
@@ -65,6 +82,7 @@ fun SelectAppsForDrawerFolder(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SelectAppsForDrawerFolder(
     folderEntry: FolderEntry?,
@@ -73,7 +91,10 @@ fun SelectAppsForDrawerFolder(
     onUpdate: (title: String, componentKeys: List<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     var filterNonUniqueItems by remember { mutableStateOf(true) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val activeIds = remember(folderEntry) {
         folderEntry?.itemComponentKeys ?: emptyList()
@@ -112,6 +133,13 @@ fun SelectAppsForDrawerFolder(
         )
     }
 
+    val searchListState = rememberLazyListState()
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotEmpty()) {
+            searchListState.scrollToItem(0)
+        }
+    }
+
     PreferenceScaffold(
         label = if (loading) {
             stringResource(R.string.loading)
@@ -139,23 +167,83 @@ fun SelectAppsForDrawerFolder(
         },
         isExpandedScreen = LocalIsExpandedScreen.current,
     ) { contentPadding ->
-        Crossfade(targetState = loading, label = "") { isLoading ->
-            if (isLoading) {
-                PreferenceLazyColumn(contentPadding, enabled = false, state = rememberLazyListState()) {
-                    preferenceGroupItems(
-                        count = 20,
-                        isFirstChild = true,
-                    ) {
-                        AppItemPlaceholder {
-                            Spacer(Modifier.width(24.dp))
+        Column(modifier = Modifier.fillMaxSize()) {
+            InlineAppSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                modifier = Modifier.padding(
+                    top = contentPadding.calculateTopPadding() + 8.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 4.dp,
+                ),
+            )
+            val listPadding = contentPadding.withoutTopPadding()
+            Crossfade(
+                targetState = loading,
+                modifier = Modifier.weight(1f),
+                label = "",
+            ) { isLoading ->
+                if (isLoading) {
+                    PreferenceLazyColumn(listPadding, enabled = false, state = rememberLazyListState()) {
+                        preferenceGroupItems(
+                            count = 20,
+                            isFirstChild = true,
+                        ) {
+                            AppItemPlaceholder {
+                                Spacer(Modifier.width(24.dp))
+                            }
                         }
                     }
+                } else if (searchQuery.isNotBlank()) {
+                    val activeKeySet = remember(state.items, state.activeCount) {
+                        state.items.take(state.activeCount).map { it.id }.toSet()
+                    }
+                    val matchingApps = remember(state.items, searchQuery) {
+                        filterAppsByQuery(state.items.map { it.data }, searchQuery)
+                    }
+                    PreferenceLazyColumn(listPadding, state = searchListState) {
+                        if (matchingApps.isEmpty()) {
+                            item(key = "empty_search") {
+                                AppSearchEmptyState()
+                            }
+                        } else {
+                            preferenceGroupItems(
+                                items = matchingApps,
+                                isFirstChild = true,
+                            ) { _, app ->
+                                val itemKey = app.key.toString()
+                                val isActive = itemKey in activeKeySet
+                                AppItem(
+                                    app = app,
+                                    onClick = {
+                                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                        state.toggleItemStatus(itemKey, !isActive)
+                                    },
+                                    endWidget = {
+                                        IconButton(
+                                            onClick = {
+                                                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                                state.toggleItemStatus(itemKey, !isActive)
+                                            },
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isActive) Icons.Rounded.Remove else Icons.Rounded.Add,
+                                                contentDescription = null,
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    PositionalAppListPreference(
+                        state = state,
+                        contentPadding = listPadding,
+                    )
                 }
-            } else {
-                PositionalAppListPreference(
-                    state = state,
-                    contentPadding = contentPadding,
-                )
             }
         }
     }

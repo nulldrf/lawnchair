@@ -213,6 +213,8 @@
     -->
     <string name="settings">Settings</string>
     <string name="search_settings">Search settings</string>
+    <string name="search_apps">Search apps</string>
+    <string name="no_matching_apps">No matching apps</string>
     <!-- Shown on large screens until a settings page is picked from the menu beside it. -->
     <string name="settings_pick_a_page">Pick a setting from the menu</string>
 

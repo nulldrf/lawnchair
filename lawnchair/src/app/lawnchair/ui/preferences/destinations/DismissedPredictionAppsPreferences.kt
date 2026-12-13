@@ -3,7 +3,10 @@ package app.lawnchair.ui.preferences.destinations
 import android.content.ComponentName
 import android.os.UserHandle
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
@@ -12,9 +15,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +31,10 @@ import app.lawnchair.ui.OverflowMenuGrouped
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
+import app.lawnchair.ui.preferences.components.controls.AppSearchEmptyState
+import app.lawnchair.ui.preferences.components.controls.InlineAppSearchBar
+import app.lawnchair.ui.preferences.components.controls.filterAppsByQuery
+import app.lawnchair.ui.preferences.components.controls.withoutTopPadding
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
@@ -64,6 +73,15 @@ fun DismissedPredictionAppsPreferences(
     }
 
     val apps by appsState(comparator = dismissedPredictionAppsComparator(dismissedComponentKeys))
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredApps = remember(apps, searchQuery) { filterAppsByQuery(apps, searchQuery) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotEmpty()) {
+            listState.scrollToItem(0)
+        }
+    }
 
     PreferenceScaffold(
         label = if (dismissedApps.isEmpty()) {
@@ -81,43 +99,66 @@ fun DismissedPredictionAppsPreferences(
         },
         modifier = modifier,
         isExpandedScreen = LocalIsExpandedScreen.current,
-    ) {
-        Crossfade(targetState = apps.isNotEmpty(), label = "") { present ->
-            if (present) {
-                PreferenceLazyColumn(it, state = rememberLazyListState()) {
-                    val toggleDismissedApp = { app: App ->
-                        val userSerial = userSerials[app.key.user] ?: userCache.getSerialNumberForUser(app.key.user).toString()
-                        val key = PredictionAppKey.create(app.key.componentName, userSerial)
-                        if (!dismissedApps.contains(key)) {
-                            dismissedAppsStore.add(key)
+    ) { contentPadding ->
+        Column(modifier = Modifier.fillMaxSize()) {
+            InlineAppSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                modifier = Modifier.padding(
+                    top = contentPadding.calculateTopPadding() + 8.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 4.dp,
+                ),
+            )
+            val listPadding = contentPadding.withoutTopPadding()
+            Crossfade(
+                targetState = apps.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+                label = "",
+            ) { present ->
+                if (present) {
+                    PreferenceLazyColumn(listPadding, state = listState) {
+                        val toggleDismissedApp = { app: App ->
+                            val userSerial = userSerials[app.key.user] ?: userCache.getSerialNumberForUser(app.key.user).toString()
+                            val key = PredictionAppKey.create(app.key.componentName, userSerial)
+                            if (!dismissedApps.contains(key)) {
+                                dismissedAppsStore.add(key)
+                            } else {
+                                dismissedAppsStore.remove(key)
+                            }
+                            dismissedApps = dismissedAppsStore.getEntries().toSet()
+                        }
+                        if (filteredApps.isEmpty() && searchQuery.isNotBlank()) {
+                            item(key = "empty_search") {
+                                AppSearchEmptyState()
+                            }
                         } else {
-                            dismissedAppsStore.remove(key)
+                            preferenceGroupItems(
+                                items = filteredApps,
+                                isFirstChild = true,
+                            ) { _, app ->
+                                AppItem(
+                                    app = app,
+                                    onClick = toggleDismissedApp,
+                                ) {
+                                    Checkbox(
+                                        checked = app.key in dismissedComponentKeys,
+                                        onCheckedChange = null,
+                                    )
+                                }
+                            }
                         }
-                        dismissedApps = dismissedAppsStore.getEntries().toSet()
                     }
-                    preferenceGroupItems(
-                        items = apps,
-                        isFirstChild = true,
-                    ) { _, app ->
-                        AppItem(
-                            app = app,
-                            onClick = toggleDismissedApp,
+                } else {
+                    PreferenceLazyColumn(listPadding, enabled = false) {
+                        preferenceGroupItems(
+                            count = 20,
+                            isFirstChild = true,
                         ) {
-                            Checkbox(
-                                checked = app.key in dismissedComponentKeys,
-                                onCheckedChange = null,
-                            )
-                        }
-                    }
-                }
-            } else {
-                PreferenceLazyColumn(it, enabled = false) {
-                    preferenceGroupItems(
-                        count = 20,
-                        isFirstChild = true,
-                    ) {
-                        AppItemPlaceholder {
-                            Spacer(Modifier.width(24.dp))
+                            AppItemPlaceholder {
+                                Spacer(Modifier.width(24.dp))
+                            }
                         }
                     }
                 }

@@ -127,8 +127,14 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                                 onEndIconClick = { id ->
                                     runCatching {
                                         when (id) {
-                                            QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
+                                            QsbIconId.MIC -> if (searchProvider == Google) {
+                                                Google.launchVoice(context)
+                                            } else {
+                                                voiceIntent?.let { context.startActivity(it) }
+                                            }
+
                                             QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
+
                                             else -> null
                                         }
                                     }
@@ -239,10 +245,15 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
         ): Intent? {
             val intent = if (provider.supportVoiceIntent) provider.createVoiceIntent() else null
 
-            return if (intent == null || !resolveIntent(context, intent)) {
-                null
-            } else {
+            return if (intent != null && resolveIntent(context, intent)) {
                 intent
+            } else if (provider == Google) {
+                listOf(
+                    Google.createWebSearchVoiceIntent(Google.packageName),
+                    Google.createWebSearchVoiceIntent(targetPackage = null),
+                ).firstOrNull { resolveIntent(context, it) }
+            } else {
+                null
             }
         }
 

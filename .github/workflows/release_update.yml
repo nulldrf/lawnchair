@@ -47,21 +47,29 @@ jobs:
             echo storeFile='${{ github.workspace }}/key.jks' >> keystore.properties
             echo ${{ secrets.KEYSTORE }} | base64 --decode > ${{ github.workspace }}/key.jks
           fi
-      - name: Build release APK
-        run: ./gradlew assembleLawnWithQuickstepGithubRelease
-      - name: Rename artifact
+      - name: Build release APKs
+        run: ./gradlew assembleLawnWithQuickstepGithubRelease assembleLawnWithQuickstepPlayRelease
+      - name: Rename artifacts
         env:
           ARTIFACT_NAME: ${{ github.event.inputs.artifactName }}
-        run: mv build/outputs/apk/**/**/*.apk "$ARTIFACT_NAME"
+        run: |
+          mkdir -p release-apks
+          mv build/outputs/apk/lawnWithQuickstepGithub/release/*.apk "release-apks/$ARTIFACT_NAME"
+          if [[ "$ARTIFACT_NAME" == *".github."* ]]; then
+            PLAY_ARTIFACT_NAME="${ARTIFACT_NAME/.github./.play.}"
+          else
+            PLAY_ARTIFACT_NAME="${ARTIFACT_NAME%.apk}.play.apk"
+          fi
+          mv build/outputs/apk/lawnWithQuickstepPlay/release/*.apk "release-apks/$PLAY_ARTIFACT_NAME"
       - name: Attest
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: ${{ github.event.inputs.artifactName }}
+          subject-path: release-apks/*.apk
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: Release APK
-          path: ${{ github.event.inputs.artifactName }}
+          path: release-apks/*.apk
 
   publish-github-release:
     runs-on: ubuntu-latest
@@ -82,7 +90,7 @@ jobs:
           prerelease: ${{ github.event.inputs.prerelease }}
           draft: true
           body_path: ${{ github.workspace }}/GITHUB_CHANGELOG.md
-          files: artifacts/release-apk/${{ github.event.inputs.artifactName }}
+          files: artifacts/release-apk/*.apk
           name: ${{ github.event.inputs.releaseName }}
 
   publish-telegram-update-post:

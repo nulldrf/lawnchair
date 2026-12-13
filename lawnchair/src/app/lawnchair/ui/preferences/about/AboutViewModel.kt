@@ -62,13 +62,11 @@ class AboutViewModel(
             uiState.update { it.copy(coreTeam = updatedCoreTeam) }
         }
 
-        if (!BuildConfig.APPLICATION_ID.endsWith(".play")) {
-            updateRepository.checkForUpdate()
-            registerNetworkObserver()
-            viewModelScope.launch {
-                updateRepository.updateState.collect { state ->
-                    uiState.update { it.copy(updateState = state) }
-                }
+        updateRepository.checkForUpdate()
+        registerNetworkObserver()
+        viewModelScope.launch {
+            updateRepository.updateState.collect { state ->
+                uiState.update { it.copy(updateState = state) }
             }
         }
     }

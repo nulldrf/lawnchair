@@ -318,6 +318,10 @@ android {
             manifest.srcFile "github/AndroidManifest.xml"
         }
 
+        play {
+            manifest.srcFile "github/AndroidManifest.xml"
+        }
+
         lawnWithQuickstepGithub {
             manifest.srcFile "quickstep/AndroidManifest-launcher.xml"
         }

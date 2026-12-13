@@ -1,5 +1,5 @@
 package app.lawnchair.ui.util
 
-import com.android.launcher3.BuildConfig
-
-fun isPlayStoreFlavor(): Boolean = BuildConfig.FLAVOR_channel == "play"
+// This fork is not distributed on Google Play; keep the app.lawnchair.play package name
+// without Play Store permission restrictions.
+fun isPlayStoreFlavor(): Boolean = false

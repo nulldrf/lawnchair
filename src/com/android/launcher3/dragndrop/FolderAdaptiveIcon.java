@@ -79,11 +79,11 @@ public class FolderAdaptiveIcon extends AdaptiveIconDrawable {
             ActivityContext activity, int folderId, Point size) {
         Preconditions.assertNonUiThread();
 
-        // assume square
-        if (size.x != size.y) {
+        // assume square (tolerate 1px rounding difference across aspect/rotation layouts)
+        if (Math.abs(size.x - size.y) > 1) {
             return null;
         }
-        int requestedSize = size.x;
+        int requestedSize = Math.min(size.x, size.y);
 
         // Only use the size actually needed for drawing the folder icon
         int drawingSize = activity.getDeviceProfile().folderIconSizePx;
@@ -153,6 +153,22 @@ public class FolderAdaptiveIcon extends AdaptiveIconDrawable {
         final int margin = (size - previewSize) / 2;
         final float previewShiftX = -sTmpRect.left + margin;
         final float previewShiftY = -sTmpRect.top + margin;
+
+        if (icon.isEnlargedActive() && !icon.isEnlargedHeroMode()) {
+            // Lawnchair: Enlarged 2x2 folders render their own card background and quadrant/overflow
+            // app icons via EnlargedFolderRenderer; draw them into separate layers so DragView
+            // animates the apps with spring parallax inside the folder shape mask.
+            backgroundCanvas.save();
+            backgroundCanvas.translate(previewShiftX, previewShiftY);
+            icon.drawEnlargedDragBackground(backgroundCanvas);
+            backgroundCanvas.restore();
+
+            foregroundCanvas.save();
+            foregroundCanvas.translate(previewShiftX, previewShiftY);
+            icon.drawEnlargedDragForeground(foregroundCanvas);
+            foregroundCanvas.restore();
+            return;
+        }
 
         // Initialize badge, which consists of the outline stroke, shadow and dot; these
         // must be rendered above the foreground

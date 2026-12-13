@@ -41,7 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -74,12 +73,12 @@ import app.lawnchair.icons.iconpack.parseIconPackPackages
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
-import app.lawnchair.ui.OverflowMenu
 import app.lawnchair.ui.preferences.LocalPreferenceInteractor
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
 import app.lawnchair.ui.preferences.components.DummyLauncherLayout
 import app.lawnchair.ui.preferences.components.WallpaperPreview
 import app.lawnchair.ui.preferences.components.WithWallpaper
+import app.lawnchair.ui.preferences.components.controls.ResetActionButton
 import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
@@ -291,18 +290,13 @@ fun IconPackPreferences(
         isExpandedScreen = true,
         actions = {
             if (localApplied.isNotEmpty()) {
-                OverflowMenu {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(id = R.string.action_reset)) },
-                        onClick = {
-                            msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                            localAvailable = (localAvailable + localApplied).sortedBy { it.name.lowercase() }
-                            localApplied = emptyList()
-                            commitOrder(emptyList())
-                            hideMenu()
-                        },
-                    )
-                }
+                ResetActionButton(
+                    onClick = {
+                        localAvailable = (localAvailable + localApplied).sortedBy { it.name.lowercase() }
+                        localApplied = emptyList()
+                        commitOrder(emptyList())
+                    },
+                )
             }
         },
     ) { contentPadding ->

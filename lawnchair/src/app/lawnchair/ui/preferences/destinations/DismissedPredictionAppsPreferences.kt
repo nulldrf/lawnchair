@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,12 +23,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.predictions.LawnchairPredictionManager
 import app.lawnchair.predictions.PredictionAppKey
-import app.lawnchair.ui.OverflowMenuGrouped
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
 import app.lawnchair.ui.preferences.components.controls.AppSearchEmptyState
 import app.lawnchair.ui.preferences.components.controls.InlineAppSearchBar
+import app.lawnchair.ui.preferences.components.controls.ResetActionButton
 import app.lawnchair.ui.preferences.components.controls.filterAppsByQuery
 import app.lawnchair.ui.preferences.components.controls.withoutTopPadding
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
@@ -91,10 +87,12 @@ fun DismissedPredictionAppsPreferences(
         },
         actions = {
             if (dismissedApps.isNotEmpty()) {
-                ResetDismissedAppsAction(onReset = {
-                    dismissedAppsStore.setEntries(emptySet())
-                    dismissedApps = emptySet()
-                })
+                ResetActionButton(
+                    onClick = {
+                        dismissedAppsStore.setEntries(emptySet())
+                        dismissedApps = emptySet()
+                    },
+                )
             }
         },
         modifier = modifier,
@@ -163,28 +161,6 @@ fun DismissedPredictionAppsPreferences(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ResetDismissedAppsAction(
-    onReset: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OverflowMenuGrouped(modifier) {
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(0, 1),
-        ) {
-            DropdownMenuItem(
-                onClick = {
-                    onReset()
-                    hideMenu()
-                },
-                text = {
-                    Text(stringResource(R.string.action_reset))
-                },
-            )
         }
     }
 }

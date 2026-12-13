@@ -42,16 +42,9 @@ fun setThemedIconResource(
     }.mutate()
 
     if (!themed) {
-        // LC-Note: unthemed G icon still gets the brand-color sweep gradient.
+        // LC-Note: unthemed G icon uses Google's 2025 gradient G palette and sweep stops.
         if (resId == R.drawable.ic_super_g_color && drawable is LayerDrawable) {
-            return createSuperGSweepDrawable(
-                drawable = drawable,
-                primary = 0xFF4285F4.toInt(),
-                secondary = 0xFF34A853.toInt(),
-                tertiary = 0xFFFBBC05.toInt(),
-                quaternary = 0xFFEA4335.toInt(),
-                blendHalfWidth = 0.03f,
-            )
+            return createSuperGBrandSweepDrawable(drawable)
         }
         return drawable
     }
@@ -84,13 +77,12 @@ fun setThemedIconResource(
                     drawable.getDrawable(i).setTint(color)
                 }
 
-                return createSuperGSweepDrawable(
+                return createSuperGThemedSweepDrawable(
                     drawable = drawable,
                     primary = primary,
                     secondary = secondary,
                     tertiary = tertiary,
                     quaternary = quaternary,
-                    blendHalfWidth = 0.05f,
                 )
             } else {
                 for (i in (0 until drawable.numberOfLayers)) {
@@ -113,23 +105,67 @@ fun setThemedIconResource(
     return drawable
 }
 
-// Midpoint junction angles from ic_super_g_color_1..4 (center=12,12 in 24x24):
-//   blue→green  : inner 0.1562, outer 0.1358 → midpoint 0.1460
-//   green→yellow: inner 0.4478, outer 0.4259 → midpoint 0.4369
-//   yellow→red  : inner 0.5522, outer 0.5741 → midpoint 0.5631
-//   red endcap  : 0.8616..0.8670; blue bar top: 0.9721 (open gap 0.8670..0.9721)
-//
-// The red→blue wrap is placed strictly inside the open gap (0.900..0.945) so blue
-// never leaks into the red tip. The horizontal bar (x=12..23.3, y=10..14.51) is
-// excluded with anti-aliasing padding (left=0.44, top=0.35, right=1.0, bottom=0.64)
-// so adjacent sweep colors cannot bleed onto the bar's edges.
-private fun createSuperGSweepDrawable(
+// 2025 Google gradient G angular stops (SweepGradient: 0.0 = 3 o'clock, CW, center=12,12 in 24x24):
+//   - Yellow extends into the upper-left red arc (blending across ~200°..241°, i.e. 0.560..0.670)
+//     rather than ending at the old 2015 hard seam (~203°).
+//   - Unthemed brand colors (#3086FF, #0CBA65, #FFCD0A, #FF4541) include vivid chartreuse
+//     intermediates (#28BF3C, #8EC603) across green→yellow so the blend stays vibrant.
+//   - The red→blue wrap is placed strictly inside the open gap (0.900..0.945) so blue never leaks
+//     into the red tip. The horizontal bar (x=12..23.3, y=10..14.51) is excluded with anti-aliasing
+//     padding (left=0.44, top=0.35, right=1.0, bottom=0.64) so adjacent colors cannot bleed onto it.
+private fun createSuperGBrandSweepDrawable(drawable: Drawable): SweepGradientDrawable {
+    val blue = 0xFF3086FF.toInt()
+    val green = 0xFF0CBA65.toInt()
+    val greenLime = 0xFF28BF3C.toInt()
+    val limeYellow = 0xFF8EC603.toInt()
+    val yellow = 0xFFFFCD0A.toInt()
+    val red = 0xFFFF4541.toInt()
+
+    val sweepColors = intArrayOf(
+        blue,
+        blue,
+        green,
+        green,
+        greenLime,
+        limeYellow,
+        yellow,
+        yellow,
+        red,
+        red,
+        blue,
+        blue,
+    )
+    val sweepPositions = floatArrayOf(
+        0.000f,
+        0.080f,
+        0.220f,
+        0.300f,
+        0.335f,
+        0.388f,
+        0.460f,
+        0.560f,
+        0.670f,
+        0.900f,
+        0.945f,
+        1.000f,
+    )
+    return SweepGradientDrawable(
+        inner = drawable,
+        colors = sweepColors,
+        positions = sweepPositions,
+        barExcludeLeft = 0.440f,
+        barExcludeTop = 0.350f,
+        barExcludeRight = 1.000f,
+        barExcludeBottom = 0.640f,
+    )
+}
+
+private fun createSuperGThemedSweepDrawable(
     drawable: Drawable,
     primary: Int,
     secondary: Int,
     tertiary: Int,
     quaternary: Int,
-    blendHalfWidth: Float,
 ): SweepGradientDrawable {
     val sweepColors = intArrayOf(
         primary,
@@ -145,14 +181,14 @@ private fun createSuperGSweepDrawable(
     )
     val sweepPositions = floatArrayOf(
         0.000f,
-        0.1460f - blendHalfWidth,
-        0.1460f + blendHalfWidth,
-        0.4369f - blendHalfWidth,
-        0.4369f + blendHalfWidth,
-        0.5631f - blendHalfWidth,
-        0.5631f + blendHalfWidth,
-        0.9000f,
-        0.9450f,
+        0.150f,
+        0.235f,
+        0.363f,
+        0.453f,
+        0.575f,
+        0.660f,
+        0.900f,
+        0.945f,
         1.000f,
     )
     return SweepGradientDrawable(

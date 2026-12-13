@@ -133,6 +133,13 @@ public final class TaskbarAllAppsController {
         if (isOpen()) {
             mSlideInView.close(true);
         } else {
+            if (mControllers != null
+                    && app.lawnchair.preferences2.PreferenceCacheExtensionsKt.firstCached(
+                            app.lawnchair.preferences2.PreferenceManager2
+                                    .getInstance(mControllers.taskbarActivityContext)
+                                    .getDeckLayout())) {
+                return;
+            }
             mControllers.taskbarEduTooltipController.hide();
             mControllers.taskbarPopupController.maybeCloseMultiInstanceMenu();
             show(true, showKeyboard);

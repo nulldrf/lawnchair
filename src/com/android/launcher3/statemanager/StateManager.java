@@ -251,6 +251,16 @@ public class StateManager<S extends BaseState<S>, T extends StatefulContainer<S>
 
     private void goToState(
             S state, boolean animated, long delay, AnimatorListener listener) {
+        if (state == com.android.launcher3.LauncherState.ALL_APPS
+                && mContainer instanceof android.content.Context ctx
+                && app.lawnchair.preferences2.PreferenceCacheExtensionsKt.firstCached(
+                        app.lawnchair.preferences2.PreferenceManager2.getInstance(ctx)
+                                .getDeckLayout())) {
+            if (listener != null) {
+                listener.onAnimationEnd(new AnimatorSet());
+            }
+            return;
+        }
         if (enableStateManagerProtoLog() && Utilities.ATLEAST_S) {
             StateManagerProtoLogProxy.logGoToState(
                     mState, state, getTrimmedStackTrace("StateManager.goToState"));

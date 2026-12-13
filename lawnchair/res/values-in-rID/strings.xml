@@ -406,8 +406,9 @@
     -->
     <!-- Date formats -->
     <string name="smartspace_calendar_gregorian">Gregorian</string>
+    <string name="smartspace_calendar_hijri">Hijriah</string>
     <string name="smartspace_calendar_persian">Persia</string>
-    <string name="smartspace_calendar_lunar">Hijriyah</string>
+    <string name="smartspace_calendar_lunar">Imlek</string>
     <string name="generic_smartspace_concatenated_desc">%1$s, %2$s</string>
     <!-- Battery labels -->
     <string name="smartspace_battery_fast_charging">Pengisian daya cepat</string>

@@ -633,6 +633,7 @@
     -->
     <!-- Date formats -->
     <string name="smartspace_calendar_gregorian">Gregorian</string>
+    <string name="smartspace_calendar_hijri">Hijri</string>
     <string name="smartspace_calendar_persian">Persian</string>
     <string name="smartspace_calendar_lunar">Lunar</string>
 

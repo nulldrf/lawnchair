@@ -96,12 +96,50 @@ class IcuDateTextView @JvmOverloads constructor(
             return formatterFunction!!
         }
         val formatter = when (calendar) {
+            SmartspaceCalendar.Hijri -> createHijriFormatter()
             SmartspaceCalendar.Persian -> createPersianFormatter()
             SmartspaceCalendar.Lunar -> createLunarFormatter()
             else -> createGregorianFormatter()
         }
         formatterFunction = formatter
         return formatter
+    }
+
+    private fun createHijriFormatter(): FormatterFunction {
+        val format: String
+        if (dateTimeOptions.showTime) {
+            val timePattern = context.getString(
+                when {
+                    dateTimeOptions.timeFormat is SmartspaceTimeFormat.TwelveHourFormat ->
+                        R.string.smartspace_icu_date_pattern_gregorian_time_12h
+
+                    dateTimeOptions.timeFormat is SmartspaceTimeFormat.TwentyFourHourFormat ->
+                        R.string.smartspace_icu_date_pattern_gregorian_time
+
+                    is24HourFormat(context) ->
+                        R.string.smartspace_icu_date_pattern_gregorian_time
+
+                    else ->
+                        R.string.smartspace_icu_date_pattern_gregorian_time_12h
+                },
+            )
+            format = if (dateTimeOptions.showDate) {
+                timePattern + context.getString(R.string.smartspace_icu_date_pattern_gregorian_date)
+            } else {
+                timePattern
+            }
+        } else {
+            // showTime = false, showDate = true (both-off case handled in onTimeChanged)
+            format = context.getString(R.string.smartspace_icu_date_pattern_gregorian_wday_month_day_no_year)
+        }
+
+        val hijriLocale = Locale.Builder()
+            .setLocale(Locale.getDefault())
+            .setUnicodeLocaleKeyword("ca", "islamic-umalqura")
+            .build()
+        val formatter = DateFormat.getInstanceForSkeleton(format, hijriLocale)
+        formatter.setContext(DisplayContext.CAPITALIZATION_FOR_STANDALONE)
+        return { formatter.format(it) }
     }
 
     private fun createLunarFormatter(): FormatterFunction {

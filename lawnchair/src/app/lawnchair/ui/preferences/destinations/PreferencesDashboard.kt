@@ -843,7 +843,7 @@ fun PreferencesDashboard(
             visible = smartspaceLawnchairActive && supportsCalendarCustomization,
             toggle = if (!smartspaceShowDate || !smartspaceHasMinimumContent) smartspaceShowDateAdapter.toToggle() else null,
         )
-        s(stringResource(R.string.smartspace_calendar), "calendar gregorian persian lunar system", ScrollKeys.SS_CALENDAR, visible = smartspaceLawnchairActive && supportsCalendarCustomization && smartspaceShowDate)
+        s(stringResource(R.string.smartspace_calendar), "calendar gregorian hijri islamic persian lunar system", ScrollKeys.SS_CALENDAR, visible = smartspaceLawnchairActive && supportsCalendarCustomization && smartspaceShowDate)
         s(
             stringResource(R.string.smartspace_time),
             "time show hide clock",

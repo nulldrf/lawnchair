@@ -3,7 +3,6 @@ package app.lawnchair.ui.preferences.components.controls
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -167,7 +166,6 @@ fun ResetActionButton(
             Icon(
                 painter = painterResource(id = R.drawable.ic_symbol_restart_alt),
                 contentDescription = contentDescription,
-                modifier = Modifier.size(20.dp),
             )
         }
     }

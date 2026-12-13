@@ -131,6 +131,17 @@ public class ModelDbController {
         }
     }
 
+    /**
+     * Closes the active SQLiteOpenHelper so local database files can be safely snapshotted
+     * or swapped on disk and reopened fresh on the next model load.
+     */
+    public synchronized void closeOpenHelper() {
+        if (mOpenHelper != null) {
+            mOpenHelper.close();
+            mOpenHelper = null;
+        }
+    }
+
     protected DatabaseHelper createDatabaseHelper(boolean forMigration, String dbFile) {
         boolean isSandbox = mContext instanceof SandboxContext;
         String dbName = isSandbox ? null : InvariantDeviceProfile.INSTANCE.get(mContext).dbFile;

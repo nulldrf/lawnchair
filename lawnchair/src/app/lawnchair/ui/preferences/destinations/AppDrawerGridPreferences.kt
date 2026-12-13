@@ -42,18 +42,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -70,20 +66,18 @@ import app.lawnchair.qsb.providers.Google
 import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
 import app.lawnchair.theme.UiColorMode
-import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
 import app.lawnchair.ui.preferences.components.WallpaperPreview
 import app.lawnchair.ui.preferences.components.WithWallpaper
-import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
-import app.lawnchair.ui.preferences.components.wallpaperSupportsDarkText
 import app.lawnchair.ui.theme.isSelectedThemeDark
+import app.lawnchair.util.getAllAppsBackgroundColor
 import com.android.launcher3.AppFilter
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
@@ -132,7 +126,6 @@ fun AppDrawerGridPreferences(
         val drawerBlurEnabled by prefs.drawerBlurBackground.asState()
         val drawerBgColor by prefs.appDrawerBackgroundColor.asState()
         val drawerOpacity by prefs.drawerOpacity.asState()
-        val drawerTextColor by prefs.drawerIconTextColor.asState()
         val hiddenApps by prefs.hiddenApps.asState()
         val isFoldable = InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
 
@@ -179,7 +172,6 @@ fun AppDrawerGridPreferences(
                 drawerBlurEnabled = drawerBlurEnabled,
                 drawerBgColor = drawerBgColor,
                 drawerOpacity = drawerOpacity,
-                drawerTextColor = drawerTextColor,
                 previewApps = previewApps,
             )
 
@@ -238,18 +230,6 @@ fun AppDrawerGridPreferences(
                         liveUpdate = true,
                     )
                 }
-            }
-
-            PreferenceGroup(heading = stringResource(id = R.string.style)) {
-                ColorPreference(preference = prefs.appDrawerBackgroundColor)
-                SliderPreference(
-                    label = stringResource(id = R.string.background_opacity),
-                    adapter = prefs.drawerOpacity.getAdapter(),
-                    step = 0.1f,
-                    valueRange = 0f..1f,
-                    showAsPercentage = true,
-                    liveUpdate = true,
-                )
             }
 
             val navController = LocalNavController.current
@@ -370,9 +350,8 @@ private fun AppDrawerGridMockup(
     horizontalPaddingFactor: Float,
     topPaddingFactor: Float,
     drawerBlurEnabled: Boolean,
-    drawerBgColor: ColorOption,
+    drawerBgColor: Any,
     drawerOpacity: Float,
-    drawerTextColor: ColorOption,
     previewApps: List<PreviewDrawerApp>,
 ) {
     val context = LocalContext.current
@@ -380,45 +359,14 @@ private fun AppDrawerGridMockup(
     val uiColorMode = if (isDark) UiColorMode.Dark else UiColorMode.Light
     val colorScheme = MaterialTheme.colorScheme
     val primary = colorScheme.primary
+    val onSurface = colorScheme.onSurface
     val phoneShape = RoundedCornerShape(28.dp)
     val sheetShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     val borderColor = primary.copy(alpha = 0.25f)
     val widthFraction = if (isPortrait) 0.65f else 0.45f
-    val supportsDarkTextOnWallpaper = wallpaperSupportsDarkText()
-    val drawerScrimColor = remember(context, colorScheme, uiColorMode, drawerBlurEnabled, drawerBgColor, drawerOpacity) {
+    val drawerBackgroundColor = remember(context, colorScheme, uiColorMode, drawerBgColor, drawerOpacity) {
         val defaultColor = ColorTokens.AllAppsScrimColor.resolveColor(context, uiColorMode)
-        val entry = drawerBgColor.colorPreferenceEntry
-        val customColor = if (isDark) entry.darkColor.invoke(context) else entry.lightColor.invoke(context)
-        val baseColor = if (customColor != 0) customColor else defaultColor
-        val effectiveAlpha = if (drawerBlurEnabled && drawerOpacity > 0.72f) {
-            0.72f
-        } else {
-            drawerOpacity
-        }.coerceIn(0f, 1f)
-        Color(baseColor).copy(alpha = effectiveAlpha)
-    }
-    val labelColor = remember(context, colorScheme, isDark, drawerScrimColor, drawerTextColor, supportsDarkTextOnWallpaper) {
-        val entry = drawerTextColor.colorPreferenceEntry
-        val explicitTextInt = if (isDark) entry.darkColor.invoke(context) else entry.lightColor.invoke(context)
-        when {
-            explicitTextInt != 0 -> Color(explicitTextInt)
-            drawerScrimColor.alpha <= 0.3f -> if (supportsDarkTextOnWallpaper) Color(0xFF1C1B1F) else Color.White
-            drawerScrimColor.luminance() > 0.5f -> Color(0xFF1C1B1F)
-            else -> Color.White
-        }
-    }
-    val labelShadow = if (drawerScrimColor.alpha < 0.75f) {
-        Shadow(
-            color = if (labelColor.luminance() > 0.5f) {
-                Color.Black.copy(alpha = 0.55f)
-            } else {
-                Color.White.copy(alpha = 0.55f)
-            },
-            offset = Offset(0f, 1f),
-            blurRadius = 3f,
-        )
-    } else {
-        null
+        Color(getAllAppsBackgroundColor(context, defaultColor))
     }
     val scrollHandleAccentColor = remember(context, colorScheme, uiColorMode) {
         Color(Themes.getColorAccent(context))
@@ -451,7 +399,7 @@ private fun AppDrawerGridMockup(
                             .fillMaxSize()
                             .padding(top = 12.dp)
                             .clip(sheetShape)
-                            .background(drawerScrimColor),
+                            .background(drawerBackgroundColor),
                     ) {
                         val sidePadding = (8f + horizontalPaddingFactor.coerceIn(0f, 1.5f) * 14f).dp
                         val topInset = (6f + (topPaddingFactor.coerceIn(1f, 2f) - 1f) * 14f).dp
@@ -473,7 +421,7 @@ private fun AppDrawerGridMockup(
                                     .width(24.dp)
                                     .height(3.dp)
                                     .background(
-                                        labelColor.copy(alpha = 0.35f),
+                                        onSurface.copy(alpha = 0.28f),
                                         CircleShape,
                                     ),
                             )
@@ -540,8 +488,7 @@ private fun AppDrawerGridMockup(
                                                             Spacer(modifier = Modifier.width(3.dp))
                                                             Text(
                                                                 text = app.label,
-                                                                color = labelColor.copy(alpha = 0.95f),
-                                                                style = TextStyle(shadow = labelShadow),
+                                                                color = onSurface.copy(alpha = 0.88f),
                                                                 fontSize = labelFontSize,
                                                                 lineHeight = (labelFontSize.value + 1.5f).sp,
                                                                 maxLines = 1,
@@ -568,8 +515,7 @@ private fun AppDrawerGridMockup(
                                                             Spacer(modifier = Modifier.height(1.5.dp))
                                                             Text(
                                                                 text = app.label,
-                                                                color = labelColor.copy(alpha = 0.95f),
-                                                                style = TextStyle(shadow = labelShadow),
+                                                                color = onSurface.copy(alpha = 0.88f),
                                                                 fontSize = labelFontSize,
                                                                 lineHeight = (labelFontSize.value + 1.5f).sp,
                                                                 maxLines = 1,

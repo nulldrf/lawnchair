@@ -11,10 +11,8 @@ import com.android.launcher3.R
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.ItemInstallQueue
-import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppInfo
-import com.android.launcher3.provider.RestoreDbTask
 import com.android.launcher3.util.ApplicationInfoWrapper
 import java.io.File
 import java.util.Properties
@@ -79,6 +77,7 @@ class LawndeckManager(private val context: Context) {
      * this snapshot belongs to.
      */
     private fun createBackup(suffix: String) = runCatching {
+        LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
         val dir = databasesDir()
         deleteBackup(suffix)
         gridDbNames().forEach { name ->
@@ -90,6 +89,7 @@ class LawndeckManager(private val context: Context) {
     }.onFailure { Log.e(TAG, "Failed to create backup: $suffix", it) }
 
     private suspend fun restoreBackup(suffix: String) = runCatching {
+        LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
         val dir = databasesDir()
         val prefix = "${suffix}_"
         val backups = dir.listFiles().orEmpty()
@@ -124,7 +124,9 @@ class LawndeckManager(private val context: Context) {
             }
         }
 
-        RestoreDbTask.performRestore(context, ModelDbController(context))
+        // Do NOT run RestoreDbTask.performRestore here: it is for cross-device cloud backups
+        // and marks every widget (including Smartspace) as FLAG_ID_NOT_VALID, causing LoaderTask
+        // to drop them on reload. Local same-device snapshots already have valid widget IDs.
         withContext(Dispatchers.Main) {
             LauncherAppState.getInstance(context).model.forceReload()
         }

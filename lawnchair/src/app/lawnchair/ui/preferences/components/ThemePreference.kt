@@ -1,7 +1,14 @@
 package app.lawnchair.ui.preferences.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,14 +29,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -126,6 +136,7 @@ private data class MockupPalette(
     val border: Color,
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun rememberAnimatedMockupPalette(isDark: Boolean): MockupPalette {
     val scheme = getColorScheme(darkTheme = isDark)
@@ -154,7 +165,7 @@ private fun rememberAnimatedMockupPalette(isDark: Boolean): MockupPalette {
     val targetSubtle = scheme.onSurfaceVariant.copy(alpha = if (isDark) 0.32f else 0.26f)
     val targetBorder = scheme.outlineVariant
 
-    val spec = tween<Color>(durationMillis = 250)
+    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     return MockupPalette(
         pageBg = animateColorAsState(targetPageBg, spec, "m_page").value,
         wallTop = animateColorAsState(targetWallTop, spec, "m_wt").value,
@@ -196,6 +207,7 @@ private fun ThemePreviewMockup(currentTheme: String) {
         ) {
             HomeMiniPhoneTile(
                 palette = leftPalette,
+                isDark = leftDark,
                 modifier = Modifier.weight(1f),
             )
             SettingsMiniPhoneTile(
@@ -206,12 +218,16 @@ private fun ThemePreviewMockup(currentTheme: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeMiniPhoneTile(
     palette: MockupPalette,
+    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val frameShape = RoundedCornerShape(24.dp)
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     Box(
         modifier = modifier
             .height(218.dp)
@@ -237,12 +253,27 @@ private fun HomeMiniPhoneTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.WbSunny,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(14.dp),
-                )
+                AnimatedContent(
+                    targetState = isDark,
+                    transitionSpec = {
+                        (fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.72f)) togetherWith
+                            (fadeOut(effectsSpec) + scaleOut(spatialSpec, targetScale = 0.72f))
+                    },
+                    label = "mini_aag_symbol",
+                ) { dark ->
+                    Icon(
+                        painter = painterResource(
+                            id = if (dark) {
+                                R.drawable.ic_symbol_dark_mode_filled
+                            } else {
+                                R.drawable.ic_symbol_light_mode_filled
+                            },
+                        ),
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Box(
                         modifier = Modifier
@@ -278,14 +309,28 @@ private fun HomeMiniPhoneTile(
                         .background(palette.tertiaryContainer)
                         .padding(8.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WbSunny,
-                        contentDescription = null,
-                        tint = palette.onTertiaryContainer.copy(alpha = 0.8f),
-                        modifier = Modifier
-                            .size(16.dp)
-                            .align(Alignment.TopStart),
-                    )
+                    AnimatedContent(
+                        targetState = isDark,
+                        transitionSpec = {
+                            (fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.72f)) togetherWith
+                                (fadeOut(effectsSpec) + scaleOut(spatialSpec, targetScale = 0.72f))
+                        },
+                        modifier = Modifier.align(Alignment.TopStart),
+                        label = "mini_widget_symbol",
+                    ) { dark ->
+                        Icon(
+                            painter = painterResource(
+                                id = if (dark) {
+                                    R.drawable.ic_symbol_dark_mode_filled
+                                } else {
+                                    R.drawable.ic_symbol_light_mode_filled
+                                },
+                            ),
+                            contentDescription = null,
+                            tint = palette.onTertiaryContainer.copy(alpha = 0.8f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .width(26.dp)
@@ -683,5 +728,95 @@ fun ThemeSegmentedControl(
         selectedIndex = selectedIndex,
         onSelect = { index -> onOptionSelect(options[index].first) },
         modifier = modifier,
+        leadingIcons = { index, selected ->
+            ThemeOptionSymbol(
+                themeChoice = options[index].first,
+                selected = selected,
+            )
+        },
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThemeOptionSymbol(
+    themeChoice: String,
+    selected: Boolean,
+) {
+    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = spatialSpec,
+        label = "theme_symbol_scale",
+    )
+    val rotation by animateFloatAsState(
+        targetValue = when {
+            !selected -> 0f
+            themeChoice == ThemeChoice.LIGHT -> 30f
+            themeChoice == ThemeChoice.DARK -> -12f
+            else -> 180f
+        },
+        animationSpec = spatialSpec,
+        label = "theme_symbol_rotation",
+    )
+
+    val iconModifier = Modifier
+        .size(18.dp)
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            rotationZ = rotation
+        }
+
+    when (themeChoice) {
+        ThemeChoice.LIGHT -> {
+            Crossfade(
+                targetState = selected,
+                animationSpec = effectsSpec,
+                label = "light_symbol_fill",
+            ) { isSelected ->
+                Icon(
+                    painter = painterResource(
+                        id = if (isSelected) {
+                            R.drawable.ic_symbol_light_mode_filled
+                        } else {
+                            R.drawable.ic_symbol_light_mode
+                        },
+                    ),
+                    contentDescription = null,
+                    modifier = iconModifier,
+                )
+            }
+        }
+
+        ThemeChoice.DARK -> {
+            Crossfade(
+                targetState = selected,
+                animationSpec = effectsSpec,
+                label = "dark_symbol_fill",
+            ) { isSelected ->
+                Icon(
+                    painter = painterResource(
+                        id = if (isSelected) {
+                            R.drawable.ic_symbol_dark_mode_filled
+                        } else {
+                            R.drawable.ic_symbol_dark_mode
+                        },
+                    ),
+                    contentDescription = null,
+                    modifier = iconModifier,
+                )
+            }
+        }
+
+        else -> {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_symbol_contrast),
+                contentDescription = null,
+                modifier = iconModifier,
+            )
+        }
+    }
 }

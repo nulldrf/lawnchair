@@ -3,8 +3,10 @@ package app.lawnchair.ui.preferences.components.layout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -36,9 +38,11 @@ fun ConnectedButtonGroup(
     modifier: Modifier = Modifier,
     minHeight: Dp = 48.dp,
     colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
+    leadingIcons: (@Composable (index: Int, selected: Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
+    val horizontalPadding = if (leadingIcons != null) 8.dp else 12.dp
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -60,12 +64,16 @@ fun ConnectedButtonGroup(
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 12.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = minHeight)
                     .semantics { role = Role.RadioButton },
             ) {
+                if (leadingIcons != null) {
+                    leadingIcons(index, isSelected)
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
                 Text(
                     text = label,
                     maxLines = 1,

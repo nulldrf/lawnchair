@@ -21,9 +21,15 @@ object TaskSnapshotCompat {
     private val takeTaskSnapshotMethod by lazy {
         managerClass.getMethod("takeTaskSnapshot", Int::class.java, Boolean::class.java)
     }
-    private val wrapToBitmapMethod by lazy { TaskSnapshot::class.java.getMethod("wrapToBitmap") }
-    private val closeBufferMethod by lazy { TaskSnapshot::class.java.getMethod("closeBuffer") }
-    private val getDensityDpiMethod by lazy { TaskSnapshot::class.java.getMethod("getDensityDpi") }
+    // LC-Note: Resolve via Class.forName rather than TaskSnapshot::class.java. R8 horizontally
+    // merges these lazy Function0 lambdas with unrelated lambdas (e.g. Compose CompositionLocals)
+    // and hoists shared const-class instructions above the packed-switch, causing a
+    // NoClassDefFoundError on Android 11 (API 30) and below where android.window.TaskSnapshot
+    // does not exist.
+    private val taskSnapshotClass by lazy { Class.forName("android.window.TaskSnapshot") }
+    private val wrapToBitmapMethod by lazy { taskSnapshotClass.getMethod("wrapToBitmap") }
+    private val closeBufferMethod by lazy { taskSnapshotClass.getMethod("closeBuffer") }
+    private val getDensityDpiMethod by lazy { taskSnapshotClass.getMethod("getDensityDpi") }
 
     @JvmStatic
     @Throws(RemoteException::class)

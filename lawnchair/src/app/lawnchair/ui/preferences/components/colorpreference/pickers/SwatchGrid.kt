@@ -299,11 +299,12 @@ fun <T> ColorSwatch(
     } else {
         SpecVersion.SPEC_2021
     }
-    val scheme: ColorScheme = remember(themeProvider, baseColorInt, effectiveStyle, effectiveSpec) {
+    val scheme: ColorScheme = remember(themeProvider, baseColorInt, effectiveStyle, effectiveSpec, isDark) {
         themeProvider.previewColorScheme(
             seedColor = baseColorInt,
             colorStyle = effectiveStyle,
             specVersion = effectiveSpec,
+            isDark = isDark,
         )
     }
 

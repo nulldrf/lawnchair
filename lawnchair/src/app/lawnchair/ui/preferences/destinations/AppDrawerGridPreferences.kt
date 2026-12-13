@@ -378,15 +378,17 @@ private fun AppDrawerGridMockup(
     val context = LocalContext.current
     val isDark = isSelectedThemeDark
     val uiColorMode = if (isDark) UiColorMode.Dark else UiColorMode.Light
-    val primary = MaterialTheme.colorScheme.primary
+    val colorScheme = MaterialTheme.colorScheme
+    val primary = colorScheme.primary
     val phoneShape = RoundedCornerShape(28.dp)
     val sheetShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     val borderColor = primary.copy(alpha = 0.25f)
     val widthFraction = if (isPortrait) 0.65f else 0.45f
     val supportsDarkTextOnWallpaper = wallpaperSupportsDarkText()
-    val drawerScrimColor = remember(context, uiColorMode, drawerBlurEnabled, drawerBgColor, drawerOpacity) {
+    val drawerScrimColor = remember(context, colorScheme, uiColorMode, drawerBlurEnabled, drawerBgColor, drawerOpacity) {
         val defaultColor = ColorTokens.AllAppsScrimColor.resolveColor(context, uiColorMode)
-        val customColor = drawerBgColor.colorPreferenceEntry.lightColor.invoke(context)
+        val entry = drawerBgColor.colorPreferenceEntry
+        val customColor = if (isDark) entry.darkColor.invoke(context) else entry.lightColor.invoke(context)
         val baseColor = if (customColor != 0) customColor else defaultColor
         val effectiveAlpha = if (drawerBlurEnabled && drawerOpacity > 0.72f) {
             0.72f
@@ -395,8 +397,9 @@ private fun AppDrawerGridMockup(
         }.coerceIn(0f, 1f)
         Color(baseColor).copy(alpha = effectiveAlpha)
     }
-    val labelColor = remember(context, drawerScrimColor, drawerTextColor, supportsDarkTextOnWallpaper) {
-        val explicitTextInt = drawerTextColor.colorPreferenceEntry.lightColor.invoke(context)
+    val labelColor = remember(context, colorScheme, isDark, drawerScrimColor, drawerTextColor, supportsDarkTextOnWallpaper) {
+        val entry = drawerTextColor.colorPreferenceEntry
+        val explicitTextInt = if (isDark) entry.darkColor.invoke(context) else entry.lightColor.invoke(context)
         when {
             explicitTextInt != 0 -> Color(explicitTextInt)
             drawerScrimColor.alpha <= 0.3f -> if (supportsDarkTextOnWallpaper) Color(0xFF1C1B1F) else Color.White
@@ -417,7 +420,7 @@ private fun AppDrawerGridMockup(
     } else {
         null
     }
-    val scrollHandleAccentColor = remember(context) {
+    val scrollHandleAccentColor = remember(context, colorScheme, uiColorMode) {
         Color(Themes.getColorAccent(context))
     }
 
@@ -647,7 +650,8 @@ private fun PreviewAppDrawerSearchBar(
     val hasVoice = remember(searchProvider, context) { getVoiceIntent(searchProvider, context) != null }
     val hasLens = remember(supportsLens, context) { supportsLens && getLensIntent(context) != null }
 
-    val pillBgColor = remember(context, uiColorMode, drawerBlurEnabled) {
+    val colorScheme = MaterialTheme.colorScheme
+    val pillBgColor = remember(context, colorScheme, uiColorMode, drawerBlurEnabled) {
         val token = if (drawerBlurEnabled) {
             ColorTokens.SearchboxHighlightBlur
         } else {

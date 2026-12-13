@@ -87,7 +87,8 @@ class SplashLayout(context: Context) :
         }
         cutoutParams.setMargins(0, 0, 0, 0)
 
-        val dp = ActivityContext.lookupContextNoThrow<Launcher>(context)?.deviceProfile
+        val activity: ActivityContext? = ActivityContext.lookupContextNoThrow<Launcher>(context)
+        val dp = activity?.deviceProfile
             ?: InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
         val isSeascape = dp.isSeascape
 

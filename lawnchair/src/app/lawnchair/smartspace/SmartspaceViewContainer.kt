@@ -1,6 +1,7 @@
 package app.lawnchair.smartspace
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.RectF
@@ -49,10 +50,19 @@ class SmartspaceViewContainer @JvmOverloads constructor(
         smartspaceView.setPadding(leftPadding, top, rightPadding, bottom)
     }
 
+    private fun findActivityContext(ctx: Context): ActivityContext? {
+        var current: Context? = ctx
+        while (current != null) {
+            if (current is ActivityContext) return current
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        return null
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (!previewMode) {
-            val activity = ActivityContext.lookupContextNoThrow<LawnchairLauncher>(context)
+            val activity = findActivityContext(context)
             activity?.addOnDeviceProfileChangeListener(this)
             activity?.deviceProfile?.let(::updateSmartspacePadding)
         }
@@ -60,8 +70,7 @@ class SmartspaceViewContainer @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         if (!previewMode) {
-            ActivityContext.lookupContextNoThrow<LawnchairLauncher>(context)
-                ?.removeOnDeviceProfileChangeListener(this)
+            findActivityContext(context)?.removeOnDeviceProfileChangeListener(this)
         }
         super.onDetachedFromWindow()
     }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -106,13 +107,44 @@ fun setThemedIconResource(
 }
 
 // 2025 Google gradient G angular stops (SweepGradient: 0.0 = 3 o'clock, CW, center=12,12 in 24x24):
-//   - Yellow extends into the upper-left red arc (blending across ~200°..241°, i.e. 0.560..0.670)
+//   - Yellow extends into the upper-left red arc (blending across ~196°..247°, i.e. 0.545..0.685)
 //     rather than ending at the old 2015 hard seam (~203°).
+//   - Each transition is sampled with cubic smoothstep easing (3u² - 2u³) so colors ease in and
+//     out smoothly without Mach-band kinks at transition boundaries.
 //   - Unthemed brand colors (#3086FF, #0CBA65, #FFCD0A, #FF4541) include vivid chartreuse
 //     intermediates (#28BF3C, #8EC603) across green→yellow so the blend stays vibrant.
 //   - The red→blue wrap is placed strictly inside the open gap (0.900..0.945) so blue never leaks
 //     into the red tip. The horizontal bar (x=12..23.3, y=10..14.51) is excluded with anti-aliasing
 //     padding (left=0.44, top=0.35, right=1.0, bottom=0.64) so adjacent colors cannot bleed onto it.
+private const val SMOOTH_TRANSITION_STEPS = 6
+
+private fun buildSmoothSweep(
+    segments: List<Pair<Float, Int>>,
+): Pair<IntArray, FloatArray> {
+    val colors = ArrayList<Int>()
+    val positions = ArrayList<Float>()
+    for (i in 0 until segments.lastIndex) {
+        val (p0, c0) = segments[i]
+        val (p1, c1) = segments[i + 1]
+        if (i == 0) {
+            positions.add(p0)
+            colors.add(c0)
+        }
+        if (c0 == c1 || p1 <= p0) {
+            positions.add(p1)
+            colors.add(c1)
+        } else {
+            for (step in 1..SMOOTH_TRANSITION_STEPS) {
+                val u = step.toFloat() / SMOOTH_TRANSITION_STEPS
+                val eased = u * u * (3f - 2f * u)
+                positions.add(p0 + (p1 - p0) * u)
+                colors.add(ColorUtils.blendARGB(c0, c1, eased))
+            }
+        }
+    }
+    return colors.toIntArray() to positions.toFloatArray()
+}
+
 private fun createSuperGBrandSweepDrawable(drawable: Drawable): SweepGradientDrawable {
     val blue = 0xFF3086FF.toInt()
     val green = 0xFF0CBA65.toInt()
@@ -121,33 +153,21 @@ private fun createSuperGBrandSweepDrawable(drawable: Drawable): SweepGradientDra
     val yellow = 0xFFFFCD0A.toInt()
     val red = 0xFFFF4541.toInt()
 
-    val sweepColors = intArrayOf(
-        blue,
-        blue,
-        green,
-        green,
-        greenLime,
-        limeYellow,
-        yellow,
-        yellow,
-        red,
-        red,
-        blue,
-        blue,
-    )
-    val sweepPositions = floatArrayOf(
-        0.000f,
-        0.080f,
-        0.220f,
-        0.300f,
-        0.335f,
-        0.388f,
-        0.460f,
-        0.560f,
-        0.670f,
-        0.900f,
-        0.945f,
-        1.000f,
+    val (sweepColors, sweepPositions) = buildSmoothSweep(
+        listOf(
+            0.000f to blue,
+            0.055f to blue,
+            0.245f to green,
+            0.285f to green,
+            0.335f to greenLime,
+            0.388f to limeYellow,
+            0.475f to yellow,
+            0.545f to yellow,
+            0.685f to red,
+            0.900f to red,
+            0.945f to blue,
+            1.000f to blue,
+        ),
     )
     return SweepGradientDrawable(
         inner = drawable,
@@ -167,29 +187,19 @@ private fun createSuperGThemedSweepDrawable(
     tertiary: Int,
     quaternary: Int,
 ): SweepGradientDrawable {
-    val sweepColors = intArrayOf(
-        primary,
-        primary,
-        secondary,
-        secondary,
-        tertiary,
-        tertiary,
-        quaternary,
-        quaternary,
-        primary,
-        primary,
-    )
-    val sweepPositions = floatArrayOf(
-        0.000f,
-        0.150f,
-        0.235f,
-        0.363f,
-        0.453f,
-        0.575f,
-        0.660f,
-        0.900f,
-        0.945f,
-        1.000f,
+    val (sweepColors, sweepPositions) = buildSmoothSweep(
+        listOf(
+            0.000f to primary,
+            0.135f to primary,
+            0.250f to secondary,
+            0.348f to secondary,
+            0.468f to tertiary,
+            0.560f to tertiary,
+            0.675f to quaternary,
+            0.900f to quaternary,
+            0.945f to primary,
+            1.000f to primary,
+        ),
     )
     return SweepGradientDrawable(
         inner = drawable,

@@ -392,12 +392,10 @@ class EnlargedFolderRenderer(
     fun getLabelEndMarginPx(): Int = labelEndMarginPx
 
     fun getCardBounds(outRect: Rect) {
-        outRect.set(
-            cardRect.left.roundToInt(),
-            cardRect.top.roundToInt(),
-            cardRect.right.roundToInt(),
-            cardRect.bottom.roundToInt(),
-        )
+        val side = cardRect.width().roundToInt()
+        val l = cardRect.left.roundToInt()
+        val t = cardRect.top.roundToInt()
+        outRect.set(l, t, l + side, t + side)
     }
 
     /**
@@ -470,12 +468,53 @@ class EnlargedFolderRenderer(
             bgPaint,
         )
 
+        drawGridContents(canvas, activity, dotRenderer, forceHideDot, folderShape)
+        canvas.restoreToCount(saveCount)
+    }
+
+    /**
+     * Draws only the enlarged folder's solid background layer for [FolderAdaptiveIcon] drag
+     * previews. [DragView] clips this layer to the active folder shape mask.
+     */
+    fun drawDragBackground(canvas: Canvas) {
+        if (cardRect.width() <= 0f || cardRect.height() <= 0f) return
+        ensureColors()
+        bgPaint.color = cachedBgColor
+        canvas.drawRect(
+            cardRect.left - 2f,
+            cardRect.top - 2f,
+            cardRect.right + 2f,
+            cardRect.bottom + 2f,
+            bgPaint,
+        )
+    }
+
+    /**
+     * Draws only the enlarged folder's foreground app icons (and overflow cluster + dots) for
+     * [FolderAdaptiveIcon] drag previews so the apps animate with spring parallax inside the
+     * folder shape while dragging.
+     */
+    fun drawDragForeground(
+        canvas: Canvas,
+        activity: ActivityContext,
+        dotRenderer: DotRenderer?,
+        forceHideDot: Boolean,
+    ) {
+        if (cardRect.width() <= 0f || cardRect.height() <= 0f) return
+        ensureColors()
+        drawGridContents(canvas, activity, dotRenderer, forceHideDot, currentFolderShape())
+    }
+
+    private fun drawGridContents(
+        canvas: Canvas,
+        activity: ActivityContext,
+        dotRenderer: DotRenderer?,
+        forceHideDot: Boolean,
+        folderShape: ShapeDelegate,
+    ) {
         val info = folderIcon.mInfo
         val contents = info?.getContents() ?: emptyList()
-        if (contents.isEmpty()) {
-            canvas.restoreToCount(saveCount)
-            return
-        }
+        if (contents.isEmpty()) return
 
         val hasOverflow = contents.size > QUADRANT_COUNT
         val directCount = if (hasOverflow) DIRECT_COUNT_WITH_OVERFLOW else contents.size
@@ -521,8 +560,6 @@ class EnlargedFolderRenderer(
                 }
             }
         }
-
-        canvas.restoreToCount(saveCount)
     }
 
     /**

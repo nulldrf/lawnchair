@@ -729,6 +729,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         return isEnlargedActive() && mEnlargedRenderer != null && mEnlargedRenderer.isHeroModeActive();
     }
 
+    public void drawEnlargedDragBackground(Canvas canvas) {
+        if (isEnlargedActive() && mEnlargedRenderer != null) {
+            mEnlargedRenderer.drawDragBackground(canvas);
+        }
+    }
+
+    public void drawEnlargedDragForeground(Canvas canvas) {
+        if (isEnlargedActive() && mEnlargedRenderer != null) {
+            mEnlargedRenderer.drawDragForeground(canvas, mActivity, mDotRenderer, mForceHideDot);
+        }
+    }
+
     /**
      * Lawnchair: Returns the rendered card side length (px) of an enlarged 2x2 folder.
      */

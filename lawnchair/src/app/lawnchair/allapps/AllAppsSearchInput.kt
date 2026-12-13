@@ -244,7 +244,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     },
                     onEndIconClick = { id ->
                         when (id) {
-                            QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
+                            QsbIconId.MIC -> if (searchProvider == Google) {
+                                Google.launchVoice(context)
+                            } else {
+                                voiceIntent?.let { context.startActivity(it) }
+                            }
 
                             QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
 

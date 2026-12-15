@@ -152,7 +152,6 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
         boundId = target.id
         flags = getFlags(target.extras)
         reset()
-        setForceHideDot(true)
         if (isHorizontalSearchResult) {
             setLayoutHorizontal(true)
             setTextVisibility(true)
@@ -163,11 +162,13 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
             ?.let { ComponentKey.fromString(it) }
         when {
             target.searchAction != null -> {
+                setForceHideDot(true)
                 allowLongClick = false
                 bindFromAction(target, iconComponentKey == null)
             }
 
             target.shortcutInfo != null -> {
+                setForceHideDot(true)
                 allowLongClick = true
                 bindFromShortcutInfo(target.id, target.shortcutInfo)
             }

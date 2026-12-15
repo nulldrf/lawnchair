@@ -286,7 +286,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         icon.setOnClickListener(activity.getItemOnClickListener());
         icon.mInfo = folderInfo;
         icon.mActivity = activity;
-        icon.mDotRenderer = grid.mDotRendererWorkSpace;
+        icon.mDotRenderer = folderInfo.container == ItemInfo.NO_ID
+                ? grid.mDotRendererAllApps
+                : grid.mDotRendererWorkSpace;
 
         icon.setContentDescription(icon.getAccessiblityTitle(folderInfo.title));
         icon.updateDotInfo();
@@ -1214,7 +1216,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 mBackground.getBounds(iconBounds);
             } else {
                 // FolderIcon draws the icon to be top-aligned (with padding) & horizontally-centered
-                int iconSize = mActivity.getDeviceProfile().iconSizePx;
+                DeviceProfile dp = mActivity.getDeviceProfile();
+                int iconSize = mInfo.container == ItemInfo.NO_ID
+                        ? dp.getAllAppsProfile().getIconSizePx()
+                        : dp.iconSizePx;
                 iconBounds.left = (getWidth() - iconSize) / 2;
                 iconBounds.right = iconBounds.left + iconSize;
                 iconBounds.top = getPaddingTop();
@@ -1227,7 +1232,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             // If we are animating to the accepting state, animate the dot out.
             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
             mDotParams.dotColor = mBackground.getDotColor();
-            mDotRenderer.draw(canvas, mDotParams);
+            mDotRenderer.draw(canvas, mDotParams,
+                    mDotInfo == null ? -1 : mDotInfo.getNotificationCount());
         }
     }
 

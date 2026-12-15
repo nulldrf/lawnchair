@@ -215,14 +215,35 @@ public class AllAppsStore<T extends Context & ActivityContext> {
     }
 
     public void updateNotificationDots(Predicate<PackageUserKey> updatedDots) {
-        updateAllIcons((child) -> {
-            if (child.getTag() instanceof ItemInfo) {
-                ItemInfo info = (ItemInfo) child.getTag();
-                if (mTempKey.updateFromItemInfo(info) && updatedDots.test(mTempKey)) {
-                    child.applyDotState(info, true /* animate */);
+        Predicate<ItemInfo> matcher = info -> !mTempKey.updateFromItemInfo(info)
+                || updatedDots.test(mTempKey);
+        for (int i = mIconContainers.size() - 1; i >= 0; i--) {
+            updateNotificationDotsInContainer(mIconContainers.get(i), updatedDots, matcher);
+        }
+    }
+
+    private void updateNotificationDotsInContainer(
+            ViewGroup parent,
+            Predicate<PackageUserKey> updatedDots,
+            Predicate<ItemInfo> folderMatcher) {
+        int childCount = parent.getChildCount();
+        for (int j = 0; j < childCount; j++) {
+            View child = parent.getChildAt(j);
+            if (child instanceof BubbleTextView btv) {
+                if (btv.getTag() instanceof ItemInfo info
+                        && mTempKey.updateFromItemInfo(info)
+                        && updatedDots.test(mTempKey)) {
+                    btv.applyDotState(info, true /* animate */);
                 }
+            } else if (child instanceof com.android.launcher3.folder.FolderIcon folderIcon) {
+                if (folderIcon.getTag() instanceof com.android.launcher3.model.data.FolderInfo fi
+                        && fi.anyMatch(folderMatcher)) {
+                    folderIcon.updateDotInfo();
+                }
+            } else if (child instanceof ViewGroup nestedGroup) {
+                updateNotificationDotsInContainer(nestedGroup, updatedDots, folderMatcher);
             }
-        });
+        }
     }
 
     /**

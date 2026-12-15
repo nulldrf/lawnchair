@@ -516,7 +516,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         mDotInfo = dotInfo;
         boolean isDotted = mDotInfo != null;
         float newDotScale = isDotted ? 1f : 0f;
-        if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
+        if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW
+                || mDisplay == DISPLAY_DRAWER_FOLDER) {
             mDotRenderer = mActivity.getDeviceProfile().mDotRendererAllApps;
         } else {
             mDotRenderer = mActivity.getDeviceProfile().mDotRendererWorkSpace;
@@ -1618,7 +1619,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             mDotInfo = mActivity.getDotInfoForItem(itemInfo);
             boolean isDotted = mDotInfo != null;
             float newDotScale = isDotted ? 1f : 0;
-            if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
+            if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW
+                    || mDisplay == DISPLAY_DRAWER_FOLDER) {
                 mDotRenderer = mActivity.getDeviceProfile().mDotRendererAllApps;
             } else {
                 mDotRenderer = mActivity.getDeviceProfile().mDotRendererWorkSpace;

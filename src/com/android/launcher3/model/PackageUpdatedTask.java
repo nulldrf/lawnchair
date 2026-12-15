@@ -477,6 +477,17 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                 for (int i = 0; i < packageCount; i++) {
                     deckManager.addNewlyInstalledApp(packages[i], mUser, modelWriter, dataModel);
                 }
+            } else if (com.android.launcher3.SessionCommitReceiver.isEnabled(context, mUser)) {
+                // Ensure newly installed apps from any source (Play Store, Package Installer,
+                // third-party stores, ADB, Shizuku) are queued for the home screen.
+                // ItemInstallQueue and AddWorkspaceItemsTask deduplicate against existing icons.
+                ItemInstallQueue installQueue = ItemInstallQueue.INSTANCE.get(context);
+                for (int i = 0; i < packageCount; i++) {
+                    List<LauncherActivityInfo> activities = activitiesLists.get(packages[i]);
+                    if (activities != null && !activities.isEmpty()) {
+                        installQueue.queueItem(packages[i], mUser);
+                    }
+                }
             }
         }
     }

@@ -488,6 +488,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     override fun initializeSearch(appsView: ActivityAllAppsContainerView<*>) {
         apps = appsView.searchResultList as LawnchairAlphabeticalAppsList<*>
         this.appsView = appsView
+        if (isAttachedToWindow) {
+            appsView.appsStore?.removeUpdateListener(this)
+            appsView.appsStore?.addUpdateListener(this)
+        }
         searchAlgorithm?.destroy()
         val algorithm = LawnchairSearchAlgorithm.create(context)
         this.searchAlgorithm = algorithm

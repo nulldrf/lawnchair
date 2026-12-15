@@ -232,7 +232,7 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
                 drawIconAtScale(canvas, bounds);
             }
             drawBackgroundPlate(canvas, bounds);
-            drawTrackAndProgress(canvas);
+            drawTrackAndProgress(canvas, bounds);
             if (mInternalStateProgress >= 1f) {
                 // Draw icon at scale animating OVER the progress and background path.
                 drawIconAtScale(canvas, bounds);
@@ -248,7 +248,7 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
      * Uses total stroke width for gap + progress, so that progress can be overlaid to leave gap.
      */
     private void drawBackgroundPlate(Canvas canvas, Rect bounds) {
-        float width = canvas.getWidth();
+        float width = bounds.width();
         canvas.save();
         canvas.scale(PLATE_SCALE, PLATE_SCALE, bounds.exactCenterX(), bounds.exactCenterY());
         mProgressPaint.setStyle(Paint.Style.STROKE);
@@ -261,10 +261,10 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
     /**
      * Draws track around icon with gap, and draws progress bar according to current progress.
      */
-    private void drawTrackAndProgress(Canvas canvas) {
+    private void drawTrackAndProgress(Canvas canvas, Rect bounds) {
         canvas.save();
         mProgressPaint.setStyle(Paint.Style.STROKE);
-        mProgressPaint.setStrokeWidth(canvas.getWidth() * PROGRESS_STROKE_SCALE);
+        mProgressPaint.setStrokeWidth(bounds.width() * PROGRESS_STROKE_SCALE);
         mProgressPaint.setColor(mTrackColor);
         canvas.drawPath(mScaledTrackPath, mProgressPaint);
         mProgressPaint.setAlpha(MAX_PAINT_ALPHA);

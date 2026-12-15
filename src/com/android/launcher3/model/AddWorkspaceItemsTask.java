@@ -150,22 +150,22 @@ public class AddWorkspaceItemsTask implements ModelUpdateTask {
                     SessionInfo sessionInfo = packageInstaller.getActiveSessionInfo(item.user,
                             packageName);
 
-                    if (!packageInstaller.verifySessionInfo(sessionInfo)) {
+                    List<LauncherActivityInfo> activities = Objects.requireNonNull(launcherApps)
+                            .getActivityList(packageName, item.user);
+                    boolean hasActivity = activities != null && !activities.isEmpty();
+
+                    if (!hasActivity && !packageInstaller.verifySessionInfo(sessionInfo)) {
                         FileLog.d(LOG, "Item info failed session info verification. "
                                 + "Skipping : " + workspaceInfo);
                         continue;
                     }
-
-                    List<LauncherActivityInfo> activities = Objects.requireNonNull(launcherApps)
-                            .getActivityList(packageName, item.user);
-                    boolean hasActivity = activities != null && !activities.isEmpty();
 
                     if (sessionInfo == null) {
                         if (!hasActivity) {
                             // Session was cancelled, do not add.
                             continue;
                         }
-                    } else {
+                    } else if (!hasActivity) {
                         workspaceInfo.setProgressLevel(
                                 (int) (sessionInfo.getProgress() * 100),
                                 PackageInstallInfo.STATUS_INSTALLING);

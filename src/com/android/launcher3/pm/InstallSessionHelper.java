@@ -156,18 +156,34 @@ public class InstallSessionHelper {
 
     @Nullable
     SessionInfo getVerifiedSessionInfo(final int sessionId) {
-        return verify(mInstaller.getSessionInfo(sessionId));
+        SessionInfo sessionInfo = mInstaller.getSessionInfo(sessionId);
+        if (sessionInfo == null && Utilities.ATLEAST_Q && mLauncherApps != null) {
+            for (SessionInfo info : mLauncherApps.getAllPackageInstallerSessions()) {
+                if (info.getSessionId() == sessionId) {
+                    sessionInfo = info;
+                    break;
+                }
+            }
+        }
+        return verify(sessionInfo);
     }
 
     @Nullable
     private SessionInfo verify(@Nullable final SessionInfo sessionInfo) {
         if (sessionInfo == null
-                || sessionInfo.getInstallerPackageName() == null
                 || TextUtils.isEmpty(sessionInfo.getAppPackageName())) {
             return null;
         }
-        return isTrustedPackage(sessionInfo.getInstallerPackageName(), getUserHandle(sessionInfo))
-                ? sessionInfo : null;
+        return sessionInfo;
+    }
+
+    /**
+     * Returns true if the install reason indicates a user-initiated or sideloaded install
+     * (including Play Store, third-party stores, Package Installer, ADB, and Shizuku).
+     */
+    public static boolean isUserInstallReason(int installReason) {
+        return installReason == PackageManager.INSTALL_REASON_USER
+                || installReason == PackageManager.INSTALL_REASON_UNKNOWN;
     }
 
     /**
@@ -230,7 +246,10 @@ public class InstallSessionHelper {
                 && !promiseIconAddedForId(sessionInfo.getSessionId())) {
             // In case of unarchival, we do not want to add a workspace promise icon if one is
             // not already present. For general app installations however, we do support it.
-            if (ATLEAST_V && (!Flags.enableSupportForArchiving() || !sessionInfo.isUnarchival())) {
+            boolean isUnarchival = ATLEAST_V
+                    && Flags.enableSupportForArchiving()
+                    && sessionInfo.isUnarchival();
+            if (!isUnarchival) {
                 FileLog.d(LOG, "Adding package name to install queue: "
                         + sessionInfo.getAppPackageName()
                         + "Package installer: "
@@ -256,7 +275,7 @@ public class InstallSessionHelper {
         }
 
         return verify(sessionInfo) != null
-                && sessionInfo.getInstallReason() == PackageManager.INSTALL_REASON_USER
+                && isUserInstallReason(sessionInfo.getInstallReason())
                 && sessionInfo.getAppIcon() != null
                 && !TextUtils.isEmpty(sessionInfo.getAppLabel())
                 && !new ApplicationInfoWrapper(mAppContext, sessionInfo.getAppPackageName(),

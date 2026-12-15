@@ -37,8 +37,6 @@ import app.lawnchair.preferences2.PreferenceManager2;
 
 import java.util.Locale;
 
-import java.util.Locale;
-
 /**
  * BroadcastReceiver to handle session commit intent.
  */
@@ -78,7 +76,7 @@ public class SessionCommitReceiver extends BroadcastReceiver {
         boolean alreadyAddedPromiseIcon =
                 packageInstallerCompat.promiseIconAddedForId(info.getSessionId());
         if (TextUtils.isEmpty(info.getAppPackageName())
-                || info.getInstallReason() != PackageManager.INSTALL_REASON_USER
+                || !InstallSessionHelper.isUserInstallReason(info.getInstallReason())
                 || alreadyAddedPromiseIcon) {
             FileLog.d(LOG,
                     String.format(Locale.ENGLISH,
@@ -107,16 +105,19 @@ public class SessionCommitReceiver extends BroadcastReceiver {
      * Returns whether adding Installed App Icons to home screen is allowed or not.
      * Not allowed when:
      * - User belongs to {@link com.android.launcher3.util.UserIconInfo.TYPE_PRIVATE} or
+     * - Home Screen is locked (when not in deck layout) or
      * - Home Settings preference to add App Icons on Home Screen is set as disabled
      */
     public static boolean isEnabled(Context context, UserHandle user) {
-        if (Flags.privateSpaceRestrictItemDrag() 
-            && user != null) {
-            PreferenceManager2 prefs2 = PreferenceManager2.getInstance(context);
-            if (PreferenceCacheExtensionsKt.firstCached(prefs2.getLockHomeScreen())
+        if (Flags.privateSpaceRestrictItemDrag()
+                && user != null
                 && UserCache.getInstance(context).getUserInfo(user).isPrivate()) {
-                return false;
-            }
+            return false;
+        }
+        PreferenceManager2 prefs2 = PreferenceManager2.getInstance(context);
+        if (PreferenceCacheExtensionsKt.firstCached(prefs2.getLockHomeScreen())
+                && !PreferenceCacheExtensionsKt.firstCached(prefs2.getDeckLayout())) {
+            return false;
         }
         return LauncherPrefs.getPrefs(context).getBoolean(ADD_ICON_PREFERENCE_KEY, true);
     }

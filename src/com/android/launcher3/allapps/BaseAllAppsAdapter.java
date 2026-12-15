@@ -153,7 +153,17 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          * Returns true if the items represent the same object
          */
         public boolean isSameAs(AdapterItem other) {
-            return (other.viewType == viewType) && (other.getClass() == getClass());
+            if (other.viewType != viewType || other.getClass() != getClass()) {
+                return false;
+            }
+            if (viewType == VIEW_TYPE_FOLDER) {
+                if (folderInfo.id != com.android.launcher3.model.data.ItemInfo.NO_ID
+                        && other.folderInfo.id != com.android.launcher3.model.data.ItemInfo.NO_ID) {
+                    return folderInfo.id == other.folderInfo.id;
+                }
+                return android.text.TextUtils.equals(folderInfo.title, other.folderInfo.title);
+            }
+            return true;
         }
 
         /**
@@ -161,6 +171,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          * as well. Returning true will prevent redrawing of thee item.
          */
         public boolean isContentSame(AdapterItem other) {
+            if (viewType == VIEW_TYPE_FOLDER) {
+                return false;
+            }
             return itemInfo == null && other.itemInfo == null;
         }
 

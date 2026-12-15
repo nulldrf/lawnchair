@@ -163,6 +163,20 @@ public class AddItemWidgetsBottomSheet extends AbstractSlideInView<AddItemActivi
                 }
             }
         }
+        android.content.res.ColorStateList tintList =
+                android.content.res.ColorStateList.valueOf(buttonBgColor);
+        android.widget.CheckBox installCheckbox =
+                findViewById(R.id.webapp_install_as_app_checkbox);
+        if (installCheckbox != null) {
+            installCheckbox.setTextColor(primaryTextColor);
+            installCheckbox.setButtonTintList(tintList);
+        }
+        android.widget.CheckBox addHomeCheckbox =
+                findViewById(R.id.webapp_add_to_home_checkbox);
+        if (addHomeCheckbox != null) {
+            addHomeCheckbox.setTextColor(primaryTextColor);
+            addHomeCheckbox.setButtonTintList(tintList);
+        }
     }
 
     private void animateOpen() {
@@ -211,6 +225,10 @@ public class AddItemWidgetsBottomSheet extends AbstractSlideInView<AddItemActivi
             setContentHorizontalMargin(findViewById(R.id.widget_drag_instruction),
                 contentHorizontalMarginInPx);
             setContentHorizontalMargin(findViewById(R.id.widget_cell), contentHorizontalMarginInPx);
+            View webAppOptions = findViewById(R.id.webapp_options_container);
+            if (webAppOptions != null) {
+                setContentHorizontalMargin(webAppOptions, contentHorizontalMarginInPx);
+            }
             setContentHorizontalMargin(findViewById(R.id.actions_container),
                 contentHorizontalMarginInPx);
             mContentHorizontalMarginInPx = contentHorizontalMarginInPx;

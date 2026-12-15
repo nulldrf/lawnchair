@@ -22,12 +22,17 @@ class OpenAppGestureHandler(
         when (target) {
             is OpenAppTarget.App -> {
                 val key = target.key
-                launcher.getSystemService<LauncherApps>()?.startMainActivity(
-                    key.componentName,
-                    key.user,
-                    null,
-                    null,
-                )
+                if (app.lawnchair.icons.iconpack.CustomImageIconHelper.isWebAppKey(key)) {
+                    app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(launcher)
+                        .launchWebApp(launcher, key, null, null)
+                } else {
+                    launcher.getSystemService<LauncherApps>()?.startMainActivity(
+                        key.componentName,
+                        key.user,
+                        null,
+                        null,
+                    )
+                }
             }
 
             is OpenAppTarget.Shortcut -> Unit

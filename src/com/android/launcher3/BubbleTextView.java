@@ -593,8 +593,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     protected void setItemInfo(ItemInfoWithIcon itemInfo) {
         setTag(itemInfo);
         // Lawnchair: Icon swipe gesture feature
-        mGestureListener = shouldSupportIconSwipeGestures()
-                ? new IconGestureListener(this, pref2, itemInfo.getComponentKey())
+        com.android.launcher3.util.ComponentKey gestureKey =
+                app.lawnchair.icons.ShortcutCustomizationHelper.resolveOverrideKey(
+                        getContext(), itemInfo);
+        mGestureListener = shouldSupportIconSwipeGestures() && gestureKey != null
+                ? new IconGestureListener(this, pref2, gestureKey)
                 : null;
     }
 

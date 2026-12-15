@@ -1925,6 +1925,15 @@ class PreferenceManager2 @Inject constructor(
         }
     }
 
+    suspend fun clearGesturesForApp(key: ComponentKey) {
+        val cmp = Converters().fromComponentKey(key)
+        preferencesDataStore.edit { prefs ->
+            GestureType.entries.forEach { gestureType ->
+                prefs.remove(stringPreferencesKey("$cmp:${gestureType.name}"))
+            }
+        }
+    }
+
     fun getGestureForApp(key: ComponentKey, gestureType: GestureType): Flow<GestureHandlerConfig> {
         val cmp = Converters().fromComponentKey(key)
         val key = stringPreferencesKey("$cmp:${gestureType.name}")

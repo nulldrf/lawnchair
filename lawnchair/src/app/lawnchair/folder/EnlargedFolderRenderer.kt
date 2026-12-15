@@ -818,6 +818,18 @@ class EnlargedFolderRenderer(
         highResDpi: Int,
     ): Drawable? {
         try {
+            app.lawnchair.icons.ShortcutCustomizationHelper.resolveCustomIconDrawableForItem(
+                appContext,
+                item,
+                highResDpi,
+            )?.let { return it }
+            if (item is app.lawnchair.data.webapp.WebAppInfo) {
+                return app.lawnchair.icons.ShortcutCustomizationHelper.resolveFullDrawableForWebApp(
+                    appContext,
+                    item,
+                    highResDpi,
+                )
+            }
             when (item.itemType) {
                 LauncherSettings.Favorites.ITEM_TYPE_APPLICATION -> {
                     val intent = item.intent
@@ -970,8 +982,15 @@ class EnlargedFolderRenderer(
     }
 
     private fun shouldUseHighResForSlot(item: ItemInfoWithIcon, rect: RectF): Boolean {
+        val isCustomizedLegacyShortcut =
+            item.itemType == LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT &&
+                app.lawnchair.icons.ShortcutCustomizationHelper.hasCustomIconOverride(
+                    context,
+                    app.lawnchair.icons.ShortcutCustomizationHelper.resolveOverrideKey(context, item),
+                )
         if (item.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION &&
-            item.itemType != LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            item.itemType != LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT &&
+            !isCustomizedLegacyShortcut
         ) {
             return false
         }

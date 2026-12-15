@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.UserHandle
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.icons.FolderCustomIconHelper
+import app.lawnchair.icons.ShortcutCustomizationHelper
 import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.icons.picker.IconPickerItem
 import com.android.launcher3.LauncherAppState
@@ -23,6 +24,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.runBlocking
 
 @LauncherAppSingleton
 class IconOverrideRepository @Inject constructor(
@@ -36,8 +38,25 @@ class IconOverrideRepository @Inject constructor(
     private var _overridesMap = mapOf<ComponentKey, IconPickerItem>()
     val overridesMap get() = _overridesMap
 
+    @Volatile
+    private var initialized = false
+    private val loadLock = Any()
+
     private val updatePackageQueue = ConcurrentLinkedQueue<ComponentKey>()
     private val folderOverrideListeners = CopyOnWriteArrayList<Runnable>()
+
+    fun ensureLoadedBlocking() {
+        if (initialized) return
+        synchronized(loadLock) {
+            if (initialized) return
+            val overrides = runBlocking(Dispatchers.IO) { dao.getAll() }
+            _overridesMap = overrides.associateBy(
+                keySelector = { it.target },
+                valueTransform = { it.iconPickerItem },
+            )
+            initialized = true
+        }
+    }
 
     init {
         scope.launch {
@@ -47,16 +66,31 @@ class IconOverrideRepository @Inject constructor(
                     val previousFolders = _overridesMap.filterKeys {
                         CustomImageIconHelper.isFolderOverrideKey(it)
                     }
+                    val previousCustomNonApps = _overridesMap.filterKeys {
+                        CustomImageIconHelper.isCustomNonAppKey(it)
+                    }
                     _overridesMap = overrides.associateBy(
                         keySelector = { it.target },
                         valueTransform = { it.iconPickerItem },
                     )
+                    initialized = true
                     val updatedFolders = _overridesMap.filterKeys {
                         CustomImageIconHelper.isFolderOverrideKey(it)
                     }
                     if (previousFolders != updatedFolders) {
                         FolderCustomIconHelper.invalidateCache()
                         notifyFolderOverrideListeners()
+                    }
+                    val updatedCustomNonApps = _overridesMap.filterKeys {
+                        CustomImageIconHelper.isCustomNonAppKey(it)
+                    }
+                    if (previousCustomNonApps != updatedCustomNonApps) {
+                        val changedKeys = previousCustomNonApps.keys + updatedCustomNonApps.keys
+                        for (key in changedKeys) {
+                            if (previousCustomNonApps[key] != updatedCustomNonApps[key]) {
+                                ShortcutCustomizationHelper.refreshItem(context, key)
+                            }
+                        }
                     }
                     while (updatePackageQueue.isNotEmpty()) {
                         val target = updatePackageQueue.poll() ?: continue
@@ -112,6 +146,18 @@ class IconOverrideRepository @Inject constructor(
         }
     }
 
+    suspend fun moveOverride(from: ComponentKey, to: ComponentKey) {
+        if (from == to) return
+        val item = _overridesMap[from] ?: return
+        val previousTarget = _overridesMap[to]
+        dao.insert(IconOverride(to, item))
+        dao.delete(from)
+        if (previousTarget != null && previousTarget.drawableName != item.drawableName) {
+            CustomImageIconHelper.deleteIconFile(context, previousTarget)
+        }
+        _overridesMap = _overridesMap - from + (to to item)
+    }
+
     fun observeTarget(target: ComponentKey) = dao.observeTarget(target)
 
     fun observeCount() = dao.observeCount()
@@ -142,6 +188,10 @@ class IconOverrideRepository @Inject constructor(
 
     private fun updatePackageIcons(target: ComponentKey) {
         if (CustomImageIconHelper.isFolderOverrideKey(target)) return
+        if (CustomImageIconHelper.isCustomNonAppKey(target)) {
+            ShortcutCustomizationHelper.refreshItem(context, target)
+            return
+        }
         val model = LauncherAppState.INSTANCE.get(context).model
 
         model.onPackageIconsUpdated(hashSetOf(target.componentName.packageName), target.user)

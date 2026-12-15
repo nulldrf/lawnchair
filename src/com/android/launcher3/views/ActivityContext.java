@@ -466,6 +466,7 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             return null;
         }
 
+        boolean isWebApp = item instanceof app.lawnchair.data.webapp.WebAppInfo;
         boolean isShortcut = (item instanceof WorkspaceItemInfo)
                 && item.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
                 && !((WorkspaceItemInfo) item).isPromise();
@@ -483,7 +484,16 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             intent.setSourceBounds(Utilities.getViewBounds(v));
         }
         try {
-            if (isShortcut) {
+            if (isWebApp) {
+                app.lawnchair.data.webapp.WebAppInfo webApp =
+                        (app.lawnchair.data.webapp.WebAppInfo) item;
+                context.getSystemService(LauncherApps.class).startShortcut(
+                        webApp.getSourcePackage(),
+                        webApp.getShortcutId(),
+                        intent.getSourceBounds(),
+                        optsBundle,
+                        user != null ? user : Process.myUserHandle());
+            } else if (isShortcut) {
                 String id = ((WorkspaceItemInfo) item).getDeepShortcutId();
                 String packageName = intent.getPackage();
                 ((Context) this).getSystemService(LauncherApps.class).startShortcut(
@@ -500,7 +510,8 @@ public interface ActivityContext extends SavedStateRegistryOwner {
                 logAppLaunch(getStatsLogManager(), item, instanceId);
             }
             return options.onEndCallback;
-        } catch (NullPointerException | ActivityNotFoundException | SecurityException e) {
+        } catch (NullPointerException | ActivityNotFoundException | SecurityException
+                | IllegalStateException e) {
             Toast.makeText(context, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
             Log.e(TAG, "Unable to launch. tag=" + item + " intent=" + intent, e);
         }

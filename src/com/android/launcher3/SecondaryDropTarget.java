@@ -179,6 +179,11 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
             return INVALID;
         }
 
+        if (app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(getContext())
+                .isInstalledWebApp(info)) {
+            return UNINSTALL;
+        }
+
         if (info instanceof ItemInfoWithIcon) {
             ItemInfoWithIcon iconInfo = (ItemInfoWithIcon) info;
             if ((iconInfo.runtimeStatusFlags & FLAG_SYSTEM_MASK) != 0
@@ -196,6 +201,9 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
      * @return the component name that should be uninstalled or null.
      */
     public static ComponentName getUninstallTarget(Context context, ItemInfo item) {
+        if (item instanceof app.lawnchair.data.webapp.WebAppInfo) {
+            return null;
+        }
         Intent intent = null;
         UserHandle user = null;
         if (item != null &&
@@ -279,6 +287,15 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
             if (widgetId != INVALID_APPWIDGET_ID) {
                 mDropTargetHandler.reconfigureWidget(widgetId, info);
             }
+            return null;
+        }
+        app.lawnchair.data.webapp.WebAppRepository webAppRepo =
+                app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(getContext());
+        app.lawnchair.data.webapp.WebAppEntity webApp = webAppRepo.findWebAppForShortcut(info);
+        if (webApp != null) {
+            String label = info.title != null && info.title.length() > 0
+                    ? info.title.toString() : webApp.getLabel();
+            webAppRepo.showUninstallConfirmation(getContext(), webApp.getId(), info.user, label);
             return null;
         }
         return performUninstall(getContext(), getUninstallTarget(getContext(), info), info);

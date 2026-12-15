@@ -714,6 +714,31 @@ public class LoaderTask implements Runnable {
             }
             allAppsItemRequestInfos.forEach(iconRequestInfo ->
                 mBgAllAppsList.updateSectionName(iconRequestInfo.itemInfo));
+            app.lawnchair.data.iconoverride.IconOverrideRepository.INSTANCE.get(mContext)
+                    .ensureLoadedBlocking();
+            app.lawnchair.data.webapp.WebAppRepository webAppRepo =
+                    app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(mContext);
+            for (kotlin.Pair<app.lawnchair.data.webapp.WebAppEntity, UserHandle> entry :
+                    webAppRepo.getAllEntitiesWithUsers()) {
+                app.lawnchair.data.webapp.WebAppEntity entity = entry.getFirst();
+                UserHandle user = entry.getSecond();
+                app.lawnchair.data.webapp.WebAppInfo webApp =
+                        new app.lawnchair.data.webapp.WebAppInfo(entity, user);
+                int statusFlags = 0;
+                if (mUserManagerState.isUserQuiet(entity.getUserSerial())) {
+                    statusFlags |= com.android.launcher3.model.data.ItemInfoWithIcon
+                            .FLAG_DISABLED_QUIET_USER;
+                }
+                if (new com.android.launcher3.util.ApplicationInfoWrapper(
+                        mContext, entity.getSourcePackage(), user).isSuspended()) {
+                    statusFlags |= com.android.launcher3.model.data.ItemInfoWithIcon
+                            .FLAG_DISABLED_SUSPENDED;
+                }
+                webApp.runtimeStatusFlags = statusFlags;
+                app.lawnchair.icons.ShortcutCustomizationHelper.applyWebAppTitleAndIcon(
+                        mContext, mIconCache, webApp);
+                mBgAllAppsList.addWebApp(webApp);
+            }
         } finally {
             Trace.endSection();
         }

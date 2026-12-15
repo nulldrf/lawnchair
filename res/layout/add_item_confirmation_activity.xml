@@ -84,6 +84,30 @@
             </ScrollView>
 
             <LinearLayout
+                android:id="@+id/webapp_options_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/widget_list_horizontal_margin"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:visibility="gone">
+                <CheckBox
+                    android:id="@+id/webapp_install_as_app_checkbox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/webapp_install_in_app_drawer"
+                    android:textSize="14sp" />
+                <CheckBox
+                    android:id="@+id/webapp_add_to_home_checkbox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/webapp_add_to_home_screen"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/actions_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -108,6 +132,7 @@
                     android:layout_height="wrap_content" />
 
                 <Button
+                    android:id="@+id/add_item_confirm_button"
                     style="@style/Button.FullRounded.Colored"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

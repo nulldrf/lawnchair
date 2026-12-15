@@ -215,6 +215,10 @@ public final class Utilities {
             outObj[0] = activityInfo;
             return activityInfo.getFullResIcon(appState.getIconCache());
         }
+        if (info instanceof app.lawnchair.data.webapp.WebAppInfo webAppInfo) {
+            return app.lawnchair.icons.ShortcutCustomizationHelper.resolveFullDrawableForWebApp(
+                    context, webAppInfo, activity.getDeviceProfile().inv.fillResIconDpi);
+        }
         if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) {
             LauncherActivityInfo activityInfo = context.getSystemService(LauncherApps.class)
                     .resolveActivity(info.getIntent(), info.user);
@@ -234,14 +238,31 @@ public final class Utilities {
             List<ShortcutInfo> si = ShortcutKey.fromItemInfo(info)
                     .buildRequest(context)
                     .query(ShortcutRequest.ALL);
+            if (!si.isEmpty()) {
+                outObj[0] = si.get(0);
+            }
+            Drawable customDrawable = app.lawnchair.icons.ShortcutCustomizationHelper
+                    .resolveCustomIconDrawableForItem(
+                            context, info, activity.getDeviceProfile().inv.fillResIconDpi);
+            if (customDrawable != null) {
+                return customDrawable;
+            }
             if (si.isEmpty()) {
                 return null;
             } else {
-                outObj[0] = si.get(0);
                 BitmapInfo bi = CacheableShortcutCachingLogic.INSTANCE.loadIcon(
                     context, appState.getIconCache(), new CacheableShortcutInfo(si.get(0), context));
                 return bi.newIcon(context);
             }
+        } else if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT
+                && info instanceof ItemInfoWithIcon) {
+            Drawable customDrawable = app.lawnchair.icons.ShortcutCustomizationHelper
+                    .resolveCustomIconDrawableForItem(
+                            context, info, activity.getDeviceProfile().inv.fillResIconDpi);
+            if (customDrawable != null) {
+                return customDrawable;
+            }
+            return ((ItemInfoWithIcon) info).bitmap.newIcon(context);
         } else if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER) {
             if (info instanceof com.android.launcher3.model.data.FolderInfo folderInfo) {
                 Drawable customFolderIcon = app.lawnchair.icons.FolderCustomIconHelper

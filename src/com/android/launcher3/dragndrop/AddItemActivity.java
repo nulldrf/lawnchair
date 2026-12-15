@@ -120,6 +120,10 @@ public class AddItemActivity extends BaseActivity
     private Bundle mWidgetOptions;
 
     private boolean mFinishOnPause = false;
+    private boolean mIsWebAppEligible = false;
+    private android.widget.CheckBox mInstallInDrawerCheckbox;
+    private android.widget.CheckBox mAddToHomeCheckbox;
+    private android.widget.Button mConfirmButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -238,8 +242,11 @@ public class AddItemActivity extends BaseActivity
             bounds = img.getBitmapBounds();
             bounds.offset(img.getLeft() - (int) mLastTouchPos.x,
                     img.getTop() - (int) mLastTouchPos.y);
+            boolean installAsWebApp = mIsWebAppEligible
+                    && mInstallInDrawerCheckbox != null
+                    && mInstallInDrawerCheckbox.isChecked();
             listener = new PinItemDragListener(mRequest, bounds,
-                    img.getDrawable().getIntrinsicWidth(), img.getWidth());
+                    img.getDrawable().getIntrinsicWidth(), img.getWidth(), installAsWebApp);
         }
 
         // Start a system drag and drop. We use a transparent bitmap as preview for system drag
@@ -279,13 +286,45 @@ public class AddItemActivity extends BaseActivity
     }
 
     private PackageItemInfo setupShortcut() {
+        ShortcutInfo si = mRequest.getShortcutInfo();
         PinShortcutRequestActivityInfo shortcutInfo =
                 new PinShortcutRequestActivityInfo(mRequest, this);
         mWidgetCell.getWidgetView().setTag(new PendingAddShortcutInfo(shortcutInfo));
         applyWidgetItemAsync(
                 () -> new WidgetItem(shortcutInfo, mApp.getIconCache()));
-        return new PackageItemInfo(mRequest.getShortcutInfo().getPackage(),
-                mRequest.getShortcutInfo().getUserHandle());
+
+        mIsWebAppEligible = si != null
+                && app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(this)
+                        .isEligibleWebAppShortcut(si);
+        View optionsContainer = findViewById(R.id.webapp_options_container);
+        mInstallInDrawerCheckbox = findViewById(R.id.webapp_install_as_app_checkbox);
+        mAddToHomeCheckbox = findViewById(R.id.webapp_add_to_home_checkbox);
+        mConfirmButton = findViewById(R.id.add_item_confirm_button);
+        if (mIsWebAppEligible && optionsContainer != null
+                && mInstallInDrawerCheckbox != null && mAddToHomeCheckbox != null) {
+            optionsContainer.setVisibility(View.VISIBLE);
+            mInstallInDrawerCheckbox.setOnCheckedChangeListener(
+                    (buttonView, isChecked) -> updateWebAppConfirmButton());
+            mAddToHomeCheckbox.setOnCheckedChangeListener(
+                    (buttonView, isChecked) -> updateWebAppConfirmButton());
+            updateWebAppConfirmButton();
+        }
+
+        return new PackageItemInfo(si.getPackage(), si.getUserHandle());
+    }
+
+    private void updateWebAppConfirmButton() {
+        if (mConfirmButton == null || mInstallInDrawerCheckbox == null
+                || mAddToHomeCheckbox == null) {
+            return;
+        }
+        boolean installInDrawer = mInstallInDrawerCheckbox.isChecked();
+        boolean addToHome = mAddToHomeCheckbox.isChecked();
+        boolean enabled = installInDrawer || addToHome;
+        mConfirmButton.setEnabled(enabled);
+        mConfirmButton.setAlpha(enabled ? 1f : 0.5f);
+        mConfirmButton.setText(installInDrawer
+                ? R.string.webapp_install_action : R.string.add_to_home_screen);
     }
 
     private PackageItemInfo setupWidget() {
@@ -342,22 +381,58 @@ public class AddItemActivity extends BaseActivity
     public void onPlaceAutomaticallyClick(View v) {
         if (mRequest.getRequestType() == PinItemRequest.REQUEST_TYPE_SHORTCUT) {
             ShortcutInfo shortcutInfo = mRequest.getShortcutInfo();
-            ItemInstallQueue.INSTANCE.get(this).queueItem(shortcutInfo);
+            if (shortcutInfo == null) {
+                mSlideInView.close(/* animate= */ true);
+                return;
+            }
+            boolean installInDrawer = mIsWebAppEligible
+                    && mInstallInDrawerCheckbox != null
+                    && mInstallInDrawerCheckbox.isChecked();
+            boolean addToHome = !mIsWebAppEligible
+                    || (mAddToHomeCheckbox != null && mAddToHomeCheckbox.isChecked());
+            if (!installInDrawer && !addToHome) {
+                return;
+            }
+
+            app.lawnchair.data.webapp.WebAppRepository webAppRepo =
+                    app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(this);
+            if (installInDrawer) {
+                webAppRepo.stageInstallBeforeAccept(shortcutInfo);
+            }
+            if (addToHome) {
+                ItemInstallQueue.INSTANCE.get(this).queueItem(shortcutInfo);
+            }
             logCommand(LAUNCHER_ADD_EXTERNAL_ITEM_PLACED_AUTOMATICALLY);
             // accept() can rethrow a system-side exception as a RuntimeException (see
             // PinRequestHelper); close the sheet instead of crashing.
+            boolean accepted;
             try {
-                mRequest.accept();
+                accepted = mRequest.accept();
             } catch (RuntimeException e) {
                 Log.e(TAG, "Failed to accept pin shortcut request", e);
+                if (installInDrawer) {
+                    webAppRepo.rollbackStagedInstall(shortcutInfo);
+                }
                 mSlideInView.close(/* animate= */ true);
                 return;
+            }
+            if (!accepted) {
+                if (installInDrawer) {
+                    webAppRepo.rollbackStagedInstall(shortcutInfo);
+                }
+                mSlideInView.close(/* animate= */ true);
+                return;
+            }
+            if (installInDrawer) {
+                webAppRepo.commitInstalledWebApp(shortcutInfo);
             }
             CharSequence label = shortcutInfo.getLongLabel();
             if (TextUtils.isEmpty(label)) {
                 label = shortcutInfo.getShortLabel();
             }
-            sendWidgetAddedToScreenAccessibilityEvent(label.toString());
+            if (!TextUtils.isEmpty(label)) {
+                sendWidgetAddedToScreenAccessibilityEvent(label.toString());
+            }
             mSlideInView.close(/* animate= */ true);
             return;
         }

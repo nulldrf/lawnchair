@@ -28,6 +28,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import app.lawnchair.data.webapp.WebAppInfo
+import app.lawnchair.data.webapp.WebAppRepository
+import app.lawnchair.icons.ShortcutCustomizationHelper
 import com.android.launcher3.AppFilter
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.Utilities
@@ -51,7 +54,7 @@ fun appsState(
             val launcherApps = context.getSystemService(LauncherApps::class.java)
 
             if (launcherApps != null) {
-                appsState.value = UserCache.INSTANCE.get(context).userProfiles.asSequence()
+                val appItems = UserCache.INSTANCE.get(context).userProfiles.asSequence()
                     .flatMap {
                         try {
                             launcherApps.getActivityList(null, it)
@@ -64,6 +67,23 @@ fun appsState(
                     }
                     .filter { filter.shouldShowApp(it.componentName) }
                     .map { App(context, it) }
+
+                val iconCache = LauncherAppState.getInstance(context).iconCache
+                val webAppItems = WebAppRepository.INSTANCE.get(context)
+                    .getAllEntitiesWithUsers()
+                    .asSequence()
+                    .map { (entity, user) ->
+                        WebAppInfo(entity, user).also { webApp ->
+                            ShortcutCustomizationHelper.applyWebAppTitleAndIcon(
+                                context,
+                                iconCache,
+                                webApp,
+                            )
+                        }
+                    }
+                    .map { App(it) }
+
+                appsState.value = (appItems + webAppItems)
                     .sortedWith(comparator)
                     .toList()
             }
@@ -73,19 +93,35 @@ fun appsState(
     return appsState
 }
 
-class App(context: Context, private val info: LauncherActivityInfo) {
+class App {
 
-    val label get() = info.label.toString()
+    private val activityInfo: LauncherActivityInfo?
+    private val webAppInfo: WebAppInfo?
+    val label: String
     val icon: Bitmap
-    val key = ComponentKey(info.componentName, info.user)
+    val key: ComponentKey
 
-    init {
+    constructor(context: Context, info: LauncherActivityInfo) {
+        this.activityInfo = info
+        this.webAppInfo = null
+        this.label = info.label.toString()
+        this.key = ComponentKey(info.componentName, info.user)
         val appInfo = AppInfo(context, info, info.user)
         LauncherAppState.getInstance(context).iconCache.getTitleAndIcon(appInfo, DEFAULT_LOOKUP_FLAG)
-        icon = appInfo.bitmap.icon
+        this.icon = appInfo.bitmap.icon
+    }
+
+    constructor(webApp: WebAppInfo) {
+        this.activityInfo = null
+        this.webAppInfo = webApp
+        this.label = webApp.title?.toString()?.takeIf { it.isNotBlank() } ?: webApp.defaultLabel
+        this.key = webApp.toComponentKey()
+        this.icon = webApp.bitmap.icon
     }
 
     fun toAppInfo(context: Context): AppInfo {
+        webAppInfo?.let { return it.clone() }
+        val info = checkNotNull(activityInfo)
         return AppInfo(context, info, info.user)
     }
 }

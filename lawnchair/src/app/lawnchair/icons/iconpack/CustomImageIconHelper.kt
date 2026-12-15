@@ -14,6 +14,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Process
+import android.os.UserHandle
 import android.util.Log
 import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
@@ -26,6 +27,8 @@ import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
@@ -55,15 +58,20 @@ data class CustomIconCropTransform(
 
 /**
  * Manages storage, decoding, cropping, and drawable loading for user-picked custom image icons,
- * as well as synthetic [ComponentKey]s for custom folder icon overrides.
+ * as well as synthetic [ComponentKey]s for custom folder, shortcut, and PWA overrides.
  */
 object CustomImageIconHelper {
     private const val TAG = "CustomImageIconHelper"
 
     const val CUSTOM_IMAGE_PACK_PACKAGE = "app.lawnchair.custom_image"
     const val FOLDER_OVERRIDE_PACKAGE = "app.lawnchair.folder"
+    const val WEBAPP_OVERRIDE_PACKAGE = "app.lawnchair.webapp"
+    const val SHORTCUT_OVERRIDE_PACKAGE = "app.lawnchair.shortcut"
 
     private const val FOLDER_CLASS_PREFIX = "folder_"
+    private const val WEBAPP_CLASS_PREFIX = "webapp_"
+    private const val DEEP_SHORTCUT_CLASS_PREFIX = "deep_"
+    private const val LEGACY_SHORTCUT_CLASS_PREFIX = "legacy_"
     private const val CUSTOM_ICONS_DIR = "custom_icons"
     private const val SHAPE_DISABLED_SUFFIX = "|shape=0"
 
@@ -94,6 +102,80 @@ object CustomImageIconHelper {
     fun extractFolderId(key: ComponentKey): Int? {
         if (!isFolderOverrideKey(key)) return null
         return key.componentName.className.removePrefix(FOLDER_CLASS_PREFIX).toIntOrNull()
+    }
+
+    @JvmStatic
+    fun webAppId(sourcePackage: String, shortcutId: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("$sourcePackage\u0000$shortcutId".toByteArray(Charsets.UTF_8))
+        return buildString(32) {
+            for (i in 0 until 16) {
+                append("%02x".format(Locale.ROOT, digest[i]))
+            }
+        }
+    }
+
+    @JvmStatic
+    fun webAppOverrideKey(webAppId: String, user: UserHandle): ComponentKey = ComponentKey(
+        ComponentName(WEBAPP_OVERRIDE_PACKAGE, "$WEBAPP_CLASS_PREFIX$webAppId"),
+        user,
+    )
+
+    @JvmStatic
+    fun webAppOverrideKey(
+        sourcePackage: String,
+        shortcutId: String,
+        user: UserHandle,
+    ): ComponentKey = webAppOverrideKey(webAppId(sourcePackage, shortcutId), user)
+
+    @JvmStatic
+    fun deepShortcutOverrideKey(
+        sourcePackage: String,
+        shortcutId: String,
+        user: UserHandle,
+    ): ComponentKey {
+        val hash = webAppId(sourcePackage, shortcutId)
+        return ComponentKey(
+            ComponentName(SHORTCUT_OVERRIDE_PACKAGE, "$DEEP_SHORTCUT_CLASS_PREFIX$hash"),
+            user,
+        )
+    }
+
+    @JvmStatic
+    fun legacyShortcutOverrideKey(itemId: Int, user: UserHandle): ComponentKey = ComponentKey(
+        ComponentName(SHORTCUT_OVERRIDE_PACKAGE, "$LEGACY_SHORTCUT_CLASS_PREFIX$itemId"),
+        user,
+    )
+
+    @JvmStatic
+    fun isWebAppKey(key: ComponentKey): Boolean = key.componentName.packageName == WEBAPP_OVERRIDE_PACKAGE
+
+    @JvmStatic
+    fun isShortcutOverrideKey(key: ComponentKey): Boolean = key.componentName.packageName == SHORTCUT_OVERRIDE_PACKAGE
+
+    @JvmStatic
+    fun isCustomNonAppKey(key: ComponentKey): Boolean = isWebAppKey(key) || isShortcutOverrideKey(key)
+
+    @JvmStatic
+    fun extractWebAppId(key: ComponentKey): String? {
+        if (!isWebAppKey(key)) return null
+        val className = key.componentName.className
+        return if (className.startsWith(WEBAPP_CLASS_PREFIX)) {
+            className.removePrefix(WEBAPP_CLASS_PREFIX).takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+    }
+
+    @JvmStatic
+    fun extractLegacyShortcutId(key: ComponentKey): Int? {
+        if (!isShortcutOverrideKey(key)) return null
+        val className = key.componentName.className
+        return if (className.startsWith(LEGACY_SHORTCUT_CLASS_PREFIX)) {
+            className.removePrefix(LEGACY_SHORTCUT_CLASS_PREFIX).toIntOrNull()
+        } else {
+            null
+        }
     }
 
     @JvmStatic

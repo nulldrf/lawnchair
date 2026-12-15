@@ -62,18 +62,33 @@ public class PinShortcutRequestActivityInfo extends ShortcutConfigActivityInfo {
     private final Supplier<PinItemRequest> mRequestSupplier;
     private final ShortcutInfo mInfo;
     private final Context mContext;
+    private final boolean mInstallAsWebApp;
 
     public PinShortcutRequestActivityInfo(PinItemRequest request, Context context) {
-        this(request.getShortcutInfo(), () -> request, context);
+        this(request, context, false);
+    }
+
+    public PinShortcutRequestActivityInfo(
+            PinItemRequest request, Context context, boolean installAsWebApp) {
+        this(request.getShortcutInfo(), () -> request, context, installAsWebApp);
     }
 
     public PinShortcutRequestActivityInfo(
             ShortcutInfo si, Supplier<PinItemRequest> requestSupplier, Context context) {
+        this(si, requestSupplier, context, false);
+    }
+
+    public PinShortcutRequestActivityInfo(
+            ShortcutInfo si,
+            Supplier<PinItemRequest> requestSupplier,
+            Context context,
+            boolean installAsWebApp) {
         super(new ComponentName(si.getPackage(), STUB_COMPONENT_CLASS),
                 si.getUserHandle(), context);
         mRequestSupplier = requestSupplier;
         mInfo = si;
         mContext = context;
+        mInstallAsWebApp = installAsWebApp;
     }
 
     @Override
@@ -104,6 +119,19 @@ public class PinShortcutRequestActivityInfo extends ShortcutConfigActivityInfo {
         long duration = mContext.getResources().getInteger(R.integer.config_dropAnimMaxDuration) +
                 SPRING_LOADED_EXIT_DELAY + transitionDuration;
         // Delay the actual accept() call until the drop animation is complete.
+        if (mInstallAsWebApp) {
+            app.lawnchair.data.webapp.WebAppRepository webAppRepo =
+                    app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(mContext);
+            webAppRepo.stageInstallBeforeAccept(mInfo);
+            WorkspaceItemInfo wsInfo = PinRequestHelper.createWorkspaceItemFromPinItemRequest(
+                    mContext, mRequestSupplier.get(), duration);
+            if (wsInfo != null) {
+                webAppRepo.commitInstalledWebApp(mInfo);
+            } else {
+                webAppRepo.rollbackStagedInstall(mInfo);
+            }
+            return wsInfo;
+        }
         return PinRequestHelper.createWorkspaceItemFromPinItemRequest(
                 mContext, mRequestSupplier.get(), duration);
     }

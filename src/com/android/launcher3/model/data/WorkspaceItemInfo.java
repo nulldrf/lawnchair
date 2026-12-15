@@ -102,6 +102,12 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
     public int options;
 
     @Nullable
+    public CharSequence originalTitle = null;
+
+    @Nullable
+    public com.android.launcher3.icons.BitmapInfo originalBitmap = null;
+
+    @Nullable
     private ShortcutInfo mShortcutInfo = null;
 
     public WorkspaceItemInfo() {
@@ -111,6 +117,8 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
     public WorkspaceItemInfo(WorkspaceItemInfo info) {
         super(info);
         title = info.title;
+        originalTitle = info.originalTitle;
+        originalBitmap = info.originalBitmap;
         intent = new Intent(info.intent);
         status = info.status;
         personKeys = info.personKeys.clone();
@@ -137,16 +145,30 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
         updateFromDeepShortcutInfo(shortcutInfo, context);
     }
 
+    public void captureOriginalIconAndTitle() {
+        if (originalTitle == null && title != null) {
+            originalTitle = title;
+        }
+        if (originalBitmap == null && bitmap != null && !bitmap.isNullOrLowRes()) {
+            originalBitmap = bitmap;
+        }
+    }
+
     @Override
     public void onAddToDatabase(@NonNull ContentWriter writer) {
         super.onAddToDatabase(writer);
-        writer.put(Favorites.TITLE, title)
+        CharSequence titleToPersist = itemType == Favorites.ITEM_TYPE_SHORTCUT
+                && originalTitle != null ? originalTitle : title;
+        com.android.launcher3.icons.BitmapInfo bitmapToPersist =
+                itemType == Favorites.ITEM_TYPE_SHORTCUT && originalBitmap != null
+                        ? originalBitmap : bitmap;
+        writer.put(Favorites.TITLE, titleToPersist)
                 .put(Favorites.INTENT, getIntent())
                 .put(Favorites.OPTIONS, options)
                 .put(Favorites.RESTORED, status);
 
         if (itemType == Favorites.ITEM_TYPE_SHORTCUT || !getMatchingLookupFlag().useLowRes()) {
-            writer.putIcon(bitmap, user);
+            writer.putIcon(bitmapToPersist, user);
         }
     }
 
@@ -225,6 +247,8 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
             personKeys = persons.length == 0 ? Utilities.EMPTY_STRING_ARRAY
                     : Arrays.stream(persons).map(Person::getKey).sorted().toArray(String[]::new);
         }
+        app.lawnchair.icons.ShortcutCustomizationHelper.applyCustomTitleToDeepShortcut(
+                context, this, shortcutInfo);
     }
 
     @Nullable

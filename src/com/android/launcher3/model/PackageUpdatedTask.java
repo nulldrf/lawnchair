@@ -165,7 +165,10 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                 flagOp = FlagOp.NO_OP.removeFlag(WorkspaceItemInfo.FLAG_DISABLED_NOT_AVAILABLE);
                 break;
             case OP_REMOVE: {
+                app.lawnchair.data.webapp.WebAppRepository webAppRepo =
+                        app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(context);
                 for (int i = 0; i < packageCount; i++) {
+                    webAppRepo.removeWebAppsForSourcePackage(packages[i], mUser);
                     iconCache.removeIconsForPkg(packages[i], mUser);
                     PreferenceManager2 pm = PreferenceManager2.getInstance(context);
                     if (packages[i].equals(PreferenceCacheExtensionsKt.firstCached(pm.getIconPackPackage()))) {
@@ -196,6 +199,7 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                         Log.d(TAG, getOpString() + ": removing package=" + packages[i]);
                     }
                     appsList.removePackage(packages[i], mUser);
+                    appsList.removeWebAppsForSourcePackage(packages[i], mUser);
                 }
                 flagOp = FlagOp.NO_OP.addFlag(WorkspaceItemInfo.FLAG_DISABLED_NOT_AVAILABLE);
                 break;
@@ -204,6 +208,9 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                 flagOp = FlagOp.NO_OP.setFlag(
                         WorkspaceItemInfo.FLAG_DISABLED_SUSPENDED, mOp == OP_SUSPEND);
                 appsList.updateDisabledFlags(matcher, flagOp);
+                for (int i = 0; i < packageCount; i++) {
+                    appsList.updateWebAppDisabledFlags(packages[i], mUser, flagOp);
+                }
                 break;
             case OP_USER_AVAILABILITY_CHANGE: {
                 UserManagerState ums = new UserManagerState();

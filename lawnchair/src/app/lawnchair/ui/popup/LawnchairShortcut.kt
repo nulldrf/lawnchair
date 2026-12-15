@@ -10,6 +10,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.content.pm.SuspendDialogInfo
 import android.graphics.Rect
 import android.graphics.RectF
@@ -21,7 +22,11 @@ import android.util.Log
 import android.view.View
 import android.widget.Toast
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.data.webapp.WebAppInfo
+import app.lawnchair.data.webapp.WebAppRepository
+import app.lawnchair.icons.ShortcutCustomizationHelper
 import app.lawnchair.override.CustomizeAppDialog
+import app.lawnchair.override.CustomizeShortcutDialog
 import app.lawnchair.override.showCustomizeFolderSheet
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -29,7 +34,10 @@ import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.AppDrawerAppListToFolder
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_TASK
 import com.android.launcher3.R
 import com.android.launcher3.SecondaryDropTarget
@@ -41,7 +49,10 @@ import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.data.AppInfo as ModelAppInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut
+import com.android.launcher3.shortcuts.ShortcutKey
+import com.android.launcher3.shortcuts.ShortcutRequest
 import com.android.launcher3.touch.ItemClickHandler
 import com.android.launcher3.util.ApplicationInfoWrapper
 import com.android.launcher3.util.ComponentKey
@@ -101,6 +112,24 @@ class LawnchairShortcut {
                     null
                 } else if (itemInfo is FolderInfo && originalView is FolderIcon && !originalView.isInAppDrawer) {
                     CustomizeFolder(activity, itemInfo, originalView)
+                } else if (itemInfo is WebAppInfo) {
+                    CustomizeWebApp(activity, itemInfo, itemInfo, originalView)
+                } else if (itemInfo is WorkspaceItemInfo && itemInfo.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
+                    val webAppEntity = WebAppRepository.INSTANCE.get(activity).findWebAppForShortcut(itemInfo)
+                    if (webAppEntity != null) {
+                        val webAppKey = ShortcutCustomizationHelper.resolveOverrideKey(activity, itemInfo)
+                        val storeApp = webAppKey?.let { activity.appsView.appsStore.getApp(it) as? WebAppInfo }
+                        val webAppInfo = storeApp ?: WebAppInfo(webAppEntity, itemInfo.user)
+                        CustomizeWebApp(activity, webAppInfo, itemInfo, originalView)
+                    } else {
+                        CustomizeShortcut(activity, itemInfo, originalView)
+                    }
+                } else if (
+                    itemInfo is WorkspaceItemInfo &&
+                    itemInfo.itemType == ITEM_TYPE_SHORTCUT &&
+                    itemInfo.id != ItemInfo.NO_ID
+                ) {
+                    CustomizeShortcut(activity, itemInfo, originalView)
                 } else {
                     getAppInfo(activity, itemInfo)?.let { Customize(activity, it, itemInfo, originalView) }
                 }
@@ -144,6 +173,36 @@ class LawnchairShortcut {
                 if (prefs2.lockHomeScreen.firstCached()) {
                     return@Factory null
                 }
+                if (itemInfo is WebAppInfo) {
+                    val displayLabel = itemInfo.title?.toString()?.takeIf { it.isNotBlank() }
+                        ?: itemInfo.defaultLabel
+                    return@Factory UninstallWebApp(
+                        activity,
+                        itemInfo,
+                        view,
+                        itemInfo.webAppId,
+                        itemInfo.user,
+                        displayLabel,
+                    )
+                }
+                if (itemInfo.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
+                    val webAppEntity = WebAppRepository.INSTANCE.get(activity.asContext())
+                        .findWebAppForShortcut(itemInfo)
+                        ?: return@Factory null
+                    val displayLabel = itemInfo.title?.toString()?.takeIf { it.isNotBlank() }
+                        ?: webAppEntity.label
+                    return@Factory UninstallWebApp(
+                        activity,
+                        itemInfo,
+                        view,
+                        webAppEntity.id,
+                        itemInfo.user,
+                        displayLabel,
+                    )
+                }
+                if (itemInfo.itemType == ITEM_TYPE_SHORTCUT) {
+                    return@Factory null
+                }
                 if (itemInfo.targetComponent == null) {
                     return@Factory null
                 }
@@ -172,7 +231,9 @@ class LawnchairShortcut {
 
         val OPEN_IN_STORE =
             SystemShortcut.Factory { activity: ActivityContext, itemInfo: ItemInfo, originalView: View ->
-                if (itemInfo.itemType != ITEM_TYPE_APPLICATION) return@Factory null
+                if (itemInfo is WebAppInfo || itemInfo.itemType != ITEM_TYPE_APPLICATION) {
+                    return@Factory null
+                }
                 val packageName = itemInfo.targetComponent?.packageName ?: return@Factory null
                 val context = activity.asContext()
                 val installer = PackageManagerHelper.INSTANCE.get(context)
@@ -182,6 +243,12 @@ class LawnchairShortcut {
             }
 
         val PAUSE_APPS = SystemShortcut.Factory { activity: LawnchairLauncher, itemInfo: ItemInfo, originalView: View ->
+            if (itemInfo is WebAppInfo ||
+                itemInfo.itemType == ITEM_TYPE_SHORTCUT ||
+                itemInfo.itemType == ITEM_TYPE_DEEP_SHORTCUT
+            ) {
+                return@Factory null
+            }
             val context = activity.asContext()
             if (context.checkCallingOrSelfPermission(SUSPEND_APPS_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
                 return@Factory null
@@ -268,6 +335,124 @@ class LawnchairShortcut {
                 Toast.makeText(launcher, R.string.activity_not_found, Toast.LENGTH_SHORT).show()
                 AbstractFloatingView.closeAllOpenViews(launcher)
             }
+        }
+    }
+
+    class CustomizeWebApp(
+        private val launcher: LawnchairLauncher,
+        private val webAppInfo: WebAppInfo,
+        itemInfo: ItemInfo,
+        originalView: View,
+    ) : SystemShortcut<LawnchairLauncher>(
+        R.drawable.ic_edit,
+        R.string.action_customize,
+        launcher,
+        itemInfo,
+        originalView,
+    ) {
+        override fun onClick(v: View) {
+            val fillDpi = LauncherAppState.getIDP(launcher).fillResIconDpi
+            val icon = ShortcutCustomizationHelper.resolveFullDrawableForWebApp(
+                launcher,
+                webAppInfo,
+                fillDpi,
+            ) ?: webAppInfo.bitmap.newIcon(launcher)
+            val defaultTitle = webAppInfo.defaultLabel.ifBlank {
+                webAppInfo.title?.toString().orEmpty()
+            }
+            AbstractFloatingView.closeAllOpenViews(launcher)
+            ComposeBottomSheet.show(
+                context = launcher,
+                allowPartialExpand = true,
+            ) {
+                CustomizeAppDialog(
+                    icon = icon,
+                    defaultTitle = defaultTitle,
+                    componentKey = webAppInfo.toComponentKey(),
+                    onClose = { close(true) },
+                    componentDescription = "${webAppInfo.sourcePackage} (${webAppInfo.shortcutId})",
+                )
+            }
+        }
+    }
+
+    class CustomizeShortcut(
+        private val launcher: LawnchairLauncher,
+        private val workspaceItem: WorkspaceItemInfo,
+        originalView: View,
+    ) : SystemShortcut<LawnchairLauncher>(
+        R.drawable.ic_edit,
+        R.string.action_customize,
+        launcher,
+        workspaceItem,
+        originalView,
+    ) {
+        override fun onClick(v: View) {
+            val overrideKey = ShortcutCustomizationHelper.resolveOverrideKey(launcher, workspaceItem)
+            if (overrideKey == null) {
+                AbstractFloatingView.closeAllOpenViews(launcher)
+                return
+            }
+            val fillDpi = LauncherAppState.getIDP(launcher).fillResIconDpi
+            val shortcutInfo: ShortcutInfo? = if (workspaceItem.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
+                try {
+                    ShortcutKey.fromItemInfo(workspaceItem)
+                        ?.buildRequest(launcher)
+                        ?.query(ShortcutRequest.ALL)
+                        ?.firstOrNull()
+                } catch (_: Throwable) {
+                    null
+                }
+            } else {
+                null
+            }
+            val defaultTitle = if (workspaceItem.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
+                shortcutInfo?.shortLabel?.toString()?.takeIf { it.isNotBlank() }
+                    ?: workspaceItem.title?.toString().orEmpty()
+            } else {
+                (workspaceItem.originalTitle ?: workspaceItem.title)?.toString().orEmpty()
+            }
+            val icon = ShortcutCustomizationHelper.resolveCustomIconDrawable(launcher, overrideKey, fillDpi)
+                ?: Utilities.loadFullDrawableWithoutTheme(launcher, workspaceItem, 0, 0, arrayOfNulls(1))
+                ?: workspaceItem.bitmap.newIcon(launcher)
+            val canPromoteToWebApp = shortcutInfo != null &&
+                WebAppRepository.INSTANCE.get(launcher).isEligibleWebAppShortcut(shortcutInfo)
+
+            AbstractFloatingView.closeAllOpenViews(launcher)
+            ComposeBottomSheet.show(
+                context = launcher,
+                allowPartialExpand = true,
+            ) {
+                CustomizeShortcutDialog(
+                    icon = icon,
+                    defaultTitle = defaultTitle,
+                    componentKey = overrideKey,
+                    onClose = { close(true) },
+                    shortcutInfo = shortcutInfo,
+                    canPromoteToWebApp = canPromoteToWebApp,
+                )
+            }
+        }
+    }
+
+    class UninstallWebApp(
+        private val activity: ActivityContext,
+        itemInfo: ItemInfo,
+        originalView: View,
+        private val webAppId: String,
+        private val user: UserHandle,
+        private val label: String,
+    ) : SystemShortcut<ActivityContext>(
+        R.drawable.ic_uninstall_no_shadow,
+        R.string.uninstall_drop_target_label,
+        activity,
+        itemInfo,
+        originalView,
+    ) {
+        override fun onClick(v: View) {
+            AbstractFloatingView.closeAllOpenViews(activity)
+            WebAppRepository.INSTANCE.get(activity.asContext())
+                .showUninstallConfirmation(activity.asContext(), webAppId, user, label)
         }
     }
 

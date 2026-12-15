@@ -143,6 +143,13 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         if (isHomeLocked(context)) {
             return null;
         }
+        if (itemInfo instanceof app.lawnchair.data.webapp.WebAppInfo
+                || itemInfo.itemType
+                        == com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT
+                || app.lawnchair.data.webapp.WebAppRepository.INSTANCE
+                        .get(context.asContext()).isInstalledWebApp(itemInfo)) {
+            return null;
+        }
 
         final PackageUserKey packageUserKey = PackageUserKey.fromItemInfo(itemInfo);
         if (packageUserKey == null) return null;
@@ -185,7 +192,16 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
-    public static final Factory<ActivityContext> APP_INFO = AppInfo::new;
+    public static final Factory<ActivityContext> APP_INFO = (context, itemInfo, originalView) -> {
+        if (itemInfo instanceof app.lawnchair.data.webapp.WebAppInfo
+                || itemInfo.itemType
+                        == com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT
+                || app.lawnchair.data.webapp.WebAppRepository.INSTANCE
+                        .get(context.asContext()).isInstalledWebApp(itemInfo)) {
+            return null;
+        }
+        return new AppInfo<>(context, itemInfo, originalView);
+    };
 
     public static class AppInfo<T extends ActivityContext> extends SystemShortcut<T> {
 

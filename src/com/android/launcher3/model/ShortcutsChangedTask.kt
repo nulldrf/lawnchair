@@ -118,6 +118,26 @@ class ShortcutsChangedTask(
             }
         }
 
+        var updatedAnyWebApp = false
+        for (appInfo in taskController.allAppsList.data) {
+            if (appInfo is app.lawnchair.data.webapp.WebAppInfo &&
+                appInfo.user == user &&
+                appInfo.sourcePackage == packageName
+            ) {
+                app.lawnchair.icons.ShortcutCustomizationHelper.applyWebAppTitleAndIcon(
+                    context,
+                    taskController.iconCache,
+                    appInfo,
+                )
+                taskController.allAppsList.updateSectionName(appInfo)
+                updatedAnyWebApp = true
+            }
+        }
+        if (updatedAnyWebApp) {
+            taskController.allAppsList.markDataChanged()
+            taskController.bindApplicationsIfNeeded()
+        }
+
         if (shouldUpdateIdMap) {
             // Update the deep shortcut map if the list of ids has changed for an activity.
             dataModel.updateDeepShortcutCounts(packageName, user, shortcuts)

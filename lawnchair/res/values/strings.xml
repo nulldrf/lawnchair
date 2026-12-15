@@ -1416,4 +1416,14 @@
     <string name="a11y_retry_update_check">Retry update check</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_view_commit">View commit on GitHub</string>
+
+    <!-- Web apps & shortcut customization -->
+    <string name="webapp_install_in_app_drawer">Install in app drawer</string>
+    <string name="webapp_add_to_home_screen">Add to home screen</string>
+    <string name="webapp_install_action">Install</string>
+    <string name="webapp_show_in_app_drawer">Show in app drawer</string>
+    <string name="webapp_show_in_app_drawer_description">Install this web app so it appears in your app drawer like a normal app</string>
+    <string name="webapp_uninstall_title">Uninstall %1$s?</string>
+    <string name="webapp_uninstall_message">This removes the web app from Lawnchair without uninstalling your browser.</string>
+    <string name="shortcut_fallback_label">Shortcut</string>
 </resources>

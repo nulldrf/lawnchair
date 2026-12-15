@@ -305,6 +305,65 @@ public class AllAppsList {
         }
     }
 
+    public void addWebApp(@androidx.annotation.NonNull app.lawnchair.data.webapp.WebAppInfo webAppInfo) {
+        for (int i = data.size() - 1; i >= 0; i--) {
+            AppInfo existing = data.get(i);
+            if (existing.user.equals(webAppInfo.user)
+                    && webAppInfo.componentName.equals(existing.componentName)) {
+                data.remove(i);
+            }
+        }
+        webAppInfo.sectionName = mIndex.computeSectionName(
+                webAppInfo.title == null ? "" : webAppInfo.title);
+        data.add(webAppInfo);
+        mDataChanged = true;
+    }
+
+    public void removeWebApp(
+            @androidx.annotation.NonNull String webAppId,
+            @androidx.annotation.NonNull UserHandle user) {
+        for (int i = data.size() - 1; i >= 0; i--) {
+            AppInfo info = data.get(i);
+            if (info instanceof app.lawnchair.data.webapp.WebAppInfo webApp
+                    && webApp.user.equals(user)
+                    && webApp.getWebAppId().equals(webAppId)) {
+                removeApp(i);
+            }
+        }
+    }
+
+    public void removeWebAppsForSourcePackage(
+            @androidx.annotation.NonNull String sourcePackage,
+            @androidx.annotation.NonNull UserHandle user) {
+        for (int i = data.size() - 1; i >= 0; i--) {
+            AppInfo info = data.get(i);
+            if (info instanceof app.lawnchair.data.webapp.WebAppInfo webApp
+                    && webApp.user.equals(user)
+                    && webApp.getSourcePackage().equals(sourcePackage)) {
+                removeApp(i);
+            }
+        }
+    }
+
+    public void updateWebAppDisabledFlags(
+            @androidx.annotation.NonNull String sourcePackage,
+            @androidx.annotation.NonNull UserHandle user,
+            @androidx.annotation.NonNull FlagOp op) {
+        for (int i = data.size() - 1; i >= 0; i--) {
+            AppInfo info = data.get(i);
+            if (info instanceof app.lawnchair.data.webapp.WebAppInfo webApp
+                    && webApp.user.equals(user)
+                    && webApp.getSourcePackage().equals(sourcePackage)) {
+                info.runtimeStatusFlags = op.apply(info.runtimeStatusFlags);
+                mDataChanged = true;
+            }
+        }
+    }
+
+    public void markDataChanged() {
+        mDataChanged = true;
+    }
+
     /**
      * Updates the disabled flags of apps matching {@param matcher} based on {@param op}.
      */

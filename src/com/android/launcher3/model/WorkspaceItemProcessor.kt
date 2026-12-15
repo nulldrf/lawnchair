@@ -176,6 +176,8 @@ class WorkspaceItemProcessor(
         val useLowResIcon = false
         iconRequestInfos.add(c.createIconRequestInfo(info, useLowResIcon))
         c.applyCommonProperties(info)
+        info.captureOriginalIconAndTitle()
+        app.lawnchair.icons.ShortcutCustomizationHelper.applyLegacyShortcutCustomization(context, info)
         info.intent = intent
         info.rank = c.rank
         info.spanX = 1

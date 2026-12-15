@@ -48,18 +48,34 @@ public class PinItemDragListener extends BaseItemDragListener {
     private final PinItemRequest mRequest;
     private final CancellationSignal mCancelSignal;
     private final float mPreviewScale;
+    private final boolean mInstallAsWebApp;
 
     public PinItemDragListener(PinItemRequest request, Rect previewRect,
             int previewBitmapWidth, int previewViewWidth) {
-        this(request, previewRect, previewBitmapWidth, previewViewWidth, /* previewScale= */ 1f);
+        this(request, previewRect, previewBitmapWidth, previewViewWidth,
+                /* previewScale= */ 1f, /* installAsWebApp= */ false);
+    }
+
+    public PinItemDragListener(PinItemRequest request, Rect previewRect,
+            int previewBitmapWidth, int previewViewWidth, boolean installAsWebApp) {
+        this(request, previewRect, previewBitmapWidth, previewViewWidth,
+                /* previewScale= */ 1f, installAsWebApp);
     }
 
     public PinItemDragListener(PinItemRequest request, Rect previewRect,
             int previewBitmapWidth, int previewViewWidth, float previewScale) {
+        this(request, previewRect, previewBitmapWidth, previewViewWidth,
+                previewScale, /* installAsWebApp= */ false);
+    }
+
+    public PinItemDragListener(PinItemRequest request, Rect previewRect,
+            int previewBitmapWidth, int previewViewWidth, float previewScale,
+            boolean installAsWebApp) {
         super(previewRect, previewBitmapWidth, previewViewWidth);
         mRequest = request;
         mCancelSignal = new CancellationSignal();
         mPreviewScale = previewScale;
+        mInstallAsWebApp = installAsWebApp;
     }
 
     @Override
@@ -75,7 +91,7 @@ public class PinItemDragListener extends BaseItemDragListener {
         final PendingAddItemInfo item;
         if (mRequest.getRequestType() == PinItemRequest.REQUEST_TYPE_SHORTCUT) {
             item = new PendingAddShortcutInfo(
-                    new PinShortcutRequestActivityInfo(mRequest, mLauncher));
+                    new PinShortcutRequestActivityInfo(mRequest, mLauncher, mInstallAsWebApp));
         } else {
             // mRequest.getRequestType() == PinItemRequestCompat.REQUEST_TYPE_APPWIDGET
             LauncherAppWidgetProviderInfo providerInfo =

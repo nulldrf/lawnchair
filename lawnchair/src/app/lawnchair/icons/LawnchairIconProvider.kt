@@ -252,6 +252,45 @@ class LawnchairIconProvider @Inject constructor(
         }
     }
 
+    fun resolveOverrideDrawable(
+        key: ComponentKey,
+        iconDpi: Int,
+    ): Drawable? {
+        val overrideItem = overrideRepo.overridesMap[key] ?: return null
+        var overrideEntry = overrideItem.toIconEntry()
+        if (overrideEntry.type == IconType.Calendar) {
+            overrideEntry = overrideEntry.resolveDynamicCalendar(getDay())
+        }
+        val overrideDrawable = iconPackProvider.getDrawable(overrideEntry, iconDpi, key.user)
+            ?: return null
+        val forceMono = themedIconsEnabled && prefs.forceIconMonochrome.firstCached()
+        val isCustomImage = app.lawnchair.icons.iconpack.CustomImageIconHelper
+            .isCustomImagePack(overrideEntry.packPackageName)
+        return if (forceMono && !isCustomImage) {
+            applyForcedMonochromeIfNeeded(
+                drawable = overrideDrawable,
+                isFromIconPack = overrideEntry.packPackageName.isNotEmpty(),
+            )
+        } else {
+            overrideDrawable
+        }
+    }
+
+    fun applyThemedOverlayToDrawable(
+        drawable: Drawable,
+        isCustomImage: Boolean = false,
+    ): Drawable {
+        if (!themedIconsEnabled || isCustomImage) return drawable
+        return if (prefs.forceIconMonochrome.firstCached()) {
+            applyForcedMonochromeIfNeeded(
+                drawable = drawable,
+                isFromIconPack = false,
+            )
+        } else {
+            drawable
+        }
+    }
+
     override fun getIcon(
         info: PackageItemInfo,
         appInfo: ApplicationInfo,
@@ -264,24 +303,8 @@ class LawnchairIconProvider @Inject constructor(
 
         // 1. Per-app manual icon overrides always win (never replaced by system/Lawnicons monochrome).
         if (componentName != null) {
-            val overrideItem = overrideRepo.overridesMap[ComponentKey(componentName, user)]
-            if (overrideItem != null) {
-                var overrideEntry = overrideItem.toIconEntry()
-                if (overrideEntry.type == IconType.Calendar) {
-                    overrideEntry = overrideEntry.resolveDynamicCalendar(getDay())
-                }
-                iconPackProvider.getDrawable(overrideEntry, iconDpi, user)?.let { overrideDrawable ->
-                    val isCustomImage = app.lawnchair.icons.iconpack.CustomImageIconHelper
-                        .isCustomImagePack(overrideEntry.packPackageName)
-                    return if (forceMono && !isCustomImage) {
-                        applyForcedMonochromeIfNeeded(
-                            drawable = overrideDrawable,
-                            isFromIconPack = overrideEntry.packPackageName.isNotEmpty(),
-                        )
-                    } else {
-                        overrideDrawable
-                    }
-                }
+            resolveOverrideDrawable(ComponentKey(componentName, user), iconDpi)?.let {
+                return it
             }
         }
 

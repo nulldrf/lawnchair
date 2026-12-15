@@ -254,6 +254,9 @@ constructor(
         allWorkspaceItems.addAll(
             ItemInstallQueue.INSTANCE[context].getPendingShortcuts(user).toList()
         )
+        allWorkspaceItems.addAll(
+            app.lawnchair.data.webapp.WebAppRepository.INSTANCE[context].getPinnedShortcutKeys(user)
+        )
         // Map of packageName to shortcutIds that are currently in our model
         val modelMap =
             allWorkspaceItems

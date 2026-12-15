@@ -1456,6 +1456,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 Log.e(TAG, "Ignoring shortcut intent failing activity permission validation");
                 return;
             }
+            info.captureOriginalIconAndTitle();
         }
 
         if (container < 0) {

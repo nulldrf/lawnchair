@@ -1,6 +1,7 @@
 package app.lawnchair.override
 
 import android.app.Activity
+import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Drawable
 import android.util.Log
 import androidx.compose.foundation.Image
@@ -39,7 +40,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.lawnchair.BlankActivity
+import app.lawnchair.data.webapp.WebAppRepository
 import app.lawnchair.gestures.type.GestureType
+import app.lawnchair.icons.ShortcutCustomizationHelper
+import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.launcher
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.asState
@@ -57,7 +61,9 @@ import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.Executors
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CustomizeDialog(
@@ -149,8 +155,9 @@ fun CustomizeAppDialog(
     icon: Drawable,
     defaultTitle: String,
     componentKey: ComponentKey,
-    modifier: Modifier = Modifier,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    componentDescription: String? = null,
 ) {
     val preferenceManager2 = preferenceManager2()
     val showComponentNames by preferenceManager2.showComponentNames.asState()
@@ -162,12 +169,13 @@ fun CustomizeAppDialog(
     }
     val launcherAppState = LauncherAppState.getInstance(context)
 
-    val route = SelectIcon(componentKey.toString())
-
-    Log.d("CustomizeDialog", route.toString())
-
     val scope = rememberCoroutineScope()
     val openIconPicker = {
+        val route = SelectIcon(
+            componentKey = componentKey.toString(),
+            displayLabel = title.ifBlank { defaultTitle },
+        )
+        Log.d("CustomizeDialog", route.toString())
         val intent = PreferenceActivity.createIntent(context, route)
         scope.launch {
             val result = BlankActivity.startBlankActivityForResult(context.launcher, intent)
@@ -186,7 +194,11 @@ fun CustomizeAppDialog(
                 preferenceManager2.setCustomAppName(componentKey, newTitle)
                 val model = launcherAppState.model
                 Executors.MODEL_EXECUTOR.execute {
-                    model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+                    if (CustomImageIconHelper.isCustomNonAppKey(componentKey)) {
+                        ShortcutCustomizationHelper.refreshItem(context, componentKey)
+                    } else {
+                        model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+                    }
                 }
             }
         }
@@ -200,7 +212,7 @@ fun CustomizeAppDialog(
         modifier = modifier,
     ) {
         PreferenceGroup(
-            description = componentKey.componentName.flattenToString(),
+            description = componentDescription ?: componentKey.componentName.flattenToString(),
             showDescription = showComponentNames,
         ) {
             val stringKey = componentKey.toString()
@@ -217,6 +229,123 @@ fun CustomizeAppDialog(
         DrawerFolderMembershipSection(componentKey = componentKey)
         if (context.launcher.stateManager.state != LauncherState.ALL_APPS) {
             PreferenceGroup(heading = stringResource(R.string.gestures_label)) {
+                listOf(
+                    GestureType.SWIPE_UP,
+                    GestureType.SWIPE_DOWN,
+                    GestureType.SWIPE_LEFT,
+                    GestureType.SWIPE_RIGHT,
+                ).map { gestureType ->
+                    AppGesturePreference(
+                        componentKey,
+                        gestureType,
+                        stringResource(id = gestureType.labelResId),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CustomizeShortcutDialog(
+    icon: Drawable,
+    defaultTitle: String,
+    componentKey: ComponentKey,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    shortcutInfo: ShortcutInfo? = null,
+    canPromoteToWebApp: Boolean = false,
+) {
+    val preferenceManager2 = preferenceManager2()
+    val showComponentNames by preferenceManager2.showComponentNames.asState()
+    val context = LocalContext.current
+    var title by remember {
+        mutableStateOf(preferenceManager2.getCustomAppName(componentKey) ?: defaultTitle)
+    }
+    var promotedToWebApp by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    val openIconPicker = {
+        val route = SelectIcon(
+            componentKey = componentKey.toString(),
+            displayLabel = title.ifBlank { defaultTitle },
+        )
+        val intent = PreferenceActivity.createIntent(context, route)
+        scope.launch {
+            val result = BlankActivity.startBlankActivityForResult(context.launcher, intent)
+            if (result.resultCode == Activity.RESULT_OK) {
+                onClose()
+            }
+        }
+        Unit
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (!promotedToWebApp) {
+                val previousTitle = preferenceManager2.getCustomAppName(componentKey)
+                val newTitle = if (title != defaultTitle) title else null
+                if (newTitle != previousTitle) {
+                    preferenceManager2.setCustomAppName(componentKey, newTitle)
+                    Executors.MODEL_EXECUTOR.execute {
+                        ShortcutCustomizationHelper.refreshItem(context, componentKey)
+                    }
+                }
+            }
+        }
+    }
+
+    CustomizeDialog(
+        icon = icon,
+        title = title,
+        onTitleChange = { title = it },
+        defaultTitle = defaultTitle,
+        launchSelectIcon = openIconPicker,
+        modifier = modifier,
+    ) {
+        val shortcutDescription = remember(shortcutInfo, componentKey) {
+            if (shortcutInfo != null) {
+                "${shortcutInfo.`package`} (${shortcutInfo.id})"
+            } else {
+                componentKey.componentName.flattenToString()
+            }
+        }
+        val showPromoteGroup = canPromoteToWebApp && shortcutInfo != null
+        if (showPromoteGroup) {
+            PreferenceGroup(
+                description = shortcutDescription,
+                showDescription = showComponentNames,
+            ) {
+                SwitchPreference(
+                    checked = false,
+                    onCheckedChange = { checked ->
+                        if (checked && !promotedToWebApp) {
+                            promotedToWebApp = true
+                            val previousTitle = preferenceManager2.getCustomAppName(componentKey)
+                            val newTitle = if (title != defaultTitle) title else null
+                            if (newTitle != previousTitle) {
+                                preferenceManager2.setCustomAppName(componentKey, newTitle)
+                            }
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    WebAppRepository.INSTANCE.get(context)
+                                        .promoteShortcutToWebApp(shortcutInfo!!)
+                                }
+                                onClose()
+                            }
+                        }
+                    },
+                    label = stringResource(id = R.string.webapp_show_in_app_drawer),
+                    description = stringResource(id = R.string.webapp_show_in_app_drawer_description),
+                )
+            }
+        }
+        if (context.launcher.stateManager.state != LauncherState.ALL_APPS) {
+            PreferenceGroup(
+                heading = stringResource(R.string.gestures_label),
+                description = if (!showPromoteGroup) shortcutDescription else null,
+                showDescription = !showPromoteGroup && showComponentNames,
+            ) {
                 listOf(
                     GestureType.SWIPE_UP,
                     GestureType.SWIPE_DOWN,

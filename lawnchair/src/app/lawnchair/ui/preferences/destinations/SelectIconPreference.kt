@@ -94,11 +94,30 @@ fun SelectIconPreference(
     val isFolder = remember(componentKey) {
         CustomImageIconHelper.isFolderOverrideKey(componentKey)
     }
+    val isShortcutOrWebApp = remember(componentKey) {
+        CustomImageIconHelper.isCustomNonAppKey(componentKey)
+    }
     val folderFallbackLabel = stringResource(id = R.string.folder_hint_text)
-    val label = remember(componentKey, displayLabel, isFolder, folderFallbackLabel) {
+    val shortcutFallbackLabel = stringResource(id = R.string.shortcut_fallback_label)
+    val label = remember(
+        componentKey,
+        displayLabel,
+        isFolder,
+        isShortcutOrWebApp,
+        folderFallbackLabel,
+        shortcutFallbackLabel,
+    ) {
         when {
             displayLabel.isNotBlank() -> displayLabel
+
             isFolder -> folderFallbackLabel
+
+            isShortcutOrWebApp -> app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(context)
+                .getWebApp(componentKey)
+                ?.label
+                ?.takeIf { it.isNotBlank() }
+                ?: shortcutFallbackLabel
+
             else -> resolveAppLabel(context.requireSystemService(), componentKey)
         }
     }
@@ -130,7 +149,11 @@ fun SelectIconPreference(
     fun applyItem(item: IconPickerItem) {
         scope.launch {
             repo.setOverride(componentKey, item)
-            if (!isFolder) {
+            if (isShortcutOrWebApp) {
+                withContext(Dispatchers.IO) {
+                    app.lawnchair.icons.ShortcutCustomizationHelper.refreshItem(context, componentKey)
+                }
+            } else if (!isFolder) {
                 // Refresh package icons while the model is still loaded; forceReload alone can
                 // skip PackageUpdatedTask and leave icon-cache entries that look "fresh".
                 // onAppIconChanged is @WorkerThread (blocking ShortcutManager query).
@@ -148,7 +171,11 @@ fun SelectIconPreference(
     fun resetOverride() {
         scope.launch {
             repo.deleteOverride(componentKey)
-            if (!isFolder) {
+            if (isShortcutOrWebApp) {
+                withContext(Dispatchers.IO) {
+                    app.lawnchair.icons.ShortcutCustomizationHelper.refreshItem(context, componentKey)
+                }
+            } else if (!isFolder) {
                 // Refresh package icons while the model is still loaded; forceReload alone can
                 // skip PackageUpdatedTask and leave icon-cache entries that look "fresh".
                 // onAppIconChanged is @WorkerThread (blocking ShortcutManager query).
@@ -210,14 +237,15 @@ fun SelectIconPreference(
     }
     val (folderQuickPickLoading, folderQuickPickItems) = folderQuickPickState
     val showFolderQuickPick = isFolder && (folderQuickPickLoading || folderQuickPickItems.isNotEmpty())
-    val showQuickPick = !isFolder || showFolderQuickPick
+    val showAppQuickPick = !isFolder && !isShortcutOrWebApp
+    val showQuickPick = showAppQuickPick || showFolderQuickPick
 
     PreferenceLayoutLazyColumn(
         label = label,
         modifier = modifier,
     ) {
         // ── Quick-pick strip (apps & folders) ────────────────────────────────
-        if (!isFolder) {
+        if (showAppQuickPick) {
             item {
                 // Resolve all packs up front, filter to only those with a real mapping
                 // (system pack always included, 3rd-party only if they have the icon)

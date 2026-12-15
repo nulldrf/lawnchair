@@ -22,6 +22,10 @@ fun categorizeAppsWithSystemAndGoogle(
     val otherApps = mutableListOf<AppInfo>()
 
     apps.forEach { app ->
+        if (app is app.lawnchair.data.webapp.WebAppInfo) {
+            otherApps.add(app)
+            return@forEach
+        }
         val packageName = app.targetPackage ?: return@forEach
         val intent = app.intent
 

@@ -278,6 +278,11 @@ public class IconCache extends BaseIconCache {
      * Updates {@param application} only if a valid entry is found.
      */
     public synchronized void updateTitleAndIcon(AppInfo application) {
+        if (application instanceof app.lawnchair.data.webapp.WebAppInfo webAppInfo) {
+            app.lawnchair.icons.ShortcutCustomizationHelper.applyWebAppTitleAndIcon(
+                    context, this, webAppInfo);
+            return;
+        }
         CacheEntry entry = cacheLocked(application.componentName,
             application.user, () -> null, LawnchairActivityCachingLogic.INSTANCE.get(context),
                 application.getMatchingLookupFlag());
@@ -319,6 +324,13 @@ public class IconCache extends BaseIconCache {
      */
     public <T extends ItemInfoWithIcon> void getShortcutIcon(T info, CacheableShortcutInfo si,
             @NonNull Predicate<T> fallbackIconCheck) {
+        BitmapInfo customOrWebApp = app.lawnchair.icons.ShortcutCustomizationHelper
+                .loadCustomOrWebAppShortcutBitmap(context, info, si.getShortcutInfo());
+        if (customOrWebApp != null) {
+            info.bitmap = customOrWebApp.withFlags(FlagOp.NO_OP);
+            return;
+        }
+
         UserHandle user = CacheableShortcutCachingLogic.INSTANCE.getUser(si);
         BitmapInfo bitmapInfo = cacheLocked(
                 CacheableShortcutCachingLogic.INSTANCE.getComponent(si),
@@ -334,7 +346,8 @@ public class IconCache extends BaseIconCache {
             return;
         }
 
-        info.bitmap = LawnchairShortcutActivity.Companion.shouldSkipShortcutBadge(context, si.getShortcutInfo())
+        info.bitmap = app.lawnchair.icons.ShortcutCustomizationHelper
+                .shouldSkipShortcutBadge(context, info, si.getShortcutInfo())
             ? bitmapInfo.withFlags(FlagOp.NO_OP)
             : bitmapInfo.withBadgeInfo(getShortcutInfoBadge(si.getShortcutInfo()));
     }
@@ -391,7 +404,16 @@ public class IconCache extends BaseIconCache {
     public synchronized void getTitleAndIcon(
             @NonNull ItemInfoWithIcon info,
             @NonNull CacheLookupFlag lookupFlag) {
+        if (info instanceof app.lawnchair.data.webapp.WebAppInfo webAppInfo) {
+            app.lawnchair.icons.ShortcutCustomizationHelper.applyWebAppTitleAndIcon(
+                    context, this, webAppInfo);
+            return;
+        }
         if (info.itemType == Favorites.ITEM_TYPE_SHORTCUT) {
+            if (info instanceof WorkspaceItemInfo wsInfo) {
+                app.lawnchair.icons.ShortcutCustomizationHelper.applyLegacyShortcutCustomization(
+                        context, wsInfo);
+            }
             return;
         }
         // null info means not installed, but if we have a component from the intent then
@@ -412,8 +434,15 @@ public class IconCache extends BaseIconCache {
                     CacheableShortcutCachingLogic.INSTANCE,
                     lookupFlag.withSkipAddToMemCache());
             applyCacheEntry(entry, info);
+            app.lawnchair.icons.ShortcutCustomizationHelper.applyCustomTitleToDeepShortcut(
+                    context, info, si);
 
-            if (!LawnchairShortcutActivity.Companion.shouldSkipShortcutBadge(context, si)) {
+            BitmapInfo customOrWebApp = app.lawnchair.icons.ShortcutCustomizationHelper
+                    .loadCustomOrWebAppShortcutBitmap(context, info, si);
+            if (customOrWebApp != null) {
+                info.bitmap = customOrWebApp.withFlags(FlagOp.NO_OP);
+            } else if (!app.lawnchair.icons.ShortcutCustomizationHelper
+                    .shouldSkipShortcutBadge(context, info, si)) {
                 info.bitmap = info.bitmap.withBadgeInfo(getShortcutInfoBadge(si));
             }
         } else {

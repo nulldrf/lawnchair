@@ -20,20 +20,31 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.setCached
 import app.lawnchair.ui.preferences.navigation.PreferenceRoute
 import app.lawnchair.ui.theme.EdgeToEdge
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.util.FileAccessManager
+import app.lawnchair.util.LocalPermissionRefreshTick
 import com.google.accompanist.adaptive.calculateDisplayFeatures
 import kotlinx.serialization.json.Json
 
 class PreferenceActivity : ComponentActivity() {
+    private val permissionRefreshTick = mutableIntStateOf(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val permissionSettleRunnable = Runnable { dispatchPermissionRefresh() }
+    private val permissionLateSettleRunnable = Runnable { dispatchPermissionRefresh() }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,16 +70,38 @@ class PreferenceActivity : ComponentActivity() {
         setContent {
             LawnchairTheme {
                 EdgeToEdge()
-                Preferences(
-                    windowSizeClass = calculateWindowSizeClass(this),
-                    displayFeatures = calculateDisplayFeatures(this),
-                    startDestination = initialRoute,
-                    parentRoutes = parentRoutes,
-                    intent = intent,
-                )
+                CompositionLocalProvider(LocalPermissionRefreshTick provides permissionRefreshTick.intValue) {
+                    Preferences(
+                        windowSizeClass = calculateWindowSizeClass(this),
+                        displayFeatures = calculateDisplayFeatures(this),
+                        startDestination = initialRoute,
+                        parentRoutes = parentRoutes,
+                        intent = intent,
+                    )
+                }
             }
         }
         PreferenceManager2.getInstance(this).hasOpenedSettings.setCached(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cancelPendingPermissionRefreshes()
+        dispatchPermissionRefresh()
+        mainHandler.postDelayed(permissionSettleRunnable, PERMISSION_SETTLE_DELAY_MS)
+        mainHandler.postDelayed(permissionLateSettleRunnable, PERMISSION_LATE_SETTLE_DELAY_MS)
+    }
+
+    override fun onPause() {
+        cancelPendingPermissionRefreshes()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            dispatchPermissionRefresh()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -79,14 +112,27 @@ class PreferenceActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        cancelPendingPermissionRefreshes()
         SettingsWallpaperBlurHelper.clearCache()
         super.onDestroy()
+    }
+
+    private fun dispatchPermissionRefresh() {
+        FileAccessManager.getInstance(this).refresh()
+        permissionRefreshTick.intValue++
+    }
+
+    private fun cancelPendingPermissionRefreshes() {
+        mainHandler.removeCallbacks(permissionSettleRunnable)
+        mainHandler.removeCallbacks(permissionLateSettleRunnable)
     }
 
     companion object {
 
         private const val EXTRA_DESTINATION_ROUTE = "app.lawnchair.ui.preferences.DESTINATION_ROUTE"
         private const val EXTRA_PARENT_ROUTES = "app.lawnchair.ui.preferences.PARENT_ROUTES"
+        private const val PERMISSION_SETTLE_DELAY_MS = 250L
+        private const val PERMISSION_LATE_SETTLE_DELAY_MS = 750L
 
         @JvmStatic
         @JvmOverloads

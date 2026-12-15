@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lawnchair.preferences.PreferenceAdapter
@@ -43,14 +43,12 @@ import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
+import app.lawnchair.util.OnPermissionRefreshEffect
 import app.lawnchair.util.openAppPermissionSettings
+import app.lawnchair.util.rememberRuntimePermissionState
+import app.lawnchair.util.rememberRuntimePermissionsState
 import app.lawnchair.util.requestManageAllFilesAccessPermission
 import com.android.launcher3.R
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
-import com.google.accompanist.permissions.shouldShowRationale
 
 class FileSearchProviderViewModel(
     application: Application,
@@ -65,7 +63,6 @@ class FileSearchProviderViewModel(
     fun refreshAccessStates() = fileAccessManager.refresh()
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun FileSearchProvider(
     modifier: Modifier = Modifier,
@@ -81,9 +78,8 @@ fun FileSearchProvider(
         viewModel.refreshAccessStates()
     }
 
-    LifecycleResumeEffect(Unit) {
+    OnPermissionRefreshEffect {
         viewModel.refreshAccessStates()
-        onPauseOrDispose {}
     }
 
     MainSwitchPreference(
@@ -160,7 +156,15 @@ private fun ManageExternalStorageSetting(
     onPermissionRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val fileAccessManager = remember(context) { FileAccessManager.getInstance(context) }
     var showPermissionDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(accessState) {
+        if (accessState == FileAccessState.Full) {
+            showPermissionDialog = false
+        }
+    }
 
     if (accessState == FileAccessState.Full) {
         SwitchPreference(
@@ -175,14 +179,20 @@ private fun ManageExternalStorageSetting(
             checked = false,
             onCheckedChange = {
                 if (accessState == FileAccessState.Denied) {
-                    showPermissionDialog = true
+                    onPermissionRequest()
+                    if (fileAccessManager.allFilesAccessState.value == FileAccessState.Denied) {
+                        showPermissionDialog = true
+                    }
                 } else {
                     adapter.onChange(it)
                 }
             },
             onClick = {
                 if (accessState == FileAccessState.Denied) {
-                    showPermissionDialog = true
+                    onPermissionRequest()
+                    if (fileAccessManager.allFilesAccessState.value == FileAccessState.Denied) {
+                        showPermissionDialog = true
+                    }
                 }
             },
             switchEnabled = !isPlayStoreFlavor() && (accessState != FileAccessState.Denied),
@@ -199,7 +209,7 @@ private fun ManageExternalStorageSetting(
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VisualMediaSetting(
     accessState: FileAccessState,
@@ -208,7 +218,8 @@ private fun VisualMediaSetting(
     alwaysEnabled: Boolean = false,
 ) {
     val context = LocalContext.current
-    val permissionState = rememberMultiplePermissionsState(
+    val fileAccessManager = remember(context) { FileAccessManager.getInstance(context) }
+    val permissionState = rememberRuntimePermissionsState(
         listOf(
             Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.READ_MEDIA_VIDEO,
@@ -219,6 +230,12 @@ private fun VisualMediaSetting(
 
     var showPermissionDialog by remember { mutableStateOf(false) }
     var showPartialAccessDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(accessState) {
+        if (accessState != FileAccessState.Denied) {
+            showPermissionDialog = false
+        }
+    }
 
     if (alwaysEnabled || accessState == FileAccessState.Full) {
         SwitchPreference(
@@ -234,14 +251,22 @@ private fun VisualMediaSetting(
             checked = (adapter.state.value && accessState != FileAccessState.Denied),
             onCheckedChange = {
                 if (accessState == FileAccessState.Denied) {
-                    showPermissionDialog = true
+                    permissionState.refresh()
+                    onPermissionRequest()
+                    if (fileAccessManager.visualMediaAccessState.value == FileAccessState.Denied) {
+                        showPermissionDialog = true
+                    }
                 } else {
                     adapter.onChange(it)
                 }
             },
             onClick = {
                 if (accessState == FileAccessState.Denied) {
-                    showPermissionDialog = true
+                    permissionState.refresh()
+                    onPermissionRequest()
+                    if (fileAccessManager.visualMediaAccessState.value == FileAccessState.Denied) {
+                        showPermissionDialog = true
+                    }
                 } else if (accessState == FileAccessState.Partial) {
                     showPartialAccessDialog = true
                 }
@@ -254,8 +279,9 @@ private fun VisualMediaSetting(
         PermissionDialog(
             title = stringResource(R.string.permissions_photos_videos),
             text = stringResource(R.string.permissions_photos_videos_description, stringResource(id = R.string.derived_app_name)),
-            isPermanentlyDenied = permissionState.allPermissionsGranted,
-            onConfirm = { permissionState.launchMultiplePermissionRequest() },
+            isPermanentlyDenied = permissionState.isPermanentlyDenied,
+            dismissOnConfirm = permissionState.isPermanentlyDenied,
+            onConfirm = { permissionState.launchPermissionRequest() },
             onDismiss = { showPermissionDialog = false },
             onGoToSettings = { context.openAppPermissionSettings() },
         )
@@ -279,7 +305,7 @@ private fun VisualMediaSetting(
 
                     FilledTonalButton(
                         onClick = {
-                            permissionState.launchMultiplePermissionRequest()
+                            permissionState.launchPermissionRequest()
                             showPartialAccessDialog = false
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -297,12 +323,11 @@ private fun VisualMediaSetting(
     }
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 private fun GenericAccessSetting(
     adapter: PreferenceAdapter<Boolean>,
     requiredPermission: String,
-    switchEnabled: (PermissionState) -> Boolean,
+    switchEnabled: () -> Boolean,
     label: String,
     permissionTitle: String,
     permissionDescription: String,
@@ -310,13 +335,19 @@ private fun GenericAccessSetting(
     alwaysEnabled: Boolean = false,
 ) {
     var showPermissionDialog by remember { mutableStateOf(false) }
-    val permission = rememberPermissionState(requiredPermission) {
+    val permission = rememberRuntimePermissionState(requiredPermission) {
         onPermissionResult()
     }
 
     val context = LocalContext.current
 
-    if (!alwaysEnabled && !switchEnabled(permission)) {
+    LaunchedEffect(permission.allPermissionsGranted) {
+        if (permission.allPermissionsGranted) {
+            showPermissionDialog = false
+        }
+    }
+
+    if (!alwaysEnabled && !switchEnabled()) {
         TwoTargetSwitchPreference(
             label = label,
             description = stringResource(R.string.permissions_needed),
@@ -324,7 +355,11 @@ private fun GenericAccessSetting(
             checked = false,
             onCheckedChange = {},
             onClick = {
-                showPermissionDialog = true
+                permission.refresh()
+                onPermissionResult()
+                if (!switchEnabled()) {
+                    showPermissionDialog = true
+                }
             },
         )
     } else {
@@ -340,7 +375,8 @@ private fun GenericAccessSetting(
         PermissionDialog(
             title = permissionTitle,
             text = permissionDescription,
-            isPermanentlyDenied = permission.status.shouldShowRationale,
+            isPermanentlyDenied = permission.isPermanentlyDenied,
+            dismissOnConfirm = permission.isPermanentlyDenied,
             onConfirm = { permission.launchPermissionRequest() },
             onDismiss = { showPermissionDialog = false },
             onGoToSettings = { context.openAppPermissionSettings() },
@@ -360,7 +396,7 @@ private fun GenericAccessSetting(
  * @param rationale The rationale to show to the user.
  * @param onPermissionRequest Called when the permission is requested.
  */
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FileAccessPermissionDialog(
     onDismiss: () -> Unit,
@@ -369,6 +405,8 @@ private fun FileAccessPermissionDialog(
     onPermissionRequest: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    val latestOnPermissionRequest by rememberUpdatedState(onPermissionRequest)
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         if (!isPlayStoreFlavor()) {
@@ -403,19 +441,37 @@ private fun FileAccessPermissionDialog(
             )
         }
     } else {
-        val permission = rememberPermissionState(Manifest.permission.READ_EXTERNAL_STORAGE)
+        val permission = rememberRuntimePermissionState(
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+        ) { granted ->
+            latestOnPermissionRequest()
+            if (granted) {
+                latestOnDismiss()
+            }
+        }
+
+        LaunchedEffect(permission.allPermissionsGranted) {
+            if (permission.allPermissionsGranted) {
+                latestOnPermissionRequest()
+                latestOnDismiss()
+            }
+        }
 
         PermissionDialog(
             title = stringResource(R.string.permissions_external_storage),
             modifier = modifier,
             text = rationale,
-            isPermanentlyDenied = permission.status.shouldShowRationale,
+            isPermanentlyDenied = permission.isPermanentlyDenied,
+            dismissOnConfirm = permission.isPermanentlyDenied,
             onConfirm = {
                 onPermissionRequest()
                 permission.launchPermissionRequest()
             },
             onDismiss = onDismiss,
-            onGoToSettings = { context.openAppPermissionSettings() },
+            onGoToSettings = {
+                onPermissionRequest()
+                context.openAppPermissionSettings()
+            },
         )
     }
 }

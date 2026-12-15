@@ -44,14 +44,14 @@ import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
-import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
+import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.WallpaperPreview
 import app.lawnchair.ui.preferences.components.WithWallpaper
 import app.lawnchair.ui.preferences.components.controls.FlagSwitchPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
+import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.util.BackHandler
-import app.lawnchair.util.FileAccessState
 import app.lawnchair.util.hasFlag
 import app.lawnchair.util.removeFlag
 import com.android.launcher3.R
@@ -71,11 +71,10 @@ fun CreateBackupScreen(
 
     val context = LocalContext.current
     val hasLiveWallpaper = remember { WallpaperManager.getInstance(context).wallpaperInfo != null }
-    val allFilesAccessState by viewModel.allFilesAccessState.collectAsStateWithLifecycle()
-    val wallpaperAccessState by viewModel.wallpaperAccessState.collectAsStateWithLifecycle()
-    val hasWallpaperPermission = wallpaperAccessState == FileAccessState.Full
-
-    var showPermissionDialog by remember { mutableStateOf(false) }
+    val wallpaperPermissionController = rememberWallpaperPermissionToggleController {
+        viewModel.setBackupContents(viewModel.backupContents.value or LawnchairBackup.INCLUDE_WALLPAPER)
+    }
+    val hasWallpaperPermission = wallpaperPermissionController.hasPermission
 
     val scope = rememberCoroutineScope()
     var creatingBackup by remember { mutableStateOf(false) }
@@ -189,8 +188,8 @@ fun CreateBackupScreen(
             FlagSwitchPreference(
                 flags = contents,
                 setFlags = {
-                    if (it.hasFlag(LawnchairBackup.INCLUDE_WALLPAPER) && !hasWallpaperPermission) {
-                        showPermissionDialog = true
+                    if (it.hasFlag(LawnchairBackup.INCLUDE_WALLPAPER) && !wallpaperPermissionController.hasPermission) {
+                        wallpaperPermissionController.requestPermissionOrRun()
                     } else {
                         viewModel.setBackupContents(it)
                     }
@@ -218,16 +217,6 @@ fun CreateBackupScreen(
             }
         }
 
-        if (showPermissionDialog) {
-            WallpaperAccessPermissionDialog(
-                managedFilesChecked = allFilesAccessState == FileAccessState.Full,
-                onDismiss = {
-                    showPermissionDialog = false
-                },
-                onPermissionRequest = {
-                    viewModel.refreshFilePermissionStates()
-                },
-            )
-        }
+        WallpaperPermissionToggleDialog(wallpaperPermissionController)
     }
 }

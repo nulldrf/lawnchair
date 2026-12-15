@@ -1,10 +1,13 @@
 package app.lawnchair.util
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import com.android.launcher3.util.MainThreadInitializedObject
@@ -49,6 +52,12 @@ sealed interface FileAccessState {
  * @param context The application context, used for checking permissions.
  */
 class FileAccessManager private constructor(private val context: Context) : SafeCloseable {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val appOpsManager: AppOpsManager? = context.getSystemService(AppOpsManager::class.java)
+    private val manageStorageOpListener = AppOpsManager.OnOpChangedListener { _, _ ->
+        mainHandler.post { refresh() }
+    }
+
     /**
      * Represents the state of access to Photos & Videos.
      * On API < 33, this is controlled by READ_EXTERNAL_STORAGE.
@@ -92,21 +101,24 @@ class FileAccessManager private constructor(private val context: Context) : Safe
      *   This is covered if [allFilesAccessState] returns `Full`.
      * - **API 30-32 (Android 11 - Android 12L):** `MANAGE_EXTERNAL_STORAGE` is required.
      *   This is covered if [allFilesAccessState] returns `Full`.
-     * - **API 33 (Android 13 Tiramisu):** `MANAGE_EXTERNAL_STORAGE` **OR**
-     *   (`READ_MEDIA_IMAGES` **AND** `READ_MEDIA_VIDEO`) are required.
-     *   If `MANAGE_EXTERNAL_STORAGE` is not available (e.g., Play Store builds),
-     *   then `Full` access to visual media via `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` is necessary.
-     * - **API 34+ (Android 14 Upside Down Cake and later):** `MANAGE_EXTERNAL_STORAGE` **OR**
-     *   (`READ_MEDIA_IMAGES` **AND** `READ_MEDIA_VIDEO`) are required.
+     * - **API 33+ (Android 13 Tiramisu and later):** `MANAGE_EXTERNAL_STORAGE` **AND**
+     *   (`READ_MEDIA_IMAGES` **AND** `READ_MEDIA_VIDEO`) are checked.
      *   `READ_MEDIA_VISUAL_USER_SELECTED` (partial access) is **not sufficient** for wallpaper access.
-     *   Similar to API 33, if `MANAGE_EXTERNAL_STORAGE` is unavailable, full visual media access is required.
-     *
-     * In essence, for API 33 and above, if the app doesn't have `MANAGE_EXTERNAL_STORAGE`,
-     * it needs full `visualMediaAccessState` to read the wallpaper.
-     * `Partial` visual media access is insufficient.
      */
     val wallpaperAccessState: StateFlow<FileAccessState>
         field = MutableStateFlow(getCurrentWallpaperAccessState())
+
+    init {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                appOpsManager?.startWatchingMode(
+                    OPSTR_MANAGE_EXTERNAL_STORAGE,
+                    context.packageName,
+                    manageStorageOpListener,
+                )
+            }
+        }
+    }
 
     /**
      * Re-evaluates the current permission status and updates all StateFlows.
@@ -209,9 +221,18 @@ class FileAccessManager private constructor(private val context: Context) : Safe
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    override fun close() {}
+    override fun close() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                appOpsManager?.stopWatchingMode(manageStorageOpListener)
+            }
+        }
+        mainHandler.removeCallbacksAndMessages(null)
+    }
 
     companion object {
+        private const val OPSTR_MANAGE_EXTERNAL_STORAGE = "android:manage_external_storage"
+
         @JvmField
         val INSTANCE = MainThreadInitializedObject(::FileAccessManager)
 

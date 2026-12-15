@@ -17,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import app.lawnchair.predictions.LawnchairPredictionManager
 import app.lawnchair.predictions.LawnchairPredictor
 import app.lawnchair.predictions.NoPredictor
@@ -57,7 +55,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.navigation.DismissedPredictionApps
-import app.lawnchair.util.lifecycleState
+import app.lawnchair.util.OnPermissionRefreshEffect
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 
@@ -125,13 +123,9 @@ private fun AppPredictionsFeature(
     ) == AppOpsManager.MODE_ALLOWED
 
     val hasUsageStatsPermission = remember { mutableStateOf(checkPermission()) }
-    val resumed = lifecycleState().isAtLeast(Lifecycle.State.RESUMED)
 
-    if (resumed) {
-        DisposableEffect(context) {
-            hasUsageStatsPermission.value = checkPermission()
-            onDispose {}
-        }
+    OnPermissionRefreshEffect {
+        hasUsageStatsPermission.value = checkPermission()
     }
 
     val predictionModeAdapter = prefs2.predictionMode.getAdapter()
@@ -164,6 +158,9 @@ private fun AppPredictionsFeature(
             LawnchairPredictor -> LawnchairPredictionSettings(
                 weightedUsageStatsAdapter = weightedUsageStatsAdapter,
                 hasUsageStatsPermission = hasUsageStatsPermission.value,
+                onRefreshUsagePermission = {
+                    checkPermission().also { hasUsageStatsPermission.value = it }
+                },
                 dismissedPredictionAppsSubtitle = dismissedPredictionAppsSubtitle,
                 scrollState = scrollState,
             )
@@ -177,17 +174,25 @@ private fun AppPredictionsFeature(
 private fun LawnchairPredictionSettings(
     weightedUsageStatsAdapter: PreferenceAdapter<Boolean>,
     hasUsageStatsPermission: Boolean,
+    onRefreshUsagePermission: () -> Boolean,
     dismissedPredictionAppsSubtitle: String,
     scrollState: PreferenceScrollState,
 ) {
     var showPermissionDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
+    LaunchedEffect(hasUsageStatsPermission) {
+        if (hasUsageStatsPermission) {
+            showPermissionDialog = false
+        }
+    }
+
     ScrollAnchor(ScrollKeys.PREDICTION_WEIGHTED_USAGE, scrollState) {
         SwitchPreference(
             checked = weightedUsageStatsAdapter.state.value && hasUsageStatsPermission,
             onCheckedChange = { newValue ->
-                if (hasUsageStatsPermission) {
+                val granted = hasUsageStatsPermission || onRefreshUsagePermission()
+                if (granted) {
                     weightedUsageStatsAdapter.onChange(newValue)
                 } else {
                     showPermissionDialog = true
@@ -205,7 +210,6 @@ private fun LawnchairPredictionSettings(
             onConfirm = {},
             onDismiss = { showPermissionDialog = false },
             onGoToSettings = {
-                showPermissionDialog = false
                 val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                     data = Uri.fromParts("package", context.packageName, null)
                 }

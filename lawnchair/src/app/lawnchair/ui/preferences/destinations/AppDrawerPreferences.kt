@@ -16,10 +16,7 @@
 
 package app.lawnchair.ui.preferences.destinations
 
-import android.Manifest
 import android.content.res.Configuration
-import android.os.Build
-import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,12 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -52,7 +44,7 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppDrawerHapticFeedbackPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
-import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
+import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
@@ -65,19 +57,17 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
+import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.navigation.AppDrawerGrid
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
 import app.lawnchair.ui.preferences.navigation.Predictions
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
 object AppDrawerRoutes {
     const val HIDDEN_APPS = "hiddenApps"
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun AppDrawerPreferences(
     modifier: Modifier = Modifier,
@@ -141,36 +131,8 @@ fun AppDrawerPreferences(
 
         // Drawer wallpaper blur requires storage permissions on Android 10+.
         val drawerBlurBackgroundAdapter = prefs2.drawerBlurBackground.getAdapter()
-        var showDrawerBlurPermissionDialog by rememberSaveable { mutableStateOf(false) }
-        var drawerBlurManagedFilesChecked by rememberSaveable {
-            mutableStateOf(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    Environment.isExternalStorageManager()
-                } else {
-                    false
-                },
-            )
-        }
-        val drawerBlurMediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            rememberMultiplePermissionsState(
-                listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
-            )
-        } else {
-            null
-        }
-        val drawerBlurPermissionsGranted = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                drawerBlurManagedFilesChecked && (drawerBlurMediaPermission?.allPermissionsGranted == true)
-
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> drawerBlurManagedFilesChecked
-
-            else -> true
-        }
-        LaunchedEffect(drawerBlurManagedFilesChecked, drawerBlurMediaPermission?.allPermissionsGranted) {
-            if (showDrawerBlurPermissionDialog && drawerBlurPermissionsGranted) {
-                showDrawerBlurPermissionDialog = false
-                drawerBlurBackgroundAdapter.onChange(true)
-            }
+        val drawerBlurPermissionController = rememberWallpaperPermissionToggleController {
+            drawerBlurBackgroundAdapter.onChange(true)
         }
 
         PreferenceGroup(heading = stringResource(R.string.style)) {
@@ -208,10 +170,10 @@ fun AppDrawerPreferences(
                 SwitchPreference(
                     checked = drawerBlurBackgroundAdapter.state.value,
                     onCheckedChange = { checked ->
-                        if (checked && !drawerBlurPermissionsGranted) {
-                            showDrawerBlurPermissionDialog = true
+                        if (checked) {
+                            drawerBlurPermissionController.requestPermissionOrRun()
                         } else {
-                            drawerBlurBackgroundAdapter.onChange(checked)
+                            drawerBlurBackgroundAdapter.onChange(false)
                         }
                     },
                     label = stringResource(id = R.string.drawer_hoko_blur_label),
@@ -231,17 +193,7 @@ fun AppDrawerPreferences(
             }
         }
 
-        if (showDrawerBlurPermissionDialog) {
-            WallpaperAccessPermissionDialog(
-                managedFilesChecked = drawerBlurManagedFilesChecked,
-                onDismiss = { showDrawerBlurPermissionDialog = false },
-                onPermissionRequest = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        drawerBlurManagedFilesChecked = Environment.isExternalStorageManager()
-                    }
-                },
-            )
-        }
+        WallpaperPermissionToggleDialog(drawerBlurPermissionController)
 
         val drawerHorizontalAdapter = prefs2.drawerHorizontalScroll.getAdapter()
         val isHorizontalDrawer = drawerHorizontalAdapter.state.value

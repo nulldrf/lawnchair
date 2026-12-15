@@ -16,16 +16,9 @@
 
 package app.lawnchair.ui.preferences.destinations
 
-import android.Manifest
-import android.os.Build
-import android.os.Environment
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,7 +36,7 @@ import app.lawnchair.ui.preferences.components.FontPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.NotificationDotsPreference
 import app.lawnchair.ui.preferences.components.ThemePreference
-import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
+import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.colorpreference.ColorContrastWarning
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.DropdownPreference
@@ -58,6 +51,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
+import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
 import app.lawnchair.ui.preferences.destinations.icons.ThemedIconsState
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
@@ -69,10 +63,7 @@ import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.systemui.monet.SpecVersion
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun GeneralPreferences(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -322,36 +313,8 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
 
         // Settings wallpaper blur requires storage permissions on Android 10+.
         val settingsBlurAdapter = prefs2.settingsBlurBackground.getAdapter()
-        var showSettingsBlurPermissionDialog by rememberSaveable { mutableStateOf(false) }
-        var settingsBlurManagedFilesChecked by rememberSaveable {
-            mutableStateOf(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    Environment.isExternalStorageManager()
-                } else {
-                    false
-                },
-            )
-        }
-        val settingsBlurMediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            rememberMultiplePermissionsState(
-                listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
-            )
-        } else {
-            null
-        }
-        val settingsBlurPermissionsGranted = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                settingsBlurManagedFilesChecked && (settingsBlurMediaPermission?.allPermissionsGranted == true)
-
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> settingsBlurManagedFilesChecked
-
-            else -> true
-        }
-        LaunchedEffect(settingsBlurManagedFilesChecked, settingsBlurMediaPermission?.allPermissionsGranted) {
-            if (showSettingsBlurPermissionDialog && settingsBlurPermissionsGranted) {
-                showSettingsBlurPermissionDialog = false
-                settingsBlurAdapter.onChange(true)
-            }
+        val settingsBlurPermissionController = rememberWallpaperPermissionToggleController {
+            settingsBlurAdapter.onChange(true)
         }
 
         PreferenceGroup(heading = stringResource(id = R.string.settings_background_label)) {
@@ -359,10 +322,10 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
                 SwitchPreference(
                     checked = settingsBlurAdapter.state.value,
                     onCheckedChange = { checked ->
-                        if (checked && !settingsBlurPermissionsGranted) {
-                            showSettingsBlurPermissionDialog = true
+                        if (checked) {
+                            settingsBlurPermissionController.requestPermissionOrRun()
                         } else {
-                            settingsBlurAdapter.onChange(checked)
+                            settingsBlurAdapter.onChange(false)
                         }
                     },
                     label = stringResource(id = R.string.settings_blur_label),
@@ -382,17 +345,7 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
             }
         }
 
-        if (showSettingsBlurPermissionDialog) {
-            WallpaperAccessPermissionDialog(
-                managedFilesChecked = settingsBlurManagedFilesChecked,
-                onDismiss = { showSettingsBlurPermissionDialog = false },
-                onPermissionRequest = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        settingsBlurManagedFilesChecked = Environment.isExternalStorageManager()
-                    }
-                },
-            )
-        }
+        WallpaperPermissionToggleDialog(settingsBlurPermissionController)
     }
 }
 

@@ -57,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
@@ -89,6 +88,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
+import app.lawnchair.util.OnPermissionRefreshEffect
 import com.android.launcher3.R
 import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
 
@@ -226,14 +226,13 @@ private fun SmartspaceWeatherSettings(
         }
     }
 
-    LifecycleResumeEffect(Unit) {
+    OnPermissionRefreshEffect {
         installedPacks = WeatherIconProvider.getInstalledPacks(context)
         val grantedNow = weatherDataProvider?.hasLocationPermission() ?: false
         if (grantedNow && !hasLocationPermission) {
             weatherDataProvider?.refreshNow()
         }
         hasLocationPermission = grantedNow
-        onPauseOrDispose {}
     }
 
     val weatherProviderEntries = remember {

@@ -78,7 +78,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.data.wallpaper.Wallpaper
 import app.lawnchair.data.wallpaper.service.WallpaperService
@@ -88,6 +87,7 @@ import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
+import app.lawnchair.util.OnPermissionRefreshEffect
 import com.android.launcher3.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -115,11 +115,9 @@ fun WallpaperPickerScreen(
     val fileAccessManager = remember { FileAccessManager.getInstance(context) }
     val visualMediaAccessState by fileAccessManager.visualMediaAccessState.collectAsStateWithLifecycle()
     val allFilesAccessState by fileAccessManager.allFilesAccessState.collectAsStateWithLifecycle()
-    val wallpaperAccessState by fileAccessManager.wallpaperAccessState.collectAsStateWithLifecycle()
 
     val hasMediaAccess = visualMediaAccessState != FileAccessState.Denied ||
         allFilesAccessState != FileAccessState.Denied
-    val hasFullWallpaperAccess = wallpaperAccessState == FileAccessState.Full
 
     var showPermissionDialog by remember { mutableStateOf(false) }
     var hasPromptedPermission by remember { mutableStateOf(false) }
@@ -159,7 +157,11 @@ fun WallpaperPickerScreen(
         val liveDeferred = async { loadLiveWallpapers(context, liveThumbW, liveThumbH) }
         galleryApps = appsDeferred.await()
         liveWallpapers = liveDeferred.await()
-        if (!hasFullWallpaperAccess && !hasPromptedPermission && !isPlayStoreFlavor()) {
+        fileAccessManager.refresh()
+        if (fileAccessManager.wallpaperAccessState.value != FileAccessState.Full &&
+            !hasPromptedPermission &&
+            !isPlayStoreFlavor()
+        ) {
             hasPromptedPermission = true
             showPermissionDialog = true
         }
@@ -182,16 +184,13 @@ fun WallpaperPickerScreen(
         }
     }
 
-    LifecycleResumeEffect(Unit) {
-        showPermissionDialog = false
+    OnPermissionRefreshEffect {
         fileAccessManager.refresh()
         wallpaperService.syncCurrentWallpaperInBackground()
-        onPauseOrDispose {}
     }
 
     if (showPermissionDialog) {
         WallpaperAccessPermissionDialog(
-            managedFilesChecked = allFilesAccessState != FileAccessState.Denied,
             onDismiss = { showPermissionDialog = false },
             onPermissionRequest = { fileAccessManager.refresh() },
         )
@@ -309,7 +308,14 @@ fun WallpaperPickerScreen(
                         galleryApp = galleryApp,
                         folders = mediaFolders,
                         hasMediaAccess = hasMediaAccess,
-                        onRequestPermission = { showPermissionDialog = true },
+                        onRequestPermission = {
+                            fileAccessManager.refresh()
+                            val stillMissingMedia = fileAccessManager.visualMediaAccessState.value == FileAccessState.Denied &&
+                                fileAccessManager.allFilesAccessState.value == FileAccessState.Denied
+                            if (stillMissingMedia) {
+                                showPermissionDialog = true
+                            }
+                        },
                         onHeaderClick = {
                             pendingPickPackage = galleryApp.packageName
                             val pickIntent = createGalleryPickIntent(context, galleryApp.packageName)

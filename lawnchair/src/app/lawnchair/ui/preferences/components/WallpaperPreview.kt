@@ -31,11 +31,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
+import app.lawnchair.util.OnPermissionRefreshEffect
 import app.lawnchair.util.scaleDownToDisplaySize
 import com.android.launcher3.R
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -51,7 +51,6 @@ fun ColumnScope.WithWallpaper(
     val context = LocalContext.current
     val fileAccessManager = remember { FileAccessManager.getInstance(context) }
     val wallpaperAccessState by fileAccessManager.wallpaperAccessState.collectAsStateWithLifecycle()
-    val allFilesAccessState by fileAccessManager.allFilesAccessState.collectAsStateWithLifecycle()
     val hasPermission = wallpaperAccessState == FileAccessState.Full
     var showPermissionDialog by remember { mutableStateOf(false) }
 
@@ -67,7 +66,12 @@ fun ColumnScope.WithWallpaper(
                 .padding(bottom = 8.dp, top = 8.dp),
         ) {
             FilledTonalButton(
-                onClick = { showPermissionDialog = true },
+                onClick = {
+                    fileAccessManager.refresh()
+                    if (fileAccessManager.wallpaperAccessState.value != FileAccessState.Full) {
+                        showPermissionDialog = true
+                    }
+                },
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(
@@ -84,7 +88,6 @@ fun ColumnScope.WithWallpaper(
 
     if (showPermissionDialog) {
         WallpaperAccessPermissionDialog(
-            managedFilesChecked = allFilesAccessState != FileAccessState.Denied,
             onDismiss = {
                 showPermissionDialog = false
             },
@@ -94,10 +97,8 @@ fun ColumnScope.WithWallpaper(
         )
     }
 
-    LifecycleResumeEffect(Unit) {
-        showPermissionDialog = false
+    OnPermissionRefreshEffect {
         fileAccessManager.refresh()
-        onPauseOrDispose { }
     }
 }
 

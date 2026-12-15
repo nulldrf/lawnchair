@@ -32,12 +32,10 @@ import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.util.OnPermissionRefreshEffect
 import app.lawnchair.util.openAppPermissionSettings
+import app.lawnchair.util.rememberRuntimePermissionState
 import com.android.launcher3.R
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
-import com.google.accompanist.permissions.shouldShowRationale
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -81,7 +79,6 @@ fun SearchProviderPreferenceScreen(
     }
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun ContactsSearchProvider(
     modifier: Modifier = Modifier,
@@ -89,23 +86,35 @@ fun ContactsSearchProvider(
     val prefs2 = preferenceManager2()
 
     val context = LocalContext.current
-    val contactsPermissionState = rememberPermissionState(Manifest.permission.READ_CONTACTS)
+    val contactsPermissionState = rememberRuntimePermissionState(Manifest.permission.READ_CONTACTS)
 
-    var showPermissionDialog by remember { mutableStateOf(false) }
+    var showPermissionDialog by remember { mutableStateOf(!contactsPermissionState.allPermissionsGranted) }
+    var awaitingSettingsReturn by remember { mutableStateOf(false) }
 
-    LaunchedEffect(contactsPermissionState.status) {
-        if (!contactsPermissionState.status.isGranted) {
+    LaunchedEffect(contactsPermissionState.allPermissionsGranted) {
+        if (contactsPermissionState.allPermissionsGranted) {
+            showPermissionDialog = false
+            awaitingSettingsReturn = false
+        } else if (!awaitingSettingsReturn) {
             showPermissionDialog = true
+        }
+    }
+
+    OnPermissionRefreshEffect {
+        if (awaitingSettingsReturn) {
+            val granted = contactsPermissionState.refresh()
+            awaitingSettingsReturn = false
+            showPermissionDialog = !granted
         }
     }
 
     val adapter = prefs2.searchResultPeople.getAdapter()
     MainSwitchPreference(
-        checked = adapter.state.value && contactsPermissionState.status.isGranted,
+        checked = adapter.state.value && contactsPermissionState.allPermissionsGranted,
         onCheckedChange = adapter::onChange,
         label = stringResource(R.string.search_pref_result_people_title),
         modifier = modifier,
-        enabled = contactsPermissionState.status.isGranted,
+        enabled = contactsPermissionState.allPermissionsGranted,
     ) {
         PreferenceGroup {
             SliderPreference(
@@ -123,13 +132,18 @@ fun ContactsSearchProvider(
         PermissionDialog(
             title = stringResource(R.string.warn_contact_permission_title),
             text = stringResource(id = R.string.warn_contact_permission_content, stringResource(id = R.string.derived_app_name)),
-            isPermanentlyDenied = contactsPermissionState.status.shouldShowRationale,
+            isPermanentlyDenied = contactsPermissionState.isPermanentlyDenied,
+            dismissOnConfirm = false,
             onConfirm = { contactsPermissionState.launchPermissionRequest() },
             onDismiss = {
-                backDispatcher?.onBackPressed()
                 showPermissionDialog = false
+                backDispatcher?.onBackPressed()
             },
-            onGoToSettings = { context.openAppPermissionSettings() },
+            onGoToSettings = {
+                awaitingSettingsReturn = true
+                showPermissionDialog = false
+                context.openAppPermissionSettings()
+            },
         )
     }
 }

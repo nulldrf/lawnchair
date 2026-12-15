@@ -16,7 +16,6 @@
 
 package app.lawnchair.ui.preferences.destinations
 
-import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
@@ -26,7 +25,6 @@ import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
-import android.os.Environment
 import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -99,7 +97,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,7 +119,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.LawnchairApp
 import app.lawnchair.LawnchairLauncher
@@ -150,7 +146,7 @@ import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.AnnouncementPreference
-import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
+import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.controls.PreferenceCategory
 import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
@@ -161,6 +157,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollTargetManager
 import app.lawnchair.ui.preferences.components.layout.rememberSettingsBlurState
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
+import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.data.liveinfo.SyncLiveInformation
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
 import app.lawnchair.ui.preferences.navigation.About
@@ -183,8 +180,6 @@ import app.lawnchair.ui.preferences.navigation.Quickstep
 import app.lawnchair.ui.preferences.navigation.Search
 import app.lawnchair.ui.preferences.navigation.Smartspace
 import app.lawnchair.ui.theme.isSelectedThemeDark
-import app.lawnchair.util.FileAccessManager
-import app.lawnchair.util.FileAccessState
 import app.lawnchair.util.collectAsStateBlocking
 import app.lawnchair.util.isDefaultLauncher
 import app.lawnchair.util.isOnePlusStock
@@ -194,8 +189,6 @@ import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.systemui.monet.SpecVersion
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.android.msdl.data.model.MSDLToken
 
 // Checked state and change handler for inline switches in search results.
@@ -341,7 +334,6 @@ private fun isDrawerHapticFeedbackSupported(context: Context): Boolean {
     return true
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun PreferencesDashboard(
     currentRoute: PreferenceRootRoute,
@@ -449,42 +441,14 @@ fun PreferencesDashboard(
     val showNotificationCount = showNotificationCountAdapter.state.value
 
     val settingsBlurAdapter = prefs2.settingsBlurBackground.getAdapter()
-    var showSettingsBlurPermissionDialog by rememberSaveable { mutableStateOf(false) }
-    var settingsBlurManagedFilesChecked by rememberSaveable {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Environment.isExternalStorageManager()
-            } else {
-                false
-            },
-        )
-    }
-    val settingsBlurMediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        rememberMultiplePermissionsState(
-            listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
-        )
-    } else {
-        null
-    }
-    val settingsBlurPermissionsGranted = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-            settingsBlurManagedFilesChecked && (settingsBlurMediaPermission?.allPermissionsGranted == true)
-
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> settingsBlurManagedFilesChecked
-
-        else -> true
-    }
-    LaunchedEffect(settingsBlurManagedFilesChecked, settingsBlurMediaPermission?.allPermissionsGranted) {
-        if (showSettingsBlurPermissionDialog && settingsBlurPermissionsGranted) {
-            showSettingsBlurPermissionDialog = false
-            settingsBlurAdapter.onChange(true)
-        }
+    val settingsBlurPermissionController = rememberWallpaperPermissionToggleController {
+        settingsBlurAdapter.onChange(true)
     }
     val settingsBlurToggle = ToggleAction(checked = settingsBlurAdapter.state.value) { checked ->
-        if (checked && !settingsBlurPermissionsGranted) {
-            showSettingsBlurPermissionDialog = true
+        if (checked) {
+            settingsBlurPermissionController.requestPermissionOrRun()
         } else {
-            settingsBlurAdapter.onChange(checked)
+            settingsBlurAdapter.onChange(false)
         }
     }
 
@@ -608,42 +572,14 @@ fun PreferencesDashboard(
     val predictionModeValue = prefs2.predictionMode.getAdapter().state.value
 
     val drawerBlurBackgroundAdapter = prefs2.drawerBlurBackground.getAdapter()
-    var showDrawerBlurPermissionDialog by rememberSaveable { mutableStateOf(false) }
-    var drawerBlurManagedFilesChecked by rememberSaveable {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Environment.isExternalStorageManager()
-            } else {
-                false
-            },
-        )
-    }
-    val drawerBlurMediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        rememberMultiplePermissionsState(
-            listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
-        )
-    } else {
-        null
-    }
-    val drawerBlurPermissionsGranted = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-            drawerBlurManagedFilesChecked && (drawerBlurMediaPermission?.allPermissionsGranted == true)
-
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> drawerBlurManagedFilesChecked
-
-        else -> true
-    }
-    LaunchedEffect(drawerBlurManagedFilesChecked, drawerBlurMediaPermission?.allPermissionsGranted) {
-        if (showDrawerBlurPermissionDialog && drawerBlurPermissionsGranted) {
-            showDrawerBlurPermissionDialog = false
-            drawerBlurBackgroundAdapter.onChange(true)
-        }
+    val drawerBlurPermissionController = rememberWallpaperPermissionToggleController {
+        drawerBlurBackgroundAdapter.onChange(true)
     }
     val drawerBlurToggle = ToggleAction(checked = drawerBlurBackgroundAdapter.state.value) { checked ->
-        if (checked && !drawerBlurPermissionsGranted) {
-            showDrawerBlurPermissionDialog = true
+        if (checked) {
+            drawerBlurPermissionController.requestPermissionOrRun()
         } else {
-            drawerBlurBackgroundAdapter.onChange(checked)
+            drawerBlurBackgroundAdapter.onChange(false)
         }
     }
 
@@ -691,25 +627,18 @@ fun PreferencesDashboard(
     val enableGncAdapter = prefs2.enableGnc.getAdapter()
 
     val enableWallpaperBlurAdapter = prefs2.enableWallpaperBlur.getAdapter()
-    val wallpaperBlurFileAccessManager = remember { FileAccessManager.getInstance(context) }
-    val wallpaperBlurAllFilesAccessState by wallpaperBlurFileAccessManager.allFilesAccessState.collectAsStateWithLifecycle()
-    val wallpaperBlurWallpaperAccessState by wallpaperBlurFileAccessManager.wallpaperAccessState.collectAsStateWithLifecycle()
-    val wallpaperBlurHasPermission = wallpaperBlurWallpaperAccessState != FileAccessState.Denied
-    val canWallpaperBlur = wallpaperBlurHasPermission && enableWallpaperBlurAdapter.state.value
-    var showWallpaperBlurPermissionDialog by remember { mutableStateOf(false) }
+    val wallpaperBlurPermissionController = rememberWallpaperPermissionToggleController {
+        enableWallpaperBlurAdapter.onChange(true)
+    }
+    val canWallpaperBlur = wallpaperBlurPermissionController.hasPermission && enableWallpaperBlurAdapter.state.value
     val wallpaperBlurToggle = ToggleAction(
         checked = canWallpaperBlur,
     ) { checked ->
-        if (!wallpaperBlurHasPermission) {
-            showWallpaperBlurPermissionDialog = true
+        if (checked) {
+            wallpaperBlurPermissionController.requestPermissionOrRun()
         } else {
-            enableWallpaperBlurAdapter.onChange(checked)
+            enableWallpaperBlurAdapter.onChange(false)
         }
-    }
-    LifecycleResumeEffect(Unit) {
-        showWallpaperBlurPermissionDialog = false
-        wallpaperBlurFileAccessManager.refresh()
-        onPauseOrDispose { }
     }
 
     val allEntries = buildList {
@@ -1278,35 +1207,9 @@ fun PreferencesDashboard(
             )
         }
 
-        if (showSettingsBlurPermissionDialog) {
-            WallpaperAccessPermissionDialog(
-                managedFilesChecked = settingsBlurManagedFilesChecked,
-                onDismiss = { showSettingsBlurPermissionDialog = false },
-                onPermissionRequest = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        settingsBlurManagedFilesChecked = Environment.isExternalStorageManager()
-                    }
-                },
-            )
-        }
-        if (showDrawerBlurPermissionDialog) {
-            WallpaperAccessPermissionDialog(
-                managedFilesChecked = drawerBlurManagedFilesChecked,
-                onDismiss = { showDrawerBlurPermissionDialog = false },
-                onPermissionRequest = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        drawerBlurManagedFilesChecked = Environment.isExternalStorageManager()
-                    }
-                },
-            )
-        }
-        if (showWallpaperBlurPermissionDialog) {
-            WallpaperAccessPermissionDialog(
-                managedFilesChecked = wallpaperBlurAllFilesAccessState != FileAccessState.Denied,
-                onDismiss = { showWallpaperBlurPermissionDialog = false },
-                onPermissionRequest = { wallpaperBlurFileAccessManager.refresh() },
-            )
-        }
+        WallpaperPermissionToggleDialog(settingsBlurPermissionController)
+        WallpaperPermissionToggleDialog(drawerBlurPermissionController)
+        WallpaperPermissionToggleDialog(wallpaperBlurPermissionController)
     }
 }
 

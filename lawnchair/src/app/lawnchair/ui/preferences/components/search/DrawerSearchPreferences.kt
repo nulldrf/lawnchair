@@ -27,10 +27,9 @@ import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.navigation.SearchProviderPreference
 import app.lawnchair.util.FileAccessManager
+import app.lawnchair.util.OnPermissionRefreshEffect
+import app.lawnchair.util.rememberRuntimePermissionState
 import com.android.launcher3.R
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 
 @Composable
 fun DrawerSearchPreference(
@@ -168,7 +167,6 @@ private fun SearchProvider(
     )
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 private fun LocalSearchSettings(
     prefs2: PreferenceManager2,
@@ -197,7 +195,7 @@ private fun LocalSearchSettings(
         )
     }
     val peopleAdapter = prefs2.searchResultPeople.getAdapter()
-    val peopleEnabled = rememberPermissionState(android.Manifest.permission.READ_CONTACTS).status.isGranted
+    val peopleEnabled = rememberRuntimePermissionState(android.Manifest.permission.READ_CONTACTS).allPermissionsGranted
     ScrollAnchor(ScrollKeys.DS_PEOPLE, scrollState) {
         TwoTargetSwitchPreference(
             checked = peopleEnabled && peopleAdapter.state.value,
@@ -211,7 +209,11 @@ private fun LocalSearchSettings(
         )
     }
     val filesAdapter = prefs2.searchResultFilesToggle.getAdapter()
-    val filesEnabled = remember { FileAccessManager.getInstance(context) }.hasAnyPermission.collectAsStateWithLifecycle().value
+    val fileAccessManager = remember(context) { FileAccessManager.getInstance(context) }
+    OnPermissionRefreshEffect {
+        fileAccessManager.refresh()
+    }
+    val filesEnabled = fileAccessManager.hasAnyPermission.collectAsStateWithLifecycle().value
     ScrollAnchor(ScrollKeys.DS_FILES, scrollState) {
         TwoTargetSwitchPreference(
             checked = filesEnabled && filesAdapter.state.value,

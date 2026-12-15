@@ -27,7 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,9 +38,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
-import androidx.lifecycle.Lifecycle
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
-import app.lawnchair.util.lifecycleState
+import app.lawnchair.util.OnPermissionRefreshEffect
 import com.android.launcher3.R
 import com.android.launcher3.notification.NotificationListener
 import com.android.launcher3.settings.SettingsActivity.EXTRA_FRAGMENT_ARGS
@@ -68,6 +67,12 @@ fun NotificationDotsPreference(
     }
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
 
+    LaunchedEffect(serviceEnabled) {
+        if (serviceEnabled) {
+            showPermissionDialog = false
+        }
+    }
+
     PreferenceTemplate(
         title = { Text(text = stringResource(id = R.string.notification_dots)) },
         modifier = modifier,
@@ -87,7 +92,7 @@ fun NotificationDotsPreference(
             null
         },
         onClick = {
-            if (showWarning) {
+            if (enabled && !isNotificationServiceEnabled(context)) {
                 mMSDLPlayerWrapper.playToken(MSDLToken.FAILURE)
                 showPermissionDialog = true
             } else {
@@ -123,8 +128,6 @@ fun NotificationAccessConfirmation(
         onConfirm = {},
         onDismiss = onDismissRequest,
         onGoToSettings = {
-            onDismissRequest()
-
             val cn = ComponentName(context, NotificationListener::class.java)
             val showFragmentArgs = Bundle()
             showFragmentArgs.putString(
@@ -168,15 +171,10 @@ fun isNotificationServiceEnabled(context: Context): Boolean {
 @Composable
 fun notificationServiceEnabled(): Boolean {
     val context = LocalContext.current
-
     val enabledState = remember { mutableStateOf(isNotificationServiceEnabled(context)) }
-    val resumed = lifecycleState().isAtLeast(Lifecycle.State.RESUMED)
 
-    if (resumed) {
-        DisposableEffect(null) {
-            enabledState.value = isNotificationServiceEnabled(context)
-            onDispose { }
-        }
+    OnPermissionRefreshEffect {
+        enabledState.value = isNotificationServiceEnabled(context)
     }
 
     return enabledState.value

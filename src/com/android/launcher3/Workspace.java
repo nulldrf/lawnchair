@@ -3713,8 +3713,99 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         updateChildrenLayersEnabled();
     }
 
+    public static final int EDIT_MODE_ADD_PAGE_SCREEN_ID = -205;
+
     private boolean isExtraEmptyScreen(int screenId) {
-        return screenId == EXTRA_EMPTY_SCREEN_ID || screenId == EXTRA_EMPTY_SCREEN_SECOND_ID;
+        return screenId == EXTRA_EMPTY_SCREEN_ID
+                || screenId == EXTRA_EMPTY_SCREEN_SECOND_ID
+                || screenId == EDIT_MODE_ADD_PAGE_SCREEN_ID;
+    }
+
+    public boolean isEditModeAddPageIndex(int pageIndex) {
+        return pageIndex >= 0
+                && pageIndex < mScreenOrder.size()
+                && mScreenOrder.get(pageIndex) == EDIT_MODE_ADD_PAGE_SCREEN_ID;
+    }
+
+    public void ensureEditModeAddPagePlaceholder() {
+        if (mLauncher.isWorkspaceLoading()
+                || mWorkspaceScreens.containsKey(EDIT_MODE_ADD_PAGE_SCREEN_ID)) {
+            return;
+        }
+        CellLayout addPage = insertNewWorkspaceScreen(EDIT_MODE_ADD_PAGE_SCREEN_ID, getChildCount());
+        addPage.refreshBackgroundTint();
+        addPage.setSpringLoadedProgress(1f);
+        addPage.setAlpha(0.65f);
+        Drawable plus = getContext().getDrawable(R.drawable.ic_plus);
+        if (plus != null) {
+            plus = plus.mutate();
+            boolean isDarkText = com.android.launcher3.util.Themes.getAttrBoolean(
+                    getContext(), R.attr.isWorkspaceDarkText);
+            plus.setTint(isDarkText ? 0xFF2B2B2B : android.graphics.Color.WHITE);
+            int iconSizePx = Math.round(52f * getResources().getDisplayMetrics().density);
+            addPage.setCenterOverlayDrawable(plus, iconSizePx);
+        }
+        updatePageScrollValues();
+        showPageIndicatorAtCurrentScroll();
+    }
+
+    public void removeEditModeAddPagePlaceholder() {
+        if (!mWorkspaceScreens.containsKey(EDIT_MODE_ADD_PAGE_SCREEN_ID)) {
+            return;
+        }
+        CellLayout addPage = mWorkspaceScreens.get(EDIT_MODE_ADD_PAGE_SCREEN_ID);
+        int addPageIndex = indexOfChild(addPage);
+        mWorkspaceScreens.remove(EDIT_MODE_ADD_PAGE_SCREEN_ID);
+        mScreenOrder.removeValue(EDIT_MODE_ADD_PAGE_SCREEN_ID);
+        if (addPage != null) {
+            addPage.setCenterOverlayDrawable(null, 0);
+            removeView(addPage);
+        }
+        updatePageScrollValues();
+        if (getChildCount() > 0 && (getCurrentPage() >= getChildCount()
+                || getNextPage() >= getChildCount()
+                || addPageIndex == getCurrentPage())) {
+            snapToPageImmediately(Utilities.boundToRange(
+                    Math.min(getCurrentPage(), getChildCount() - 1), 0, getChildCount() - 1));
+        }
+        showPageIndicatorAtCurrentScroll();
+    }
+
+    public boolean commitEditModeAddPage() {
+        if (mLauncher.isWorkspaceLoading()
+                || !mWorkspaceScreens.containsKey(EDIT_MODE_ADD_PAGE_SCREEN_ID)) {
+            return false;
+        }
+        CellLayout newBlankPage = mWorkspaceScreens.get(EDIT_MODE_ADD_PAGE_SCREEN_ID);
+        if (newBlankPage == null) {
+            return false;
+        }
+        int newPageIndex = indexOfChild(newBlankPage);
+        mWorkspaceScreens.remove(EDIT_MODE_ADD_PAGE_SCREEN_ID);
+        mScreenOrder.removeValue(EDIT_MODE_ADD_PAGE_SCREEN_ID);
+
+        int newScreenId = LauncherAppState.getInstance(getContext())
+                .getModel().getModelDbController().getNewScreenId();
+        while (mWorkspaceScreens.containsKey(newScreenId)) {
+            newScreenId++;
+        }
+
+        mWorkspaceScreens.put(newScreenId, newBlankPage);
+        mScreenOrder.add(newScreenId);
+        newBlankPage.setCenterOverlayDrawable(null, 0);
+        newBlankPage.refreshBackgroundTint();
+        newBlankPage.animate().alpha(1f).setDuration(180).start();
+        persistCurrentScreenOrderSync();
+
+        ensureEditModeAddPagePlaceholder();
+        updatePageScrollValues();
+        if (newPageIndex >= 0 && newPageIndex < getChildCount()) {
+            snapToPage(newPageIndex);
+        }
+        updateAccessibilityViewPageDescription();
+        showPageIndicatorAtCurrentScroll();
+        notifyEditModePageChanged();
+        return true;
     }
 
     private boolean isPageGroupMovable(int pageGroupStart) {

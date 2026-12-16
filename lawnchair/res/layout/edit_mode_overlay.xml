@@ -73,7 +73,7 @@
                 android:shadowColor="#80000000"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:text="@string/styles_wallpaper_button_text"
+                android:text="@string/wallpapers"
                 android:textColor="@android:color/white"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -96,7 +96,7 @@
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget"
+                android:src="@drawable/widgets_24px"
                 android:tint="@android:color/white" />
 
             <TextView

@@ -30,7 +30,7 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
     companion object {
         private const val DEPTH_SCALING_REVEAL = 0.3f
         private const val DEPTH_LEGACY = 0.65f
-        private const val MAX_EDIT_MODE_SCALE = 0.72f
+        private const val MAX_EDIT_MODE_SCALE = 0.80f
         private const val EDIT_MODE_SCRIM_ALPHA = 0.5f
 
         private val STATE_FLAGS =
@@ -77,12 +77,25 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
 
             val workspaceWidth = grid.deviceProperties.availableWidthPx
             val scaledWorkspaceWidth = workspaceWidth * scale
-            val maxAvailableWidth =
-                workspaceWidth - (2 * grid.workspaceSpringLoadedMinNextPageVisiblePx)
+            val minNextPagePeek = (grid.workspaceSpringLoadedMinNextPageVisiblePx * 0.7f).toInt()
+            val maxAvailableWidth = workspaceWidth - (2 * minNextPagePeek)
             if (scaledWorkspaceWidth > maxAvailableWidth && scaledWorkspaceWidth > 0f) {
                 scale *= maxAvailableWidth / scaledWorkspaceWidth
             }
-            return scale.coerceIn(0.45f, MAX_EDIT_MODE_SCALE)
+            return scale.coerceIn(0.50f, MAX_EDIT_MODE_SCALE)
+        }
+
+        /**
+         * Returns the exact final Y coordinate (in DragLayer/window-relative coordinates) of the
+         * top edge of the scaled page preview, so top chrome can be positioned without shifting
+         * during open/close animations.
+         */
+        @JvmStatic
+        fun getEditModePreviewTopPx(launcher: Launcher): Float {
+            val (top, bottom) = getEditModeWorkspaceVerticalBounds(launcher)
+            val scale = getEditModeWorkspaceScale(launcher, top, bottom)
+            val scaledCellHeight = launcher.deviceProfile.cellLayoutHeight * scale
+            return top + ((bottom - top) - scaledCellHeight) / 2f
         }
 
         private fun getEditModeWorkspaceScaleAndTranslation(
@@ -140,6 +153,7 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
 
     override fun onLeavingState(launcher: Launcher?, toState: LauncherState?) {
         launcher?.workspace?.let { ws ->
+            ws.removeEditModeAddPagePlaceholder()
             app.lawnchair.views.EditModeOverlayView.resetAllWorkspacePageTransforms(ws)
         }
     }

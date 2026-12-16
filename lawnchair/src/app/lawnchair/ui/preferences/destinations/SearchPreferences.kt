@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
@@ -77,7 +79,18 @@ fun SearchPreferences(
         configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
             idp.getDeviceProfile(context).isVerticalBarLayout()
     }
+    val deckLayout = preferenceManager2().deckLayout.getAdapter()
     val scrollState = rememberPreferenceScrollState()
+    if (deckLayout.state.value) {
+        PreferenceLayout(
+            label = stringResource(id = R.string.search_bar_label),
+            backArrowVisible = !LocalIsExpandedScreen.current,
+            modifier = modifier,
+        ) {
+            DockSearchPreference(scrollState = scrollState)
+        }
+        return
+    }
     if (isPhoneLandscape) {
         PreferenceLayout(
             label = stringResource(id = R.string.search_bar_label),

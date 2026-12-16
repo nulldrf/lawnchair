@@ -5,15 +5,22 @@ import android.content.pm.LauncherApps
 import android.os.UserHandle
 import android.util.Log
 import app.lawnchair.flowerpot.Flowerpot
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
+import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.DeviceGridState
-import com.android.launcher3.model.ItemInstallQueue
-import com.android.launcher3.model.ModelWriter
+import com.android.launcher3.model.ModelTaskController
+import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.ApplicationInfoWrapper
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.IntArray
 import java.io.File
 import java.util.Properties
 import kotlinx.coroutines.CompletableDeferred
@@ -22,8 +29,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Manages the deck (drawerless) layout: switching between the regular and deck
- * workspace databases, populating the deck with categorized apps, and keeping
- * newly installed apps categorized while the deck is active.
+ * workspace databases, populating the deck with categorized or flat apps, and keeping
+ * newly installed apps placed on the workspace while the deck is active.
  */
 class LawndeckManager(private val context: Context) {
 
@@ -82,8 +89,12 @@ class LawndeckManager(private val context: Context) {
         deleteBackup(suffix)
         gridDbNames().forEach { name ->
             File(dir, name).copyTo(File(dir, "${suffix}_$name"), overwrite = true)
-            val journal = File(dir, "$name-journal")
-            if (journal.exists()) journal.copyTo(File(dir, "${suffix}_$name-journal"), overwrite = true)
+            DB_SIDE_SUFFIXES.forEach { side ->
+                val sideFile = File(dir, "$name$side")
+                if (sideFile.exists()) {
+                    sideFile.copyTo(File(dir, "${suffix}_$name$side"), overwrite = true)
+                }
+            }
         }
         writeGridState(suffix)
     }.onFailure { Log.e(TAG, "Failed to create backup: $suffix", it) }
@@ -98,14 +109,16 @@ class LawndeckManager(private val context: Context) {
 
         val restoredNames = backups.map { backup ->
             val name = backup.name.removePrefix(prefix)
-            // Delete stale SQLite side files first: a leftover journal could roll back
+            // Delete stale SQLite side files first: a leftover journal/wal could roll back
             // (and corrupt) the freshly restored database
-            File(dir, "$name-journal").delete()
-            File(dir, "$name-wal").delete()
-            File(dir, "$name-shm").delete()
+            DB_SIDE_SUFFIXES.forEach { side -> File(dir, "$name$side").delete() }
             backup.copyTo(File(dir, name), overwrite = true)
-            val backupJournal = File(dir, "$prefix$name-journal")
-            if (backupJournal.exists()) backupJournal.copyTo(File(dir, "$name-journal"), overwrite = true)
+            DB_SIDE_SUFFIXES.forEach { side ->
+                val backupSide = File(dir, "$prefix$name$side")
+                if (backupSide.exists()) {
+                    backupSide.copyTo(File(dir, "$name$side"), overwrite = true)
+                }
+            }
             name
         }
 
@@ -184,49 +197,90 @@ class LawndeckManager(private val context: Context) {
     private fun gridStateFile(suffix: String): File = File(databasesDir(), "${suffix}_grid_state.properties")
 
     /**
-     * Adds a newly installed app to the workspace with proper categorization.
-     * This is called from the model thread when a new app is installed and the
-     * deck layout is enabled.
+     * Adds all missing launcher activities for a newly installed or re-enabled package
+     * to the workspace (into a matching category folder when auto-categorize is on, or
+     * directly onto the workspace otherwise) and rebinds the UI immediately.
      *
-     * @param packageName The package name of the newly installed app
-     * @param user The user handle for the app
-     * @param modelWriter The ModelWriter to use for database operations
-     * @param dataModel The BgDataModel to search for existing folders
+     * Called from the model thread while deck layout is enabled.
      */
     fun addNewlyInstalledApp(
         packageName: String,
         user: UserHandle,
-        modelWriter: ModelWriter,
+        taskController: ModelTaskController,
         dataModel: BgDataModel,
     ) {
-        // Get app info from LauncherApps directly (app might not be in all apps list yet)
+        // Private Space apps cannot live on the workspace
+        if (isPrivateSpaceUser(context, user)) return
+
         val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return
-        val activityInfo = launcherApps.getActivityList(packageName, user).firstOrNull() ?: return
-        val appInfo = AppInfo(context, activityInfo, user)
+        val activities = launcherApps.getActivityList(packageName, user)
+        if (activities.isEmpty()) return
 
-        val workspaceItem = appInfo.makeWorkspaceItem(context) ?: return
-        if (shortcutExists(dataModel, workspaceItem.intent, user)) return
+        val autoCategorize = PreferenceManager2.getInstance(context).deckAutoCategorize.firstCached()
+        val modelWriter = taskController.getModelWriter()
+        val iconCache = taskController.iconCache
+        val idp = InvariantDeviceProfile.INSTANCE.get(context)
+        val model = LauncherAppState.getInstance(context).model
+        val itemSpaceFinder = WorkspaceItemSpaceFinder(dataModel, idp, model)
 
-        val category = resolveCategory(appInfo, packageName)
-        val existingFolder = category?.let { findFolderByCategory(dataModel, it) }
+        val addedTopLevelItems = ArrayList<ItemInfo>()
+        val addedScreens = IntArray()
+        var modifiedExistingFolder = false
 
-        if (existingFolder != null) {
-            synchronized(dataModel) {
-                // Folder items are ordered by rank; the new item goes last
-                val rank = (existingFolder.getContents().maxOfOrNull { it.rank } ?: -1) + 1
-                workspaceItem.rank = rank
-                existingFolder.add(workspaceItem)
-                modelWriter.addOrMoveItemInDatabase(
-                    workspaceItem,
-                    existingFolder.id,
-                    0,
-                    rank % 4,
-                    rank / 4,
-                )
+        synchronized(dataModel) {
+            val workspaceScreens = dataModel.itemsIdMap.collectWorkspaceScreens(context)
+
+            for (activityInfo in activities) {
+                val appInfo = AppInfo(context, activityInfo, user)
+                val workspaceItem = appInfo.makeWorkspaceItem(context) ?: continue
+                if (shortcutExists(dataModel, workspaceItem.intent, user)) continue
+
+                iconCache.getTitleAndIcon(workspaceItem, DEFAULT_LOOKUP_FLAG)
+
+                val existingFolder = if (autoCategorize) {
+                    resolveCategory(appInfo, packageName)?.let { findFolderByCategory(dataModel, it) }
+                } else {
+                    null
+                }
+
+                if (existingFolder != null) {
+                    // Folder items are ordered by rank; the new item goes last
+                    val rank = (existingFolder.getContents().maxOfOrNull { it.rank } ?: -1) + 1
+                    workspaceItem.rank = rank
+                    existingFolder.add(workspaceItem)
+                    modelWriter.addOrMoveItemInDatabase(
+                        workspaceItem,
+                        existingFolder.id,
+                        0,
+                        rank % 4,
+                        rank / 4,
+                    )
+                    modifiedExistingFolder = true
+                } else {
+                    val coords = itemSpaceFinder.findSpaceForItem(
+                        workspaceScreens,
+                        addedScreens,
+                        addedTopLevelItems,
+                        workspaceItem.spanX,
+                        workspaceItem.spanY,
+                        context,
+                    )
+                    modelWriter.addItemToDatabase(
+                        workspaceItem,
+                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                        coords[0],
+                        coords[1],
+                        coords[2],
+                    )
+                    addedTopLevelItems.add(workspaceItem)
+                }
             }
-        } else {
-            // No matching folder, add directly to the workspace
-            ItemInstallQueue.INSTANCE.get(context).queueItem(packageName, user)
+        }
+
+        if (modifiedExistingFolder) {
+            MAIN_EXECUTOR.execute { model.forceReload() }
+        } else if (addedTopLevelItems.isNotEmpty()) {
+            taskController.scheduleCallbackTask { cb -> cb.bindItemsAdded(addedTopLevelItems) }
         }
     }
 
@@ -249,6 +303,7 @@ class LawndeckManager(private val context: Context) {
         private const val TAG = "LawndeckManager"
         private const val BACKUP_DEFAULT = "bk"
         private const val BACKUP_LAWNDECK = "lawndeck"
+        private val DB_SIDE_SUFFIXES = listOf("-journal", "-wal", "-shm")
 
         private const val KEY_COLUMNS = "columns"
         private const val KEY_ROWS = "rows"

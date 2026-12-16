@@ -561,20 +561,11 @@ public abstract class DragController<T extends ActivityContext>
                     dropTarget.onDrop(mDragObject, mOptions);
                 }
                 accepted = true;
-                if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout()) && dropTarget instanceof DeleteDropTarget &&
-                        isNeedCancelDrag(mDragObject.dragInfo)) {
-                    cancelDrag();
-                }
             }
 
             final View dropTargetAsView = dropTarget.getDropView();
             dispatchDropComplete(dropTargetAsView, accepted);
         }
-    }
-
-    private boolean isNeedCancelDrag(ItemInfo item){
-        return (item.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION ||
-                item.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER);
     }
 
     private DropTarget findDropTarget(final int x, final int y) {

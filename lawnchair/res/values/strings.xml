@@ -950,6 +950,8 @@
     <string name="deck_restoring_layout">Restoring previous layout…</string>
     <string name="deck_categorizing_apps">Categorizing apps…</string>
     <string name="deck_adding_apps">Adding apps to home screen…</string>
+    <string name="deck_auto_categorize_label">Group apps into folders</string>
+    <string name="deck_auto_categorize_description">Automatically organize apps into category folders in Deck mode. When off, apps are placed directly on the home screen.</string>
 
     <string name="auto_add_shortcuts_label">Add new apps to home screen</string>
 

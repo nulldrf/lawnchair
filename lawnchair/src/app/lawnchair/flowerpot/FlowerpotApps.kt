@@ -40,17 +40,16 @@ class FlowerpotApps(private val context: Context, private val pot: Flowerpot) {
         val validAppList = appList?.filterNotNull() ?: emptyList()
         val categoryTitle = pot.displayName
 
-        val appInfoMap = validAppList
-            .mapNotNull { it.targetPackage?.let { packageName -> packageName to it } }
-            .toMap()
-
-        val validPackages = appInfoMap.keys.filter { packageName ->
-            matchesRules(packageName, appInfoMap[packageName]!!)
-        }
-
-        validPackages.forEach { packageName ->
-            categorizedApps.getOrPut(categoryTitle) { mutableListOf() }
-                .add(appInfoMap[packageName]!!)
+        val ruleMatchCache = mutableMapOf<String, Boolean>()
+        validAppList.forEach { appInfo ->
+            val packageName = appInfo.targetPackage ?: return@forEach
+            val matches = ruleMatchCache.getOrPut(packageName) {
+                matchesRules(packageName, appInfo)
+            }
+            if (matches) {
+                categorizedApps.getOrPut(categoryTitle) { mutableListOf() }
+                    .add(appInfo)
+            }
         }
     }
 

@@ -115,8 +115,13 @@ public class SessionCommitReceiver extends BroadcastReceiver {
             return false;
         }
         PreferenceManager2 prefs2 = PreferenceManager2.getInstance(context);
-        if (PreferenceCacheExtensionsKt.firstCached(prefs2.getLockHomeScreen())
-                && !PreferenceCacheExtensionsKt.firstCached(prefs2.getDeckLayout())) {
+        if (PreferenceCacheExtensionsKt.firstCached(prefs2.getDeckLayout())) {
+            // In Deck layout mode, PackageUpdatedTask + LawndeckManager owns placing
+            // newly installed apps (handling categorization, flat mode, and multi-activity
+            // packages) without racing with SessionCommitReceiver.
+            return false;
+        }
+        if (PreferenceCacheExtensionsKt.firstCached(prefs2.getLockHomeScreen())) {
             return false;
         }
         return LauncherPrefs.getPrefs(context).getBoolean(ADD_ICON_PREFERENCE_KEY, true);

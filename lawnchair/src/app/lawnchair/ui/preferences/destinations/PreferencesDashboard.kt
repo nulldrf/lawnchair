@@ -414,6 +414,7 @@ fun PreferencesDashboard(
     val labelAbout = stringResource(R.string.about_label)
 
     val deckLayout = prefs2.deckLayout.getAdapter()
+    val deckAutoCategorizeAdapter = prefs2.deckAutoCategorize.getAdapter()
     val isSmartspaceEnabled = prefs2.enableSmartspace.firstCached()
 
     // General state
@@ -693,6 +694,7 @@ fun PreferencesDashboard(
             if (visible) add(SearchableEntry(label, kw, labelHomeScreen, R.drawable.ic_home_screen, HomeScreen, sk, toggle))
         }
         h(stringResource(R.string.layout), "home layout lawndeck default deck drawerless no app drawer all apps home", ScrollKeys.HOME_LAYOUT)
+        h(stringResource(R.string.deck_auto_categorize_label), "deck group apps folders flat categorize", ScrollKeys.HOME_LAYOUT, visible = deckLayout.state.value, toggle = deckAutoCategorizeAdapter.toToggle())
         h(stringResource(R.string.auto_add_shortcuts_label), "add new apps home screen auto install", ScrollKeys.AUTO_ADD_SHORTCUTS, visible = !deckLayout.state.value, toggle = if (!lockHomeScreenAdapter.state.value) addIconToHomeAdapter.toToggle() else null)
         h(stringResource(R.string.gesture_double_tap), "double tap home screen gesture", ScrollKeys.HOME_DOUBLE_TAP)
         h(stringResource(R.string.infinite_scrolling_label), "loop pages wrap around infinite", ScrollKeys.INFINITE_SCROLLING, toggle = infiniteScrollingAdapter.toToggle())
@@ -861,7 +863,7 @@ fun PreferencesDashboard(
             if (visible && !isPhoneLandscape) add(SearchableEntry(label, kw, "$labelSearchBar › $labelDock", R.drawable.ic_search, Search(SearchRoute.DOCK_SEARCH), sk, toggle))
         }
         fun sa(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
-            if (visible) add(SearchableEntry(label, kw, "$labelSearchBar › $labelAppDrawer", R.drawable.ic_search, Search(SearchRoute.DRAWER_SEARCH), sk, toggle))
+            if (visible && !deckLayout.state.value) add(SearchableEntry(label, kw, "$labelSearchBar › $labelAppDrawer", R.drawable.ic_search, Search(SearchRoute.DRAWER_SEARCH), sk, toggle))
         }
         sd(stringResource(R.string.hotseat_mode_label), "search bar widget google lawnchair disabled dock mode", ScrollKeys.DOCK_SEARCH_MODE, visible = isHotseatEnabled)
         sd(stringResource(R.string.search_provider), "search engine google duckduckgo bing startpage dock", ScrollKeys.DOCK_SEARCH_PROVIDER, visible = isHotseatEnabled && isLawnchairHotseat)
@@ -1092,31 +1094,36 @@ fun PreferencesDashboard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val appsAndSearchCount = if (showAppDrawerCategory) 2 else 1
-            PreferenceGroup {
-                ExpandAndShrink(visible = showAppDrawerCategory) {
-                    DashboardCategory(
-                        label = labelAppDrawer,
-                        description = descAppDrawer,
-                        iconResource = R.drawable.ic_apps,
-                        onNavigate = { onNavigate(AppDrawer) },
-                        isSelected = currentRoute is AppDrawer,
-                        shapes = segmentedItemShapes(index = 0, count = appsAndSearchCount),
-                        isDarkTheme = isDarkTheme,
-                    )
+            val showSearchCategory = !(deckLayout.state.value && isPhoneLandscape)
+            val appsAndSearchCount = (if (showAppDrawerCategory) 1 else 0) + (if (showSearchCategory) 1 else 0)
+            if (appsAndSearchCount > 0) {
+                PreferenceGroup {
+                    ExpandAndShrink(visible = showAppDrawerCategory) {
+                        DashboardCategory(
+                            label = labelAppDrawer,
+                            description = descAppDrawer,
+                            iconResource = R.drawable.ic_apps,
+                            onNavigate = { onNavigate(AppDrawer) },
+                            isSelected = currentRoute is AppDrawer,
+                            shapes = segmentedItemShapes(index = 0, count = appsAndSearchCount),
+                            isDarkTheme = isDarkTheme,
+                        )
+                    }
+                    ExpandAndShrink(visible = showSearchCategory) {
+                        DashboardCategory(
+                            label = labelSearchBar,
+                            description = descSearchBar,
+                            iconResource = R.drawable.ic_search,
+                            onNavigate = { onNavigate(Search()) },
+                            isSelected = currentRoute is Search,
+                            shapes = segmentedItemShapes(
+                                index = if (showAppDrawerCategory) 1 else 0,
+                                count = appsAndSearchCount,
+                            ),
+                            isDarkTheme = isDarkTheme,
+                        )
+                    }
                 }
-                DashboardCategory(
-                    label = labelSearchBar,
-                    description = descSearchBar,
-                    iconResource = R.drawable.ic_search,
-                    onNavigate = { onNavigate(Search()) },
-                    isSelected = currentRoute is Search,
-                    shapes = segmentedItemShapes(
-                        index = if (showAppDrawerCategory) 1 else 0,
-                        count = appsAndSearchCount,
-                    ),
-                    isDarkTheme = isDarkTheme,
-                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

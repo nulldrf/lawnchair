@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogProperties
 import app.lawnchair.deck.LawndeckManager
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.components.controls.SwitchPreferenceWithPreview
@@ -122,6 +123,9 @@ fun HomeLayoutSettings(
                 try {
                     if (newValue) {
                         prefs2.swipeUpGestureHandler.set(GestureHandlerConfig.NoOp)
+                        if (prefs2.hotseatQsbProvider.firstCached() == app.lawnchair.qsb.providers.AppSearch) {
+                            prefs2.hotseatQsbProvider.set(app.lawnchair.qsb.providers.Google)
+                        }
                         prefs2.deckLayout.set(true)
                         addNewAppToHome.onChange(true)
                         deckManager.enableLawndeck { message ->

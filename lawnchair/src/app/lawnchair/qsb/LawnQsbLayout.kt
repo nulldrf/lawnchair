@@ -269,11 +269,17 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
             context: Context,
             provider: QsbSearchProvider,
         ): QsbSearchProvider {
+            val isDeckLayout = PreferenceManager2.getInstance(context).deckLayout.firstCached()
+            if (isDeckLayout && provider == AppSearch) {
+                return app.lawnchair.qsb.providers.Google
+            }
             return if (provider == AppSearch ||
                 resolveIntent(context, provider.createSearchIntent()) ||
                 resolveIntent(context, provider.createWebsiteIntent())
             ) {
                 provider
+            } else if (isDeckLayout) {
+                app.lawnchair.qsb.providers.Google
             } else {
                 AppSearch
             }

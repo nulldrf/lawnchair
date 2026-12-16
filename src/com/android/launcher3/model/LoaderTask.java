@@ -410,6 +410,18 @@ public class LoaderTask implements Runnable {
                     restoreEventLogger.reportLauncherRestoreResults();
                 }
             }
+            if (app.lawnchair.preferences2.PreferenceCacheExtensionsKt.firstCached(
+                    app.lawnchair.preferences2.PreferenceManager2.INSTANCE.get(mContext)
+                            .getDeckLayout())) {
+                mModel.enqueueModelUpdateTask(
+                        new app.lawnchair.deck.AddAllAppsToWorkspaceTask(null, changed -> {
+                            if (Boolean.TRUE.equals(changed)) {
+                                com.android.launcher3.util.Executors.MAIN_EXECUTOR
+                                        .execute(mModel::forceReload);
+                            }
+                            return kotlin.Unit.INSTANCE;
+                        }));
+            }
         } catch (CancellationException e) {
             // Loader stopped, ignore
             FileLog.w(TAG, "LoaderTask cancelled");

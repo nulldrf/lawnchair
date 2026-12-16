@@ -103,6 +103,11 @@ public class DeleteDropTarget extends ButtonDropTarget {
 
     @Override
     protected boolean supportsDrop(ItemInfo info) {
+        if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())
+                && app.lawnchair.deck.AddAllAppsToWorkspaceTaskKt.isProtectedDeckItem(
+                        getContext(), info)) {
+            return false;
+        }
         return true;
     }
 
@@ -119,14 +124,15 @@ public class DeleteDropTarget extends ButtonDropTarget {
         }
     }
 
-    private boolean isCanDrop(ItemInfo item){
-        return !(item.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION ||
-                item.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER);
-    }
-
     private boolean canRemove(ItemInfo item) {
-        boolean isDeckLayoutFirst = PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout());
-        return isDeckLayoutFirst ? isCanDrop(item) : item.id != ItemInfo.NO_ID;
+        if (item.id == ItemInfo.NO_ID) {
+            return false;
+        }
+        if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
+            return !app.lawnchair.deck.AddAllAppsToWorkspaceTaskKt.isProtectedDeckItem(
+                    getContext(), item);
+        }
+        return true;
     }
 
     /**
@@ -169,7 +175,7 @@ public class DeleteDropTarget extends ButtonDropTarget {
         // because we already remove the drag view from the folder (if the drag originated from
         // a folder) in Folder.beginDrag()
         CharSequence announcement = getContext().getString(R.string.item_removed);
-        if (!PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
+        if (canRemove(item)) {
             mDropTargetHandler.onAccessibilityDelete(view, item, announcement);
         }
     }

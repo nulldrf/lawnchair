@@ -468,14 +468,13 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                 dataModel.widgetsModel.update(new PackageUserKey(packages[i], mUser));
             }
             taskController.bindUpdatedWidgets(dataModel);
-            
+
             // If deck layout is enabled, add newly installed apps to workspace with categorization
             PreferenceManager2 pref2 = PreferenceManager2.INSTANCE.get(context);
             if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
                 LawndeckManager deckManager = new LawndeckManager(context);
-                ModelWriter modelWriter = taskController.getModelWriter();
                 for (int i = 0; i < packageCount; i++) {
-                    deckManager.addNewlyInstalledApp(packages[i], mUser, modelWriter, dataModel);
+                    deckManager.addNewlyInstalledApp(packages[i], mUser, taskController, dataModel);
                 }
             } else if (com.android.launcher3.SessionCommitReceiver.isEnabled(context, mUser)) {
                 // Ensure newly installed apps from any source (Play Store, Package Installer,
@@ -486,6 +485,20 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                     List<LauncherActivityInfo> activities = activitiesLists.get(packages[i]);
                     if (activities != null && !activities.isEmpty()) {
                         installQueue.queueItem(packages[i], mUser);
+                    }
+                }
+            }
+        } else if (mOp == OP_UPDATE) {
+            PreferenceManager2 pref2 = PreferenceManager2.INSTANCE.get(context);
+            if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
+                final LauncherApps launcherApps = context.getSystemService(LauncherApps.class);
+                if (launcherApps != null) {
+                    LawndeckManager deckManager = new LawndeckManager(context);
+                    for (int i = 0; i < packageCount; i++) {
+                        if (launcherApps.isPackageEnabled(packages[i], mUser)) {
+                            deckManager.addNewlyInstalledApp(
+                                    packages[i], mUser, taskController, dataModel);
+                        }
                     }
                 }
             }

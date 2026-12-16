@@ -88,12 +88,23 @@ fun ThemedIconsPreferences(
     val drawerThemedIconsAdapter = prefs.drawerThemedIcons.getAdapter()
     val themedIconPackAdapter = prefs.themedIconPackPackage.getAdapter()
     val forceMonochromeAdapter = prefs.forceIconMonochrome.getAdapter()
+    val deckLayoutAdapter = prefs.deckLayout.getAdapter()
     val scrollState = rememberPreferenceScrollState()
 
-    val currentState = ThemedIconsState.getForSettings(
+    val rawState = ThemedIconsState.getForSettings(
         themedIcons = themedIconsAdapter.state.value,
         drawerThemedIcons = drawerThemedIconsAdapter.state.value,
     )
+    val currentState = if (deckLayoutAdapter.state.value && rawState == ThemedIconsState.HomeAndDrawer) {
+        ThemedIconsState.Home
+    } else {
+        rawState
+    }
+    val visibleStates = if (deckLayoutAdapter.state.value) {
+        ThemedIconsState.entries.filterNot { it == ThemedIconsState.HomeAndDrawer }
+    } else {
+        ThemedIconsState.entries
+    }
 
     val preferenceInteractor = LocalPreferenceInteractor.current
     val themedIconPacks by preferenceInteractor.themedIconPacks.collectAsStateWithLifecycle()
@@ -110,7 +121,7 @@ fun ThemedIconsPreferences(
         modifier = modifier,
     ) {
         PreferenceGroup {
-            ThemedIconsState.entries.forEach { state ->
+            visibleStates.forEach { state ->
                 val isSelected = currentState == state
                 PreferenceTemplate(
                     title = { Text(text = stringResource(id = state.labelResourceId)) },

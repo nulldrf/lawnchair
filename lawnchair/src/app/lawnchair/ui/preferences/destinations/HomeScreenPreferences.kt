@@ -108,6 +108,14 @@ fun HomeScreenPreferences(
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
             val addIconToHomeAdapter = prefs2.addIconToHome.getAdapter()
             val isDeckLayoutAdapter = prefs2.deckLayout.getAdapter()
+            val deckAutoCategorizeAdapter = prefs2.deckAutoCategorize.getAdapter()
+            ExpandAndShrink(visible = isDeckLayoutAdapter.state.value) {
+                SwitchPreference(
+                    adapter = deckAutoCategorizeAdapter,
+                    label = stringResource(id = R.string.deck_auto_categorize_label),
+                    description = stringResource(id = R.string.deck_auto_categorize_description),
+                )
+            }
             ExpandAndShrink(visible = !isDeckLayoutAdapter.state.value) {
                 ScrollAnchor(ScrollKeys.AUTO_ADD_SHORTCUTS, scrollState) {
                     SwitchPreference(

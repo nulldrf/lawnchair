@@ -292,6 +292,14 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         if (isHomeLocked(context)) {
             return null;
         }
+        android.content.Context androidContext = context.asContext();
+        if (app.lawnchair.preferences2.PreferenceCacheExtensionsKt.firstCached(
+                app.lawnchair.preferences2.PreferenceManager2.INSTANCE.get(androidContext)
+                        .getDeckLayout())
+                && app.lawnchair.deck.AddAllAppsToWorkspaceTaskKt.isProtectedDeckItem(
+                        androidContext, itemInfo)) {
+            return null;
+        }
         return new RemoveApp<>(context, itemInfo, originalView);
     };
 

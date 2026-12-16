@@ -1,13 +1,17 @@
 package app.lawnchair.deck
 
+import android.content.Context
 import android.content.Intent
 import android.os.UserHandle
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.util.categorizeAppsWithSystemAndGoogle
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
+import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
 import com.android.launcher3.model.AllAppsList
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelTaskController
@@ -15,17 +19,22 @@ import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.pm.UserCache
 import com.android.launcher3.util.IntArray
 import com.android.launcher3.util.PackageManagerHelper
 
 /**
- * Model task that populates the workspace with installed apps for the deck layout.
+ * Model task that populates (or reconciles) the workspace with installed apps for the deck layout.
  *
- * Apps already present on the workspace are skipped, so this also serves as a
- * reconcile step after restoring a deck snapshot: it only adds apps that were
- * installed while the deck was disabled. New apps join an existing folder with a
- * matching category name when there is one; otherwise categories with multiple
- * apps become new folders and single-app categories go directly on the workspace.
+ * Private Space apps are excluded because Launcher3 forbids Private Space items on the workspace.
+ * Apps already present on the workspace are skipped, so this also serves as an idempotent
+ * reconcile step after restoring a deck snapshot or loading the workspace: it only adds apps
+ * that are currently missing.
+ *
+ * When [PreferenceManager2.deckAutoCategorize] is enabled, new apps join an existing folder with
+ * a matching category name when there is one; otherwise categories with multiple apps become new
+ * folders and single-app categories go directly on the workspace. When disabled (flat mode), all
+ * missing apps are placed directly on the workspace in alphabetical order without folders.
  *
  * [onComplete] is always invoked exactly once, with `true` if anything was added.
  */
@@ -53,20 +62,55 @@ class AddAllAppsToWorkspaceTask(
         apps: AllAppsList,
     ): Boolean {
         val context = taskController.context
+        val eligibleApps = apps.data.toList().filterNot { isPrivateSpaceUser(context, it.user) }
+        if (eligibleApps.isEmpty()) return false
 
-        onProgress?.invoke(context.getString(R.string.deck_categorizing_apps))
-        val categorizedApps = categorizeAppsWithSystemAndGoogle(apps.data.toList(), context)
-        if (categorizedApps.isEmpty()) return false
-
-        onProgress?.invoke(context.getString(R.string.deck_adding_apps))
-
+        val autoCategorize = PreferenceManager2.getInstance(context).deckAutoCategorize.firstCached()
         val idp = InvariantDeviceProfile.INSTANCE.get(context)
         val model = LauncherAppState.getInstance(context).model
         val itemSpaceFinder = WorkspaceItemSpaceFinder(dataModel, idp, model)
+        val iconCache = taskController.iconCache
 
         val addedItems = ArrayList<ItemInfo>()
         val addedScreens = IntArray()
         var modifiedExistingFolders = false
+
+        if (!autoCategorize) {
+            onProgress?.invoke(context.getString(R.string.deck_adding_apps))
+            val sortedApps = eligibleApps.sortedBy { it.title?.toString()?.lowercase().orEmpty() }
+            synchronized(dataModel) {
+                val workspaceScreens = dataModel.itemsIdMap.collectWorkspaceScreens(context)
+                val modelWriter = taskController.getModelWriter()
+                sortedApps.forEach { app ->
+                    val item = app.makeWorkspaceItem(context) ?: return@forEach
+                    if (shortcutExists(dataModel, item.intent, item.user)) return@forEach
+                    iconCache.getTitleAndIcon(item, DEFAULT_LOOKUP_FLAG)
+                    val coords = itemSpaceFinder.findSpaceForItem(
+                        workspaceScreens,
+                        addedScreens,
+                        addedItems,
+                        item.spanX,
+                        item.spanY,
+                        context,
+                    )
+                    modelWriter.addItemToDatabase(
+                        item,
+                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                        coords[0],
+                        coords[1],
+                        coords[2],
+                    )
+                    addedItems.add(item)
+                }
+            }
+            return addedItems.isNotEmpty()
+        }
+
+        onProgress?.invoke(context.getString(R.string.deck_categorizing_apps))
+        val categorizedApps = categorizeAppsWithSystemAndGoogle(eligibleApps, context)
+        if (categorizedApps.isEmpty()) return false
+
+        onProgress?.invoke(context.getString(R.string.deck_adding_apps))
 
         synchronized(dataModel) {
             val workspaceScreens = dataModel.itemsIdMap.collectWorkspaceScreens(context)
@@ -77,6 +121,7 @@ class AddAllAppsToWorkspaceTask(
                 val newItems = categoryApps
                     .mapNotNull { it.makeWorkspaceItem(context) }
                     .filterNot { shortcutExists(dataModel, it.intent, it.user) }
+                    .onEach { iconCache.getTitleAndIcon(it, DEFAULT_LOOKUP_FLAG) }
                 if (newItems.isEmpty()) return@forEach
 
                 val existingFolder = findFolderByCategory(dataModel, category)
@@ -162,6 +207,12 @@ class AddAllAppsToWorkspaceTask(
     }
 }
 
+/** Returns true if [user] is Android's Private Space profile. */
+fun isPrivateSpaceUser(context: Context, user: UserHandle?): Boolean {
+    if (user == null) return false
+    return UserCache.getInstance(context).getUserInfo(user).isPrivate()
+}
+
 /** Returns the workspace folder whose title matches the given category, if any. */
 internal fun findFolderByCategory(dataModel: BgDataModel, category: String): FolderInfo? {
     synchronized(dataModel) {
@@ -175,16 +226,15 @@ internal fun findFolderByCategory(dataModel: BgDataModel, category: String): Fol
 }
 
 /**
- * Returns true if the shortcut already exists on the workspace (or inside a folder).
- * Based on AddWorkspaceItemsTask.shortcutExists
+ * Counts how many workspace items (including inside folders) match the given [intent] and [user].
  */
-internal fun shortcutExists(
+fun countMatchingWorkspaceItems(
     dataModel: BgDataModel,
     intent: Intent?,
     user: UserHandle,
-): Boolean {
+): Int {
     if (intent == null) {
-        return true
+        return 0
     }
 
     val compPkgName: String?
@@ -207,6 +257,7 @@ internal fun shortcutExists(
     }
 
     val isLauncherAppTarget = PackageManagerHelper.isLauncherAppTarget(intent)
+    var count = 0
 
     synchronized(dataModel) {
         dataModel.itemsIdMap.forEach { existingItem ->
@@ -217,7 +268,8 @@ internal fun shortcutExists(
                     copyIntent.sourceBounds = intent.sourceBounds
                     val s = copyIntent.toUri(0)
                     if (intentWithPkg == s || intentWithoutPkg == s) {
-                        return true
+                        count++
+                        return@forEach
                     }
 
                     // Check for existing promise icon with same package name
@@ -228,11 +280,40 @@ internal fun shortcutExists(
                         compPkgName != null &&
                         compPkgName == existingItem.targetComponent!!.packageName
                     ) {
-                        return true
+                        count++
                     }
                 }
             }
         }
     }
-    return false
+    return count
+}
+
+/**
+ * Returns true if [item] must not be removed from the workspace in Deck mode:
+ * folders are always protected, and apps are protected when they are the only
+ * remaining copy of that (intent, user) on the workspace (duplicates can be removed).
+ */
+fun isProtectedDeckItem(context: Context, item: ItemInfo): Boolean {
+    if (item.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER) return true
+    if (item.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) return false
+    if (item.id == ItemInfo.NO_ID) return false
+    val workspaceItem = item as? WorkspaceItemInfo ?: return true
+    val dataModel = LauncherAppState.getInstance(context).model.getBgDataModel()
+    return countMatchingWorkspaceItems(dataModel, workspaceItem.intent, workspaceItem.user) <= 1
+}
+
+/**
+ * Returns true if the shortcut already exists on the workspace (or inside a folder).
+ * Based on AddWorkspaceItemsTask.shortcutExists
+ */
+internal fun shortcutExists(
+    dataModel: BgDataModel,
+    intent: Intent?,
+    user: UserHandle,
+): Boolean {
+    if (intent == null) {
+        return true
+    }
+    return countMatchingWorkspaceItems(dataModel, intent, user) > 0
 }

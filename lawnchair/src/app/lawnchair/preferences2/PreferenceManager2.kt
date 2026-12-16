@@ -1093,6 +1093,11 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadIcons() },
     )
 
+    val deckAutoCategorize = preference(
+        key = booleanPreferencesKey(name = "deck_auto_categorize"),
+        defaultValue = true,
+    )
+
     val enableLabelInDock = preference(
         key = booleanPreferencesKey(name = "enable_label_dock"),
         defaultValue = false,

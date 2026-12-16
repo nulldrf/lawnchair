@@ -98,15 +98,25 @@ fun SearchProviderPreferences(
     val context = LocalContext.current
     val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val bottomSheetHandler = LocalBottomSheetHandler.current
-    val adapter = preferenceManager2().hotseatQsbProvider.getAdapter()
-    val forceWebsiteAdapter = preferenceManager2().hotseatQsbForceWebsite.getAdapter()
+    val prefs2 = preferenceManager2()
+    val deckLayout = prefs2.deckLayout.getAdapter()
+    val adapter = prefs2.hotseatQsbProvider.getAdapter()
+    val forceWebsiteAdapter = prefs2.hotseatQsbForceWebsite.getAdapter()
     val currentProvider = adapter.state.value
 
-    val allProviders = remember { QsbSearchProvider.values() }
-    var installedMap by remember(context) {
+    val allProviders = remember(deckLayout.state.value) {
+        QsbSearchProvider.values().let { providers ->
+            if (deckLayout.state.value) {
+                providers.filterNot { it == app.lawnchair.qsb.providers.AppSearch }
+            } else {
+                providers
+            }
+        }
+    }
+    var installedMap by remember(context, allProviders) {
         mutableStateOf(allProviders.associateWith { it.isDownloaded(context) })
     }
-    LifecycleResumeEffect(context) {
+    LifecycleResumeEffect(context, allProviders) {
         installedMap = allProviders.associateWith { it.isDownloaded(context) }
         onPauseOrDispose {}
     }

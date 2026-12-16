@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <app.lawnchair.views.EditModeOverlayView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/edit_mode_overlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -9,7 +8,7 @@
     android:clipToPadding="false"
     android:visibility="gone">
 
-    <!-- Top bar: default home icon (centered) and remove-page drop target pill -->
+    <!-- Top bar: larger default home icon positioned closer to the centered preview -->
     <FrameLayout
         android:id="@+id/edit_mode_top_bar"
         android:layout_width="match_parent"
@@ -20,51 +19,19 @@
 
         <ImageButton
             android:id="@+id/edit_mode_default_home_button"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="4dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/edit_mode_page_strip_set_home"
             android:padding="10dp"
-            android:scaleType="centerInside"
+            android:scaleType="fitCenter"
             android:src="@drawable/ic_home_screen"
-            app:tint="@android:color/white" />
-
-        <LinearLayout
-            android:id="@+id/edit_mode_remove_target"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_edit_mode_remove_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="18dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/edit_mode_remove_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_symbol_delete"
-                app:tint="@android:color/white" />
-
-            <TextView
-                android:id="@+id/edit_mode_remove_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/edit_mode_remove_page"
-                android:textColor="@android:color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:tint="@android:color/white" />
     </FrameLayout>
 
-    <!-- Bottom quick-actions bar: Wallpaper, Widgets, Home settings -->
+    <!-- Bottom quick-actions bar: Wallpaper & style, Widgets, Home settings -->
     <LinearLayout
         android:id="@+id/edit_mode_bottom_bar"
         android:layout_width="match_parent"
@@ -89,13 +56,15 @@
             android:paddingBottom="8dp">
 
             <ImageView
+                android:id="@+id/edit_mode_wallpaper_icon"
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_wallpaper"
-                app:tint="@android:color/white" />
+                android:tint="@android:color/white" />
 
             <TextView
+                android:id="@+id/edit_mode_wallpaper_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -123,13 +92,15 @@
             android:paddingBottom="8dp">
 
             <ImageView
+                android:id="@+id/edit_mode_widgets_icon"
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_widget"
-                app:tint="@android:color/white" />
+                android:tint="@android:color/white" />
 
             <TextView
+                android:id="@+id/edit_mode_widgets_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -157,13 +128,15 @@
             android:paddingBottom="8dp">
 
             <ImageView
+                android:id="@+id/edit_mode_settings_icon"
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_home_settings"
-                app:tint="@android:color/white" />
+                android:tint="@android:color/white" />
 
             <TextView
+                android:id="@+id/edit_mode_settings_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"

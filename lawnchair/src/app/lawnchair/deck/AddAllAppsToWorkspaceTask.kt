@@ -317,3 +317,199 @@ internal fun shortcutExists(
     }
     return countMatchingWorkspaceItems(dataModel, intent, user) > 0
 }
+
+/**
+ * Detaches all desktop folders into individual app icons directly on the home screen.
+ * Hotseat/dock items are left untouched.
+ */
+internal class UngroupDeckFoldersTask(
+    private val onComplete: ((changed: Boolean) -> Unit)? = null,
+) : LauncherModel.ModelUpdateTask {
+
+    override fun execute(
+        taskController: ModelTaskController,
+        dataModel: BgDataModel,
+        apps: AllAppsList,
+    ) {
+        var changed = false
+        try {
+            changed = ungroupFolders(taskController, dataModel)
+        } finally {
+            onComplete?.invoke(changed)
+        }
+    }
+
+    private fun ungroupFolders(
+        taskController: ModelTaskController,
+        dataModel: BgDataModel,
+    ): Boolean {
+        val context = taskController.context
+        val idp = InvariantDeviceProfile.INSTANCE.get(context)
+        val model = LauncherAppState.getInstance(context).model
+        val itemSpaceFinder = WorkspaceItemSpaceFinder(dataModel, idp, model)
+        val modelWriter = taskController.getModelWriter()
+
+        val addedItems = ArrayList<ItemInfo>()
+        val addedScreens = IntArray()
+
+        synchronized(dataModel) {
+            val folders = ArrayList<FolderInfo>()
+            dataModel.itemsIdMap.forEach { item ->
+                if (item is FolderInfo &&
+                    item.container == LauncherSettings.Favorites.CONTAINER_DESKTOP
+                ) {
+                    folders.add(item)
+                }
+            }
+            if (folders.isEmpty()) return false
+
+            val workspaceScreens = dataModel.itemsIdMap.collectWorkspaceScreens(context)
+
+            folders.forEach { folder ->
+                val children = folder.getContents().toList().sortedBy { it.rank }
+                val folderScreen = folder.screenId
+                val folderCellX = folder.cellX
+                val folderCellY = folder.cellY
+
+                folder.getContents().clear()
+                modelWriter.deleteItemFromDatabase(folder, "Deck flat mode ungroup")
+
+                children.forEachIndexed { index, child ->
+                    child.rank = 0
+                    if (index == 0) {
+                        modelWriter.moveItemInDatabase(
+                            child,
+                            LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                            folderScreen,
+                            folderCellX,
+                            folderCellY,
+                        )
+                    } else {
+                        val coords = itemSpaceFinder.findSpaceForItem(
+                            workspaceScreens,
+                            addedScreens,
+                            addedItems,
+                            child.spanX,
+                            child.spanY,
+                            context,
+                        )
+                        modelWriter.moveItemInDatabase(
+                            child,
+                            LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                            coords[0],
+                            coords[1],
+                            coords[2],
+                        )
+                    }
+                    addedItems.add(child)
+                }
+            }
+        }
+        return true
+    }
+}
+
+/**
+ * Groups unfoldered desktop app icons into category folders (matching existing folders
+ * or creating new ones for categories with 2+ apps).
+ */
+internal class GroupDeckAppsIntoFoldersTask(
+    private val onComplete: ((changed: Boolean) -> Unit)? = null,
+) : LauncherModel.ModelUpdateTask {
+
+    override fun execute(
+        taskController: ModelTaskController,
+        dataModel: BgDataModel,
+        apps: AllAppsList,
+    ) {
+        var changed = false
+        try {
+            changed = groupApps(taskController, dataModel, apps)
+        } finally {
+            onComplete?.invoke(changed)
+        }
+    }
+
+    private fun groupApps(
+        taskController: ModelTaskController,
+        dataModel: BgDataModel,
+        apps: AllAppsList,
+    ): Boolean {
+        val context = taskController.context
+        val eligibleApps = apps.data.toList().filterNot { isPrivateSpaceUser(context, it.user) }
+        val categorizedApps = categorizeAppsWithSystemAndGoogle(eligibleApps, context)
+        if (categorizedApps.isEmpty()) return false
+
+        val categoryByComponentUser = HashMap<Pair<android.content.ComponentName, UserHandle>, String>()
+        categorizedApps.forEach { (category, appList) ->
+            appList.forEach { app ->
+                val component = app.componentName ?: return@forEach
+                categoryByComponentUser[component to app.user] = category
+            }
+        }
+
+        val modelWriter = taskController.getModelWriter()
+        var changed = false
+
+        synchronized(dataModel) {
+            val groupedDesktopApps = LinkedHashMap<String, MutableList<WorkspaceItemInfo>>()
+            dataModel.itemsIdMap.forEach { item ->
+                if (item is WorkspaceItemInfo &&
+                    item.container == LauncherSettings.Favorites.CONTAINER_DESKTOP &&
+                    item.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                ) {
+                    val component = item.targetComponent ?: return@forEach
+                    val category = categoryByComponentUser[component to item.user] ?: return@forEach
+                    groupedDesktopApps.getOrPut(category) { mutableListOf() }.add(item)
+                }
+            }
+
+            groupedDesktopApps.forEach { (category, items) ->
+                val existingFolder = findFolderByCategory(dataModel, category)
+                when {
+                    existingFolder != null -> {
+                        var rank = (existingFolder.getContents().maxOfOrNull { it.rank } ?: -1) + 1
+                        items.forEach { item ->
+                            item.rank = rank
+                            existingFolder.add(item)
+                            modelWriter.moveItemInDatabase(
+                                item,
+                                existingFolder.id,
+                                0,
+                                rank % 4,
+                                rank / 4,
+                            )
+                            rank++
+                        }
+                        changed = true
+                    }
+
+                    items.size >= 2 -> {
+                        val anchor = items.first()
+                        val folderInfo = FolderInfo().apply { title = category }
+                        modelWriter.addItemToDatabase(
+                            folderInfo,
+                            LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                            anchor.screenId,
+                            anchor.cellX,
+                            anchor.cellY,
+                        )
+                        items.forEachIndexed { rank, item ->
+                            item.rank = rank
+                            folderInfo.add(item)
+                            modelWriter.moveItemInDatabase(
+                                item,
+                                folderInfo.id,
+                                0,
+                                rank % 4,
+                                rank / 4,
+                            )
+                        }
+                        changed = true
+                    }
+                }
+            }
+        }
+        return changed
+    }
+}

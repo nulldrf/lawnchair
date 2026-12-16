@@ -57,6 +57,38 @@ class LawndeckManager(private val context: Context) {
         }
     }
 
+    /**
+     * Reorganizes the existing Deck workspace when the user toggles "Group apps into folders":
+     * - When [enabled] is false, detaches all desktop folders into individual app icons on the home screen.
+     * - When [enabled] is true, groups unfoldered desktop apps into category folders.
+     */
+    suspend fun setAutoCategorize(enabled: Boolean) = withContext(Dispatchers.IO) {
+        val model = LauncherAppState.getInstance(context).model
+        val changed = CompletableDeferred<Boolean>()
+        model.loadAsync { dataModel ->
+            if (dataModel == null) {
+                Log.w(TAG, "Cannot reorganize deck folders: launcher model failed to load")
+                changed.complete(false)
+            } else {
+                model.enqueueModelUpdateTask(
+                    if (enabled) {
+                        GroupDeckAppsIntoFoldersTask { changed.complete(it) }
+                    } else {
+                        UngroupDeckFoldersTask { changed.complete(it) }
+                    },
+                )
+            }
+        }
+        if (changed.await()) {
+            // Wait for all ModelWriter DB operations enqueued on MODEL_EXECUTOR to finish
+            // before forcing a workspace reload.
+            val flushed = CompletableDeferred<Unit>()
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute { flushed.complete(Unit) }
+            flushed.await()
+            withContext(Dispatchers.Main) { model.forceReload() }
+        }
+    }
+
     private suspend fun addAllAppsToWorkspace(onProgress: ((String) -> Unit)?) {
         val model = LauncherAppState.getInstance(context).model
         val changed = CompletableDeferred<Boolean>()

@@ -1095,7 +1095,7 @@ class PreferenceManager2 @Inject constructor(
 
     val deckAutoCategorize = preference(
         key = booleanPreferencesKey(name = "deck_auto_categorize"),
-        defaultValue = true,
+        defaultValue = false,
     )
 
     val enableLabelInDock = preference(

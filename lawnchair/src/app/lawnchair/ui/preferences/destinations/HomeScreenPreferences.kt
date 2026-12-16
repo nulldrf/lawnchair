@@ -23,8 +23,10 @@ import android.hardware.SensorManager
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -109,9 +111,25 @@ fun HomeScreenPreferences(
             val addIconToHomeAdapter = prefs2.addIconToHome.getAdapter()
             val isDeckLayoutAdapter = prefs2.deckLayout.getAdapter()
             val deckAutoCategorizeAdapter = prefs2.deckAutoCategorize.getAdapter()
+            val deckManager = remember(context) { app.lawnchair.deck.LawndeckManager(context) }
+            val deckScope = androidx.compose.runtime.rememberCoroutineScope()
+            var isReorganizingDeck by remember { androidx.compose.runtime.mutableStateOf(false) }
             ExpandAndShrink(visible = isDeckLayoutAdapter.state.value) {
                 SwitchPreference(
-                    adapter = deckAutoCategorizeAdapter,
+                    checked = deckAutoCategorizeAdapter.state.value,
+                    onCheckedChange = { newValue ->
+                        if (isReorganizingDeck) return@SwitchPreference
+                        isReorganizingDeck = true
+                        deckAutoCategorizeAdapter.onChange(newValue)
+                        deckScope.launch {
+                            try {
+                                deckManager.setAutoCategorize(newValue)
+                            } finally {
+                                isReorganizingDeck = false
+                            }
+                        }
+                    },
+                    enabled = !isReorganizingDeck,
                     label = stringResource(id = R.string.deck_auto_categorize_label),
                     description = stringResource(id = R.string.deck_auto_categorize_description),
                 )

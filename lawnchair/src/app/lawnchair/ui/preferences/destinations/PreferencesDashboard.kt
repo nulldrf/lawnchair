@@ -414,7 +414,6 @@ fun PreferencesDashboard(
     val labelAbout = stringResource(R.string.about_label)
 
     val deckLayout = prefs2.deckLayout.getAdapter()
-    val deckAutoCategorizeAdapter = prefs2.deckAutoCategorize.getAdapter()
     val isSmartspaceEnabled = prefs2.enableSmartspace.firstCached()
 
     // General state
@@ -694,7 +693,7 @@ fun PreferencesDashboard(
             if (visible) add(SearchableEntry(label, kw, labelHomeScreen, R.drawable.ic_home_screen, HomeScreen, sk, toggle))
         }
         h(stringResource(R.string.layout), "home layout lawndeck default deck drawerless no app drawer all apps home", ScrollKeys.HOME_LAYOUT)
-        h(stringResource(R.string.deck_auto_categorize_label), "deck group apps folders flat categorize", ScrollKeys.HOME_LAYOUT, visible = deckLayout.state.value, toggle = deckAutoCategorizeAdapter.toToggle())
+        h(stringResource(R.string.deck_auto_categorize_label), "deck group apps folders flat categorize", ScrollKeys.HOME_LAYOUT, visible = deckLayout.state.value)
         h(stringResource(R.string.auto_add_shortcuts_label), "add new apps home screen auto install", ScrollKeys.AUTO_ADD_SHORTCUTS, visible = !deckLayout.state.value, toggle = if (!lockHomeScreenAdapter.state.value) addIconToHomeAdapter.toToggle() else null)
         h(stringResource(R.string.gesture_double_tap), "double tap home screen gesture", ScrollKeys.HOME_DOUBLE_TAP)
         h(stringResource(R.string.infinite_scrolling_label), "loop pages wrap around infinite", ScrollKeys.INFINITE_SCROLLING, toggle = infiniteScrollingAdapter.toToggle())

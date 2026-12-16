@@ -1,12 +1,12 @@
 package app.lawnchair.views
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -14,10 +14,27 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.ui.ModalBottomSheetContent
 import com.android.app.animation.Interpolators
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Insettable
@@ -25,22 +42,23 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.Workspace
+import com.android.launcher3.util.Themes
 import com.android.launcher3.views.OptionsPopupView
 import com.patrykmichalik.opto.core.firstBlocking
-import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
  * Full-screen overlay shown in [LauncherState.EDIT_MODE].
  *
  * Provides:
- * - Top default-home icon button (primary accent when default, white otherwise; icon only).
- * - Bottom quick actions bar (Wallpaper, Widgets, Home settings).
+ * - Top default-home icon button (primary accent when default, high-contrast white/dark otherwise).
+ * - Bottom quick actions bar (Wallpaper & style, Widgets, Home settings) with adaptive contrast.
  * - Direct page preview gestures:
- *   - Smooth horizontal scrolling without losing adjacent previews.
+ *   - Smooth horizontal scrolling with guaranteed center snap.
  *   - Tap anywhere outside buttons to exit edit mode (switching to tapped peeking page).
- *   - Long-press a page preview to focus & lift it, freely drag in any direction to reorder
- *     pages live, or drag to the top Remove pill / release in place to open the remove-page dialog.
+ *   - Long-press a page preview to focus & lift it, drag to reorder pages live (always snapping
+ *     cleanly back to center on release), or release in place to open a Material 3 Expressive
+ *     remove-page dialog.
  */
 class EditModeOverlayView @JvmOverloads constructor(
     context: Context,
@@ -51,20 +69,25 @@ class EditModeOverlayView @JvmOverloads constructor(
 
     private lateinit var topBar: FrameLayout
     private lateinit var defaultHomeButton: ImageButton
-    private lateinit var removeTarget: LinearLayout
     private lateinit var bottomBar: LinearLayout
     private lateinit var wallpaperButton: View
     private lateinit var widgetsButton: View
     private lateinit var settingsButton: View
+    private lateinit var wallpaperIcon: ImageView
+    private lateinit var widgetsIcon: ImageView
+    private lateinit var settingsIcon: ImageView
+    private lateinit var wallpaperLabel: TextView
+    private lateinit var widgetsLabel: TextView
+    private lateinit var settingsLabel: TextView
 
     private var workspace: Workspace<*>? = null
+    private var topInsetPx = 0
     private val touchSlop: Int = ViewConfiguration.get(context).scaledTouchSlop
     private val longPressTimeout: Long = ViewConfiguration.getLongPressTimeout().toLong()
     private val dragElevationPx: Float = 16f * resources.displayMetrics.density
     private val edgeScrollZonePx: Float = 56f * resources.displayMetrics.density
-    private val removeHitSlopPx: Float = 28f * resources.displayMetrics.density
+    private val homeIconPreviewGapPx: Float = 6f * resources.displayMetrics.density
 
-    private val tmpRect = Rect()
     private val tmpRectF = RectF()
     private val tmpLoc = IntArray(2)
 
@@ -78,15 +101,13 @@ class EditModeOverlayView @JvmOverloads constructor(
     private var hasMovedPastSlop = false
     private var touchedPageIndex = -1
 
-    // Page drag-to-reorder / drag-to-remove state
+    // Page drag-to-reorder / remove state
     private var isDraggingPage = false
     private var hasDraggedDuringPageDrag = false
     private var draggedGroupIndex = -1
     private var draggedView: CellLayout? = null
     private var dragAnchorRawX = 0f
     private var dragAnchorRawY = 0f
-    private var isHoveringRemoveTarget = false
-    private var removeDialog: AlertDialog? = null
 
     private val longPressRunnable = Runnable { startPageDragIfEligible() }
     private val edgeScrollRunnable = object : Runnable {
@@ -98,7 +119,7 @@ class EditModeOverlayView @JvmOverloads constructor(
                 lastRawX > width - edgeScrollZonePx -> 1
                 else -> 0
             }
-            if (direction != 0 && !isHoveringRemoveTarget) {
+            if (direction != 0) {
                 val targetGroup = draggedGroupIndex + direction
                 val groupCount = ws.reorderablePageGroupStarts.size()
                 if (targetGroup in 0 until groupCount) {
@@ -115,11 +136,16 @@ class EditModeOverlayView @JvmOverloads constructor(
         super.onFinishInflate()
         topBar = findViewById(R.id.edit_mode_top_bar)
         defaultHomeButton = findViewById(R.id.edit_mode_default_home_button)
-        removeTarget = findViewById(R.id.edit_mode_remove_target)
         bottomBar = findViewById(R.id.edit_mode_bottom_bar)
         wallpaperButton = findViewById(R.id.edit_mode_wallpaper_button)
         widgetsButton = findViewById(R.id.edit_mode_widgets_button)
         settingsButton = findViewById(R.id.edit_mode_settings_button)
+        wallpaperIcon = findViewById(R.id.edit_mode_wallpaper_icon)
+        widgetsIcon = findViewById(R.id.edit_mode_widgets_icon)
+        settingsIcon = findViewById(R.id.edit_mode_settings_icon)
+        wallpaperLabel = findViewById(R.id.edit_mode_wallpaper_label)
+        widgetsLabel = findViewById(R.id.edit_mode_widgets_label)
+        settingsLabel = findViewById(R.id.edit_mode_settings_label)
 
         defaultHomeButton.setOnClickListener { onDefaultHomeClicked() }
         wallpaperButton.setOnClickListener { v ->
@@ -133,9 +159,12 @@ class EditModeOverlayView @JvmOverloads constructor(
         settingsButton.setOnClickListener { v ->
             OptionsPopupView.startSettings(v)
         }
+
+        applyAdaptiveChromeColors()
     }
 
     override fun setInsets(insets: Rect) {
+        topInsetPx = insets.top
         (topBar.layoutParams as? LayoutParams)?.let { lp ->
             lp.topMargin = insets.top
             topBar.layoutParams = lp
@@ -148,19 +177,21 @@ class EditModeOverlayView @JvmOverloads constructor(
 
     fun showForEditMode(workspace: Workspace<*>, duration: Long) {
         cancelDragState(animate = false)
-        dismissRemoveDialog()
         this.workspace = workspace
         workspace.setEditModePageChangeListener(pageChangeListener)
 
         val isLocked = isHomeScreenLocked()
         widgetsButton.visibility = if (isLocked) GONE else VISIBLE
 
+        applyAdaptiveChromeColors()
         updateDefaultHomeIcon()
         topBar.animate().cancel()
         bottomBar.animate().cancel()
         animate().cancel()
 
         visibility = VISIBLE
+        post { alignTopBarToPreview() }
+
         if (duration <= 0) {
             alpha = 1f
             topBar.alpha = 1f
@@ -171,15 +202,13 @@ class EditModeOverlayView @JvmOverloads constructor(
         }
 
         alpha = 1f
-        val slideOffset = resources.getDimension(R.dimen.edit_mode_bottom_bar_height) * 0.35f
+        val slideOffset = resources.getDimension(R.dimen.edit_mode_bottom_bar_height) * 0.25f
         topBar.alpha = 0f
-        topBar.translationY = -slideOffset * 0.5f
         bottomBar.alpha = 0f
         bottomBar.translationY = slideOffset
 
         topBar.animate()
             .alpha(1f)
-            .translationY(0f)
             .setDuration(duration)
             .setInterpolator(Interpolators.DECELERATE_2)
             .start()
@@ -193,8 +222,14 @@ class EditModeOverlayView @JvmOverloads constructor(
 
     fun hideForEditMode(duration: Long) {
         cancelDragState(animate = false)
-        dismissRemoveDialog()
-        workspace?.setEditModePageChangeListener(null)
+        workspace?.let { ws ->
+            ws.setEditModePageChangeListener(null)
+            resetAllWorkspacePageTransforms(ws)
+            val nearest = ws.pageNearestToCenterOfScreen
+            if (nearest in 0 until ws.childCount) {
+                ws.snapToPageImmediately(nearest)
+            }
+        }
 
         topBar.animate().cancel()
         bottomBar.animate().cancel()
@@ -205,10 +240,9 @@ class EditModeOverlayView @JvmOverloads constructor(
             return
         }
 
-        val slideOffset = resources.getDimension(R.dimen.edit_mode_bottom_bar_height) * 0.35f
+        val slideOffset = resources.getDimension(R.dimen.edit_mode_bottom_bar_height) * 0.25f
         topBar.animate()
             .alpha(0f)
-            .translationY(-slideOffset * 0.5f)
             .setDuration(duration)
             .setInterpolator(Interpolators.ACCELERATE)
             .start()
@@ -230,6 +264,45 @@ class EditModeOverlayView @JvmOverloads constructor(
         bottomBar.translationY = 0f
     }
 
+    private fun resolveChromeContentColor(): Int {
+        val isDarkText = Themes.getAttrBoolean(context, R.attr.isWorkspaceDarkText)
+        return if (isDarkText) DARK_CONTENT_COLOR else Color.WHITE
+    }
+
+    private fun applyAdaptiveChromeColors() {
+        val isDarkText = Themes.getAttrBoolean(context, R.attr.isWorkspaceDarkText)
+        val contentColor = resolveChromeContentColor()
+        val tintList = ColorStateList.valueOf(contentColor)
+
+        wallpaperIcon.imageTintList = tintList
+        widgetsIcon.imageTintList = tintList
+        settingsIcon.imageTintList = tintList
+
+        val shadowRadius = if (isDarkText) 0f else 2f
+        val shadowDy = if (isDarkText) 0f else 1f
+        val shadowColor = if (isDarkText) Color.TRANSPARENT else 0x80000000.toInt()
+        listOf(wallpaperLabel, widgetsLabel, settingsLabel).forEach { label ->
+            label.setTextColor(contentColor)
+            label.setShadowLayer(shadowRadius, 0f, shadowDy, shadowColor)
+        }
+    }
+
+    private fun alignTopBarToPreview() {
+        val ws = workspace ?: return
+        if (ws.childCount == 0 || topBar.height == 0) return
+        val page = ws.getPageAt(ws.currentPage.coerceIn(0, ws.childCount - 1)) ?: return
+        page.getLocationInWindow(tmpLoc)
+        val previewTopInWindow = tmpLoc[1].toFloat()
+        getLocationInWindow(tmpLoc)
+        val previewTopLocal = previewTopInWindow - tmpLoc[1].toFloat()
+
+        // Position topBar so its bottom sits just above the centered page preview.
+        val naturalBottom = (topInsetPx + topBar.height).toFloat()
+        val desiredBottom = (previewTopLocal - homeIconPreviewGapPx)
+            .coerceAtLeast(naturalBottom)
+        topBar.translationY = (desiredBottom - naturalBottom).coerceAtLeast(0f)
+    }
+
     fun updateDefaultHomeIcon() {
         val ws = workspace ?: return
         val currentGroup = ws.currentReorderablePageGroupIndex
@@ -240,10 +313,10 @@ class EditModeOverlayView @JvmOverloads constructor(
         val tintColor = if (isDefault) {
             ColorTokens.ColorAccent.resolveColor(context)
         } else {
-            Color.WHITE
+            resolveChromeContentColor()
         }
         defaultHomeButton.imageTintList = ColorStateList.valueOf(tintColor)
-        defaultHomeButton.alpha = if (isDefault) 1f else 0.85f
+        defaultHomeButton.alpha = if (isDefault) 1f else 0.88f
         defaultHomeButton.contentDescription = resources.getString(
             if (isDefault) {
                 R.string.edit_mode_page_strip_home_selected
@@ -251,6 +324,7 @@ class EditModeOverlayView @JvmOverloads constructor(
                 R.string.edit_mode_page_strip_set_home
             },
         )
+        alignTopBarToPreview()
     }
 
     private fun onDefaultHomeClicked() {
@@ -258,7 +332,6 @@ class EditModeOverlayView @JvmOverloads constructor(
         val currentGroup = ws.currentReorderablePageGroupIndex
         if (currentGroup < 0) return
         if (currentGroup == ws.defaultPageGroupIndex) {
-            // Subtle feedback even if already default.
             defaultHomeButton.animate()
                 .scaleX(1.12f)
                 .scaleY(1.12f)
@@ -344,7 +417,6 @@ class EditModeOverlayView @JvmOverloads constructor(
                 if (isDraggingPage) {
                     finishPageDrag(isUp)
                 } else if (isUp && !hasMovedPastSlop) {
-                    // Cancel pending workspace gesture cleanly before exiting edit mode.
                     if (forwardingToWorkspace) {
                         val cancelEv = MotionEvent.obtain(event)
                         cancelEv.action = MotionEvent.ACTION_CANCEL
@@ -353,10 +425,21 @@ class EditModeOverlayView @JvmOverloads constructor(
                     }
                     if (touchedPageIndex >= 0 && touchedPageIndex != ws.currentPage) {
                         ws.snapToPage(touchedPageIndex)
+                    } else {
+                        ws.snapToPage(ws.pageNearestToCenterOfScreen)
                     }
                     launcher.stateManager.goToState(LauncherState.NORMAL)
                 } else if (forwardingToWorkspace) {
                     ws.onTouchEvent(event)
+                    // Guarantee the workspace always snaps cleanly to a centered page after scroll.
+                    post {
+                        if (!isDraggingPage && !ws.isPageInTransition) {
+                            val nearest = ws.pageNearestToCenterOfScreen
+                            if (nearest in 0 until ws.childCount) {
+                                ws.snapToPage(nearest)
+                            }
+                        }
+                    }
                 }
 
                 trackingTouch = false
@@ -379,9 +462,8 @@ class EditModeOverlayView @JvmOverloads constructor(
 
         val cell = ws.getPageAt(leftmost) as? CellLayout ?: return
 
-        // Cancel workspace scroll tracking so we own the drag cleanly.
         if (forwardingToWorkspace) {
-            val now = android.os.SystemClock.uptimeMillis()
+            val now = SystemClock.uptimeMillis()
             val cancelEv = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
             ws.onTouchEvent(cancelEv)
             cancelEv.recycle()
@@ -398,11 +480,9 @@ class EditModeOverlayView @JvmOverloads constructor(
         draggedView = cell
         dragAnchorRawX = lastRawX
         dragAnchorRawY = lastRawY
-        isHoveringRemoveTarget = false
 
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 
-        // Focus & lift the dragged page preview, dim sibling previews.
         cell.animate().cancel()
         cell.animate()
             .scaleX(DRAG_FOCUS_SCALE)
@@ -422,8 +502,6 @@ class EditModeOverlayView @JvmOverloads constructor(
                     .start()
             }
         }
-
-        showRemoveTargetIfEligible(groupIndex)
     }
 
     private fun handlePageDragMove(rawX: Float, rawY: Float) {
@@ -441,27 +519,6 @@ class EditModeOverlayView @JvmOverloads constructor(
         cell.translationX = dx / scaleX
         cell.translationY = dy / scaleY
 
-        // Check hover over top remove pill.
-        val canRemove = ws.canRemovePageGroup(draggedGroupIndex)
-        val hoveringRemove = canRemove && isPointOverRemoveTarget(rawX, rawY)
-        if (hoveringRemove != isHoveringRemoveTarget) {
-            isHoveringRemoveTarget = hoveringRemove
-            removeTarget.isSelected = hoveringRemove
-            removeTarget.animate()
-                .scaleX(if (hoveringRemove) 1.08f else 1f)
-                .scaleY(if (hoveringRemove) 1.08f else 1f)
-                .setDuration(120)
-                .start()
-            if (hoveringRemove) {
-                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            }
-        }
-
-        if (hoveringRemove) {
-            removeCallbacks(edgeScrollRunnable)
-            return
-        }
-
         // Live horizontal page reorder when dragged past half a scaled page slot.
         val pageStepScreenPx = (ws.width * scaleX).coerceAtLeast(1f)
         val swapThresholdPx = pageStepScreenPx * 0.45f
@@ -473,7 +530,6 @@ class EditModeOverlayView @JvmOverloads constructor(
             performLiveReorder(draggedGroupIndex - 1)
         }
 
-        // Edge auto-scroll for multi-page drags.
         removeCallbacks(edgeScrollRunnable)
         val nearLeftEdge = rawX < edgeScrollZonePx && draggedGroupIndex > 0
         val nearRightEdge = rawX > width - edgeScrollZonePx && draggedGroupIndex + 1 < groupCount
@@ -488,7 +544,6 @@ class EditModeOverlayView @JvmOverloads constructor(
         val fromGroup = draggedGroupIndex
         if (fromGroup == targetGroupIndex) return
 
-        // Reset temporary translation before Workspace moves the view, then restore finger offset.
         val prevTx = cell.translationX
         val prevTy = cell.translationY
         cell.translationX = 0f
@@ -510,17 +565,27 @@ class EditModeOverlayView @JvmOverloads constructor(
     private fun finishPageDrag(isUp: Boolean) {
         val ws = workspace
         val groupToActOn = draggedGroupIndex
-        val shouldRemoveFromDrop = isUp && isHoveringRemoveTarget
-        val shouldShowRemoveDialogOnHold = isUp && !hasDraggedDuringPageDrag
+        val shouldShowRemoveDialog = isUp && !hasDraggedDuringPageDrag
 
         cancelDragState(animate = true)
 
         if (ws == null || groupToActOn < 0) return
 
-        if (shouldRemoveFromDrop || shouldShowRemoveDialogOnHold) {
+        // Always center the settled page cleanly in the workspace.
+        val starts = ws.reorderablePageGroupStarts
+        val targetPage = if (groupToActOn in 0 until starts.size()) {
+            starts[groupToActOn]
+        } else {
+            ws.pageNearestToCenterOfScreen
+        }
+        if (targetPage in 0 until ws.childCount) {
+            ws.snapToPage(targetPage)
+        }
+
+        if (shouldShowRemoveDialog) {
             if (ws.canRemovePageGroup(groupToActOn)) {
                 showRemovePageDialog(groupToActOn)
-            } else if (shouldRemoveFromDrop) {
+            } else {
                 Toast.makeText(
                     context,
                     R.string.edit_mode_cannot_remove_page,
@@ -547,6 +612,13 @@ class EditModeOverlayView @JvmOverloads constructor(
                     .translationZ(0f)
                     .setDuration(180)
                     .setInterpolator(Interpolators.DECELERATE_2)
+                    .withEndAction {
+                        cell.translationX = 0f
+                        cell.translationY = 0f
+                        cell.scaleX = 1f
+                        cell.scaleY = 1f
+                        cell.translationZ = 0f
+                    }
                     .start()
             } else {
                 cell.translationX = 0f
@@ -560,91 +632,33 @@ class EditModeOverlayView @JvmOverloads constructor(
         if (ws != null) {
             for (i in 0 until ws.childCount) {
                 val sibling = ws.getPageAt(i) ?: continue
-                sibling.animate().cancel()
-                if (animate) {
-                    sibling.animate().alpha(1f).setDuration(160).start()
-                } else {
-                    sibling.alpha = 1f
+                if (sibling != cell) {
+                    sibling.animate().cancel()
+                    sibling.translationX = 0f
+                    sibling.translationY = 0f
+                    sibling.scaleX = 1f
+                    sibling.scaleY = 1f
+                    sibling.translationZ = 0f
+                    if (animate) {
+                        sibling.animate().alpha(1f).setDuration(160).start()
+                    } else {
+                        sibling.alpha = 1f
+                    }
                 }
             }
         }
 
-        hideRemoveTarget(animate)
         isDraggingPage = false
         hasDraggedDuringPageDrag = false
         draggedGroupIndex = -1
         draggedView = null
-        isHoveringRemoveTarget = false
-    }
-
-    private fun showRemoveTargetIfEligible(groupIndex: Int) {
-        val ws = workspace ?: return
-        if (!ws.canRemovePageGroup(groupIndex)) {
-            return
-        }
-        defaultHomeButton.animate().cancel()
-        defaultHomeButton.animate()
-            .alpha(0f)
-            .setDuration(120)
-            .withEndAction { defaultHomeButton.visibility = INVISIBLE }
-            .start()
-
-        removeTarget.animate().cancel()
-        removeTarget.isSelected = false
-        removeTarget.visibility = VISIBLE
-        removeTarget.alpha = 0f
-        removeTarget.scaleX = 0.85f
-        removeTarget.scaleY = 0.85f
-        removeTarget.animate()
-            .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(150)
-            .setInterpolator(Interpolators.DECELERATE_2)
-            .start()
-    }
-
-    private fun hideRemoveTarget(animate: Boolean) {
-        removeTarget.animate().cancel()
-        removeTarget.isSelected = false
-        defaultHomeButton.animate().cancel()
-
-        if (!animate) {
-            removeTarget.visibility = GONE
-            removeTarget.alpha = 1f
-            removeTarget.scaleX = 1f
-            removeTarget.scaleY = 1f
-            defaultHomeButton.visibility = VISIBLE
-            updateDefaultHomeIcon()
-            return
-        }
-
-        if (removeTarget.visibility == VISIBLE) {
-            removeTarget.animate()
-                .alpha(0f)
-                .scaleX(0.85f)
-                .scaleY(0.85f)
-                .setDuration(130)
-                .withEndAction {
-                    removeTarget.visibility = GONE
-                    removeTarget.scaleX = 1f
-                    removeTarget.scaleY = 1f
-                }
-                .start()
-        }
-        defaultHomeButton.visibility = VISIBLE
-        val targetAlpha = if (defaultHomeButton.isSelected) 1f else 0.85f
-        defaultHomeButton.animate()
-            .alpha(targetAlpha)
-            .setDuration(150)
-            .start()
     }
 
     private fun showRemovePageDialog(groupIndex: Int) {
         val ws = workspace ?: return
+        val launcher = context as? Launcher ?: return
         if (!ws.canRemovePageGroup(groupIndex)) return
 
-        dismissRemoveDialog()
         val itemCount = ws.getPageGroupItemCount(groupIndex)
         val message = if (itemCount > 0) {
             resources.getQuantityString(
@@ -656,21 +670,46 @@ class EditModeOverlayView @JvmOverloads constructor(
             resources.getString(R.string.edit_mode_remove_page_confirm_empty)
         }
 
-        removeDialog = AlertDialog.Builder(context)
-            .setTitle(R.string.edit_mode_remove_page)
-            .setMessage(message)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.action_delete) { _, _ ->
-                ws.removePageGroup(groupIndex)
-                updateDefaultHomeIcon()
-            }
-            .setOnDismissListener { removeDialog = null }
-            .show()
-    }
-
-    private fun dismissRemoveDialog() {
-        removeDialog?.dismiss()
-        removeDialog = null
+        ComposeBottomSheet.show(launcher) {
+            ModalBottomSheetContent(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_symbol_delete),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(text = stringResource(id = R.string.edit_mode_remove_page))
+                    }
+                },
+                text = {
+                    Text(text = message)
+                },
+                dismissButton = {
+                    OutlinedButton(
+                        onClick = { close(true) },
+                    ) {
+                        Text(text = stringResource(id = android.R.string.cancel))
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            close(true)
+                            ws.removePageGroup(groupIndex)
+                            updateDefaultHomeIcon()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(text = stringResource(id = R.string.action_delete))
+                    }
+                },
+            )
+        }
     }
 
     private fun findPageIndexAt(rawX: Float, rawY: Float): Int {
@@ -692,18 +731,25 @@ class EditModeOverlayView @JvmOverloads constructor(
         return -1
     }
 
-    private fun isPointOverRemoveTarget(rawX: Float, rawY: Float): Boolean {
-        if (removeTarget.visibility != VISIBLE) return false
-        removeTarget.getGlobalVisibleRect(tmpRect)
-        tmpRect.inset(-removeHitSlopPx.toInt(), -removeHitSlopPx.toInt())
-        return tmpRect.contains(rawX.toInt(), rawY.toInt())
-    }
-
     private fun isHomeScreenLocked(): Boolean = PreferenceManager2.getInstance(context).lockHomeScreen.firstBlocking()
 
     companion object {
         private const val DRAG_FOCUS_SCALE = 1.05f
         private const val UNFOCUSED_PAGE_ALPHA = 0.65f
         private const val EDGE_SCROLL_INTERVAL_MS = 450L
+        private const val DARK_CONTENT_COLOR = 0xFF2B2B2B.toInt()
+
+        fun resetAllWorkspacePageTransforms(workspace: Workspace<*>) {
+            for (i in 0 until workspace.childCount) {
+                val page = workspace.getPageAt(i) ?: continue
+                page.animate().cancel()
+                page.translationX = 0f
+                page.translationY = 0f
+                page.scaleX = 1f
+                page.scaleY = 1f
+                page.translationZ = 0f
+                page.alpha = 1f
+            }
+        }
     }
 }

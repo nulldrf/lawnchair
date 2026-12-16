@@ -155,8 +155,10 @@ public class WorkspaceStateTransitionAnimation {
         float workspacePageIndicatorAlpha = (elements & WORKSPACE_PAGE_INDICATOR) != 0 ? 1 : 0;
         propertySetter.setViewAlpha(mLauncher.getWorkspace().getPageIndicator(),
                 workspacePageIndicatorAlpha, workspaceFadeInterpolator);
+        boolean isEditModeTransition =
+                state instanceof EditModeState || fromState instanceof EditModeState;
         Interpolator hotseatFadeInterpolator = config.getInterpolator(ANIM_HOTSEAT_FADE,
-                workspaceFadeInterpolator);
+                isEditModeTransition ? LINEAR : workspaceFadeInterpolator);
         float hotseatIconsAlpha = (elements & HOTSEAT_ICONS) != 0 ? 1 : 0;
         propertySetter.setViewAlpha(hotseat, hotseatIconsAlpha, hotseatFadeInterpolator);
 
@@ -187,8 +189,10 @@ public class WorkspaceStateTransitionAnimation {
 
         Interpolator hotseatTranslationInterpolator = config.getInterpolator(
                 ANIM_HOTSEAT_TRANSLATE, translationInterpolator);
+        float hotseatTranslateY = (state instanceof EditModeState && hotseatIconsAlpha == 0f)
+                ? 0f : hotseatScaleAndTranslation.translationY;
         propertySetter.setFloat(hotseat, VIEW_TRANSLATE_Y,
-                hotseatScaleAndTranslation.translationY, hotseatTranslationInterpolator);
+                hotseatTranslateY, hotseatTranslationInterpolator);
         propertySetter.setFloat(mWorkspace.getPageIndicator(), VIEW_TRANSLATE_Y,
                 hotseatScaleAndTranslation.translationY, hotseatTranslationInterpolator);
 

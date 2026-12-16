@@ -106,7 +106,7 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
         }
     }
 
-    override fun getTransitionDuration(context: ActivityContext, isToState: Boolean) = 220
+    override fun getTransitionDuration(context: ActivityContext, isToState: Boolean) = 280
 
     override fun getVisibleElements(launcher: Launcher): Int = WORKSPACE_PAGE_INDICATOR
 
@@ -139,6 +139,8 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
     override fun getWorkspaceBackgroundAlpha(launcher: Launcher): Float = EDIT_MODE_SCRIM_ALPHA
 
     override fun onLeavingState(launcher: Launcher?, toState: LauncherState?) {
-        // cleanup any changes to workspace
+        launcher?.workspace?.let { ws ->
+            app.lawnchair.views.EditModeOverlayView.resetAllWorkspacePageTransforms(ws)
+        }
     }
 }

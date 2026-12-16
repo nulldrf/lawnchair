@@ -104,7 +104,7 @@
                 android:shadowColor="#80000000"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:text="@string/wallpaper_button_text"
+                android:text="@string/styles_wallpaper_button_text"
                 android:textColor="@android:color/white"
                 android:textSize="12sp" />
         </LinearLayout>

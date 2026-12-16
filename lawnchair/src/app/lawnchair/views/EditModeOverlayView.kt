@@ -46,7 +46,8 @@ class EditModeOverlayView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
-) : FrameLayout(context, attrs, defStyleAttr), Insettable {
+) : FrameLayout(context, attrs, defStyleAttr),
+    Insettable {
 
     private lateinit var topBar: FrameLayout
     private lateinit var defaultHomeButton: ImageButton
@@ -698,8 +699,7 @@ class EditModeOverlayView @JvmOverloads constructor(
         return tmpRect.contains(rawX.toInt(), rawY.toInt())
     }
 
-    private fun isHomeScreenLocked(): Boolean =
-        PreferenceManager2.getInstance(context).lockHomeScreen.firstBlocking()
+    private fun isHomeScreenLocked(): Boolean = PreferenceManager2.getInstance(context).lockHomeScreen.firstBlocking()
 
     companion object {
         private const val DRAG_FOCUS_SCALE = 1.05f

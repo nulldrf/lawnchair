@@ -255,7 +255,7 @@ import com.android.launcher3.util.WallpaperThemeManager;
 import com.android.launcher3.views.FloatingIconView;
 import com.android.launcher3.views.FloatingSurfaceView;
 import com.android.launcher3.views.OptionsPopupView;
-import app.lawnchair.views.EditModePageStrip;
+import app.lawnchair.views.EditModeOverlayView;
 import com.android.launcher3.views.ScrimView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
@@ -368,7 +368,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     // UI and state for the overview panel
     private View mOverviewPanel;
-    private EditModePageStrip mEditModePageStrip;
+    private EditModeOverlayView mEditModeOverlay;
 
     // Used to notify when an activity launch has been deferred because launcher is not yet resumed
     // TODO: See if we can remove this later
@@ -1361,24 +1361,24 @@ public class Launcher extends StatefulActivity<LauncherState>
         mDragLayer = findViewById(R.id.drag_layer);
         mFocusHandler = mDragLayer.getFocusIndicatorHelper();
         mWorkspace = mDragLayer.findViewById(R.id.workspace);
-        mEditModePageStrip = mDragLayer.findViewById(R.id.edit_mode_page_strip);
-        if (mEditModePageStrip != null) {
+        mEditModeOverlay = mDragLayer.findViewById(R.id.edit_mode_overlay);
+        if (mEditModeOverlay != null) {
             mStateManager.addStateListener(new StateManager.StateListener<LauncherState>() {
                 @Override
                 public void onStateTransitionStart(LauncherState toState) {
                     if (toState == EDIT_MODE) {
                         long duration = EDIT_MODE.getTransitionDuration(Launcher.this, true);
-                        mEditModePageStrip.showForEditMode(mWorkspace, duration);
+                        mEditModeOverlay.showForEditMode(mWorkspace, duration);
                     } else if (mStateManager.getCurrentStableState() == EDIT_MODE) {
                         long duration = EDIT_MODE.getTransitionDuration(Launcher.this, false);
-                        mEditModePageStrip.hideForEditMode(duration);
+                        mEditModeOverlay.hideForEditMode(duration);
                     }
                 }
 
                 @Override
                 public void onStateTransitionComplete(LauncherState finalState) {
                     if (finalState == EDIT_MODE) {
-                        mEditModePageStrip.maybeShowEducationTip(Launcher.this);
+                        mEditModeOverlay.updateDefaultHomeIcon();
                     }
                 }
             });

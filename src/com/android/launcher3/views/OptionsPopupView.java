@@ -233,11 +233,11 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
         return true;
     }
 
-    private static boolean onWidgetsClicked(View view) {
+    public static boolean onWidgetsClicked(View view) {
         return Launcher.getLauncher(view.getContext()).openWidgetPicker();
     }
 
-    private static boolean startSettings(View view) {
+    public static boolean startSettings(View view) {
         TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "start: startSettings");
         Launcher launcher = Launcher.getLauncher(view.getContext());
         Intent intent = new Intent(Intent.ACTION_APPLICATION_PREFERENCES)
@@ -251,7 +251,7 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
      * Event handler for the wallpaper picker button that appears after a long press
      * on the home screen.
      */
-    private static boolean startWallpaperPicker(View v) {
+    public static boolean startWallpaperPicker(View v) {
         Launcher launcher = Launcher.getLauncher(v.getContext());
         if (!Utilities.isWallpaperAllowed(launcher)) {
             String message = launcher.getStringCache() != null

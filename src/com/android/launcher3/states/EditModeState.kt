@@ -28,35 +28,41 @@ import kotlin.math.min
 class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_HOME, STATE_FLAGS) {
 
     companion object {
-        const val DEPTH_15_PERCENT = 0.15f
+        private const val DEPTH_SCALING_REVEAL = 0.3f
+        private const val DEPTH_LEGACY = 0.65f
+        private const val MAX_EDIT_MODE_SCALE = 0.72f
+        private const val EDIT_MODE_SCRIM_ALPHA = 0.5f
 
         private val STATE_FLAGS =
             (FLAG_MULTI_PAGE or
                 FLAG_WORKSPACE_INACCESSIBLE or
+                FLAG_HOTSEAT_INACCESSIBLE or
                 FLAG_DISABLE_RESTORE or
-                FLAG_WORKSPACE_ICONS_CAN_BE_DRAGGED or
                 FLAG_WORKSPACE_HAS_BACKGROUNDS)
 
-        private fun getEditModePageStripHeightPx(launcher: Launcher): Int =
-            launcher.resources.getDimensionPixelSize(R.dimen.edit_mode_page_strip_height)
+        private fun getEditModeTopBarHeightPx(launcher: Launcher): Int =
+            launcher.resources.getDimensionPixelSize(R.dimen.edit_mode_top_bar_height)
+
+        private fun getEditModeBottomBarHeightPx(launcher: Launcher): Int =
+            launcher.resources.getDimensionPixelSize(R.dimen.edit_mode_bottom_bar_height)
+
+        private fun getEditModeVerticalGapPx(launcher: Launcher): Int =
+            launcher.resources.getDimensionPixelSize(R.dimen.edit_mode_workspace_bottom_gap)
 
         private fun getEditModeWorkspaceVerticalBounds(launcher: Launcher): Pair<Float, Float> {
             val grid = launcher.deviceProfile
-            val top = (grid.getInsets().top + grid.workspacePadding.top).toFloat()
+            val ws = launcher.workspace
+            val insets = grid.getInsets()
+            val topBarHeight = getEditModeTopBarHeightPx(launcher)
+            val bottomBarHeight = getEditModeBottomBarHeightPx(launcher)
+            val gap = getEditModeVerticalGapPx(launcher)
+            val pageIndicatorHeight =
+                launcher.resources.getDimensionPixelSize(R.dimen.workspace_page_indicator_height)
 
-            val stripHeightPx = getEditModePageStripHeightPx(launcher)
-            val bottomGap =
-                launcher.resources.getDimensionPixelSize(
-                    R.dimen.edit_mode_workspace_bottom_gap,
-                )
-            val hotseat = launcher.hotseat
-            val bottom =
-                if (hotseat.top > 0) {
-                    hotseat.top + hotseat.translationY - bottomGap
-                } else {
-                    grid.getCellLayoutSpringLoadShrunkBottom(launcher) - stripHeightPx
-                }
-            return top to bottom
+            val top = (insets.top + topBarHeight + gap).toFloat()
+            val totalHeight = if (ws.measuredHeight > 0) ws.measuredHeight else grid.deviceProperties.heightPx
+            val bottom = (totalHeight - insets.bottom - bottomBarHeight - pageIndicatorHeight - gap * 2).toFloat()
+            return top to bottom.coerceAtLeast(top + 1f)
         }
 
         private fun getEditModeWorkspaceScale(
@@ -65,17 +71,18 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
             bottom: Float,
         ): Float {
             val grid = launcher.deviceProfile
-            var scale = (bottom - top) / grid.cellLayoutHeight.toFloat()
-            scale = min(scale, 1f)
+            val cellHeight = grid.cellLayoutHeight.coerceAtLeast(1).toFloat()
+            var scale = (bottom - top) / cellHeight
+            scale = min(scale, MAX_EDIT_MODE_SCALE)
 
             val workspaceWidth = grid.deviceProperties.availableWidthPx
             val scaledWorkspaceWidth = workspaceWidth * scale
             val maxAvailableWidth =
                 workspaceWidth - (2 * grid.workspaceSpringLoadedMinNextPageVisiblePx)
-            if (scaledWorkspaceWidth > maxAvailableWidth) {
+            if (scaledWorkspaceWidth > maxAvailableWidth && scaledWorkspaceWidth > 0f) {
                 scale *= maxAvailableWidth / scaledWorkspaceWidth
             }
-            return scale
+            return scale.coerceIn(0.45f, MAX_EDIT_MODE_SCALE)
         }
 
         private fun getEditModeWorkspaceScaleAndTranslation(
@@ -88,22 +95,26 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
 
             val (top, bottom) = getEditModeWorkspaceVerticalBounds(launcher)
             val scale = getEditModeWorkspaceScale(launcher, top, bottom)
+            val scaledCellHeight = launcher.deviceProfile.cellLayoutHeight * scale
+            val desiredCellTop = top + ((bottom - top) - scaledCellHeight) / 2f
 
             val halfHeight = ws.height / 2f
             val myCenter = ws.top + halfHeight
             val cellTopFromCenter = halfHeight - ws.getChildAt(0).top
             val actualCellTop = myCenter - cellTopFromCenter * scale
-            return ScaleAndTranslation(scale, 0f, top - actualCellTop)
+            return ScaleAndTranslation(scale, 0f, desiredCellTop - actualCellTop)
         }
     }
 
-    override fun getTransitionDuration(context: ActivityContext, isToState: Boolean) = 150
+    override fun getTransitionDuration(context: ActivityContext, isToState: Boolean) = 220
+
+    override fun getVisibleElements(launcher: Launcher): Int = WORKSPACE_PAGE_INDICATOR
 
     override fun <T> getDepthUnchecked(context: T): Float where T : Context?, T : ActivityContext? {
-        if (enableScalingRevealHomeAnimation()) {
-            return DEPTH_15_PERCENT
+        return if (enableScalingRevealHomeAnimation()) {
+            DEPTH_SCALING_REVEAL
         } else {
-            return 0.5f
+            DEPTH_LEGACY
         }
     }
 
@@ -111,13 +122,21 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
         getEditModeWorkspaceScaleAndTranslation(launcher)
 
     override fun getHotseatScaleAndTranslation(launcher: Launcher): ScaleAndTranslation {
-        val offset = getEditModePageStripHeightPx(launcher).toFloat()
-        return ScaleAndTranslation(1f, 0f, -offset)
+        val pageIndicator = launcher.workspace.getPageIndicator() as? android.view.View
+        if (pageIndicator == null || pageIndicator.top <= 0) {
+            return ScaleAndTranslation(1f, 0f, 0f)
+        }
+        val grid = launcher.deviceProfile
+        val ws = launcher.workspace
+        val totalHeight = if (ws.measuredHeight > 0) ws.measuredHeight else grid.deviceProperties.heightPx
+        val bottomBarHeight = getEditModeBottomBarHeightPx(launcher)
+        val gap = getEditModeVerticalGapPx(launcher)
+        val desiredTop =
+            totalHeight - grid.getInsets().bottom - bottomBarHeight - pageIndicator.height - gap
+        return ScaleAndTranslation(1f, 0f, (desiredTop - pageIndicator.top).toFloat())
     }
 
-    override fun getWorkspaceBackgroundAlpha(launcher: Launcher): Float {
-        return 0.2f
-    }
+    override fun getWorkspaceBackgroundAlpha(launcher: Launcher): Float = EDIT_MODE_SCRIM_ALPHA
 
     override fun onLeavingState(launcher: Launcher?, toState: LauncherState?) {
         // cleanup any changes to workspace

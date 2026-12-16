@@ -59,16 +59,9 @@
             android:layout_gravity="bottom|center_horizontal"
             android:theme="@style/HomeScreenElementTheme" />
 
-        <app.lawnchair.views.EditModePageStrip
-            android:id="@+id/edit_mode_page_strip"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/edit_mode_page_strip_height"
-            android:layout_gravity="bottom"
-            android:clipToPadding="false"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="12dp"
-            android:visibility="gone" />
+        <include
+            android:id="@+id/edit_mode_overlay"
+            layout="@layout/edit_mode_overlay" />
 
         <include
             android:id="@+id/drop_target_bar"

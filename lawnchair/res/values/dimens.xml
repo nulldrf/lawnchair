@@ -28,7 +28,9 @@
 
     <dimen name="lawnchair_dialog_corner_radius">24dp</dimen>
 
-    <!-- Edit Mode page strip (bottom of DragLayer) -->
+    <!-- Edit Mode overlay -->
+    <dimen name="edit_mode_top_bar_height">56dp</dimen>
+    <dimen name="edit_mode_bottom_bar_height">84dp</dimen>
     <dimen name="edit_mode_page_strip_height">88dp</dimen>
     <dimen name="edit_mode_workspace_bottom_gap">8dp</dimen>
     <dimen name="edit_mode_page_strip_tip_margin">8dp</dimen>

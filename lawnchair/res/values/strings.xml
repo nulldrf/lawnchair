@@ -997,6 +997,13 @@
     <string name="edit_mode_page_strip_set_home">Set as home page</string>
     <string name="edit_mode_page_strip_home_selected">Default home page</string>
     <string name="edit_mode_page_strip_tip">Drag pages to reorder. Tap the home icon to set your default page.</string>
+    <string name="edit_mode_remove_page">Remove page</string>
+    <string name="edit_mode_remove_page_confirm_empty">Remove this empty page?</string>
+    <plurals name="edit_mode_remove_page_confirm_items">
+        <item quantity="one">Remove this page and the %1$d item on it?</item>
+        <item quantity="other">Remove this page and all %1$d items on it?</item>
+    </plurals>
+    <string name="edit_mode_cannot_remove_page">This page can\'t be removed</string>
 
     <string name="popup_menu">Pop-up menu</string>
     <string name="popup_menu_items">Pop-up menu items</string>

@@ -317,6 +317,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private final List<LauncherOverlayCallbacks> mOverlayCallbacks = new ArrayList<>();
 
     private boolean mForceDrawAdjacentPages = false;
+    @Nullable
+    private Runnable mEditModePageChangeListener;
 
     // Handles workspace state transitions
     private final WorkspaceStateTransitionAnimation mStateTransitionAnimation;
@@ -1588,6 +1590,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         updatePageAlphaValues();
         updatePageScrollValues();
         enableHwLayersOnVisiblePages();
+        if (mLauncher.isInState(EDIT_MODE)) {
+            notifyEditModePageChanged();
+        }
     }
 
     public void showPageIndicatorAtCurrentScroll() {
@@ -1595,12 +1600,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // LC-Note: Use wrap-aware scroll for continuous infinite-scroll indicator animation.
             mPageIndicator.setScroll(getScrollForPageIndicator(), computeMaxScroll());
             var isHotseatEnabled = PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.isHotseatEnabled());
-            mPageIndicator.setVisibility(isHotseatEnabled ? VISIBLE : INVISIBLE);
+            mPageIndicator.setVisibility(isHotseatEnabled || mLauncher.isInState(EDIT_MODE) ? VISIBLE : INVISIBLE);
         }
     }
 
     @Override
     protected boolean canWrapPastEnd(boolean maxEnd) {
+        if (mLauncher.isInState(EDIT_MODE)) {
+            return false;
+        }
         if (!PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getInfiniteScrolling())) {
             return false;
         }
@@ -1825,11 +1833,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             final int[] visibleScreens = getVisibleChildrenRange();
             int leftScreen = visibleScreens[0];
             int rightScreen = visibleScreens[1];
-            if (mForceDrawAdjacentPages) {
-                // In overview mode, make sure that the two side pages are visible.
-                leftScreen = Utilities.boundToRange(getCurrentPage() - 1, 0, rightScreen);
-                rightScreen = Utilities.boundToRange(getCurrentPage() + 1,
-                        leftScreen, getPageCount() - 1);
+            if (mForceDrawAdjacentPages || mLauncher.isInState(EDIT_MODE)) {
+                // In overview/edit mode, make sure that the two side pages are always visible.
+                int centerPage = mLauncher.isInState(EDIT_MODE)
+                        ? getPageNearestToCenterOfScreen()
+                        : getCurrentPage();
+                int minLeft = leftScreen >= 0 ? Math.min(leftScreen, centerPage) : centerPage;
+                int maxRight = rightScreen >= 0 ? Math.max(rightScreen, centerPage) : centerPage;
+                leftScreen = Utilities.boundToRange(minLeft - 1, 0, Math.max(0, screenCount - 1));
+                rightScreen = Utilities.boundToRange(maxRight + 1,
+                        leftScreen, Math.max(0, screenCount - 1));
             }
 
             if (leftScreen == rightScreen) {
@@ -1886,6 +1899,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     @Override
     public void setState(LauncherState toState) {
         onStartStateTransition();
+        mAllowOverScroll = toState != EDIT_MODE;
+        setClipChildren(toState != EDIT_MODE);
+        setClipToPadding(toState != EDIT_MODE);
         mLauncher.getStateManager().getState().onLeavingState(mLauncher, toState);
         mStateTransitionAnimation.setState(toState);
         onEndStateTransition();
@@ -1898,6 +1914,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public void setStateWithAnimation(
             LauncherState toState, StateAnimationConfig config, PendingAnimation animation) {
         StateTransitionListener listener = new StateTransitionListener();
+        mAllowOverScroll = toState != EDIT_MODE;
+        setClipChildren(toState != EDIT_MODE);
+        setClipToPadding(toState != EDIT_MODE);
         mLauncher.getStateManager().getState().onLeavingState(mLauncher, toState);
         mStateTransitionAnimation.setStateWithAnimation(toState, config, animation);
 
@@ -3717,6 +3736,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return isPageGroupMovable(pageGroupStart) && isPageGroupMovable(targetStart);
     }
 
+    public void setEditModePageChangeListener(@Nullable Runnable listener) {
+        mEditModePageChangeListener = listener;
+    }
+
+    private void notifyEditModePageChanged() {
+        if (mEditModePageChangeListener != null) {
+            mEditModePageChangeListener.run();
+        }
+    }
+
     private boolean movePageGroup(int pageIndex, int direction) {
         int panelCount = getPanelCount();
         int fromStart = getLeftmostVisiblePageForIndex(pageIndex);
@@ -3726,15 +3755,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
         int defaultPage = getDefaultPage();
         int defaultScreenId = getScreenIdForPageIndex(defaultPage);
-        IntArray screenOrderSnapshot = new IntArray();
-        for (int i = 0; i < mScreenOrder.size(); i++) {
-            screenOrderSnapshot.add(mScreenOrder.get(i));
-        }
-        SparseIntArray screenSwapMap =
-                createPageGroupSwapMap(screenOrderSnapshot, fromStart, targetStart, panelCount);
-        if (screenSwapMap.size() == 0) {
-            return false;
-        }
         for (int i = 0; i < panelCount; i++) {
             int fromIndex = fromStart + i;
             int targetIndex = targetStart + i;
@@ -3744,12 +3764,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mScreenOrder.set(targetIndex, fromScreenId);
         }
         applyScreenOrderToChildViews();
-        if (screenSwapMap.size() > 0) {
-            mLauncher.getModelWriter().persistWorkspaceScreenOrderSync(getPersistableScreenOrder());
-            mDeferStripEmptyScreensForScreenRemap = true;
-            mLauncher.getModelWriter().moveWorkspaceScreensInDatabase(
-                    screenSwapMap, this::onWorkspaceScreenRemapFinished);
-        }
+        // LC-Note: Persist mScreenOrder only; do not remap item screenIds in DB as well,
+        // because swapping both mScreenOrder and item screenIds double-swaps and reverts pages.
+        persistCurrentScreenOrderSync();
         int remappedDefaultPage = mScreenOrder.indexOf(defaultScreenId);
         if (remappedDefaultPage >= 0 && remappedDefaultPage != defaultPage) {
             setDefaultPage(remappedDefaultPage);
@@ -3759,6 +3776,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         int destinationPage = targetStart + pageOffset;
         setCurrentPage(destinationPage, destinationPage);
         showPageIndicatorAtCurrentScroll();
+        notifyEditModePageChanged();
         return true;
     }
 
@@ -3815,6 +3833,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         setDefaultPage(pageIndex);
         Toast.makeText(mLauncher, R.string.default_home_page_set, Toast.LENGTH_SHORT).show();
         mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS);
+        notifyEditModePageChanged();
         return true;
     }
 
@@ -3823,6 +3842,138 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         int defaultPage = getDefaultPage();
         int leftmostPage = getLeftmostVisiblePageForIndex(defaultPage);
         return starts.indexOf(leftmostPage);
+    }
+
+    public int getCurrentReorderablePageGroupIndex() {
+        IntArray starts = getReorderablePageGroupStarts();
+        if (starts.isEmpty()) {
+            return -1;
+        }
+        int centerPage = getPageNearestToCenterOfScreen();
+        int leftmostPage = getLeftmostVisiblePageForIndex(centerPage);
+        int idx = starts.indexOf(leftmostPage);
+        if (idx >= 0) {
+            return idx;
+        }
+        int fallbackLeftmost = getLeftmostVisiblePageForIndex(getNextPage());
+        return starts.indexOf(fallbackLeftmost);
+    }
+
+    public boolean canRemovePageGroup(int groupIndex) {
+        IntArray starts = getReorderablePageGroupStarts();
+        if (starts.size() <= 1 || groupIndex < 0 || groupIndex >= starts.size()) {
+            return false;
+        }
+        boolean smartspaceEnabled = PreferenceCacheExtensionsKt.firstCached(
+                mPreferenceManager2.getEnableSmartspace());
+        int start = starts.get(groupIndex);
+        int panelCount = getPanelCount();
+        for (int i = 0; i < panelCount; i++) {
+            int pageIdx = start + i;
+            if (pageIdx >= mScreenOrder.size()) {
+                return false;
+            }
+            int screenId = mScreenOrder.get(pageIdx);
+            if (isExtraEmptyScreen(screenId)) {
+                return false;
+            }
+            if (smartspaceEnabled && screenId == FIRST_SCREEN_ID) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public int getPageGroupItemCount(int groupIndex) {
+        IntArray starts = getReorderablePageGroupStarts();
+        if (groupIndex < 0 || groupIndex >= starts.size()) {
+            return 0;
+        }
+        int start = starts.get(groupIndex);
+        int panelCount = getPanelCount();
+        int count = 0;
+        for (int i = 0; i < panelCount; i++) {
+            int pageIdx = start + i;
+            if (pageIdx >= mScreenOrder.size()) {
+                continue;
+            }
+            CellLayout cl = mWorkspaceScreens.get(mScreenOrder.get(pageIdx));
+            if (cl == null) {
+                continue;
+            }
+            ShortcutAndWidgetContainer container = cl.getShortcutsAndWidgets();
+            for (int c = 0; c < container.getChildCount(); c++) {
+                if (container.getChildAt(c).getTag() instanceof ItemInfo) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    public boolean removePageGroup(int groupIndex) {
+        if (mLauncher.isWorkspaceLoading() || !canRemovePageGroup(groupIndex)) {
+            return false;
+        }
+        IntArray starts = getReorderablePageGroupStarts();
+        int start = starts.get(groupIndex);
+        int panelCount = getPanelCount();
+        int defaultPage = getDefaultPage();
+        int defaultScreenId = getScreenIdForPageIndex(defaultPage);
+        int currentPage = getNextPage();
+
+        IntArray screenIdsToRemove = new IntArray();
+        for (int i = 0; i < panelCount; i++) {
+            int pageIdx = start + i;
+            if (pageIdx < mScreenOrder.size()) {
+                screenIdsToRemove.add(mScreenOrder.get(pageIdx));
+            }
+        }
+
+        for (int i = 0; i < screenIdsToRemove.size(); i++) {
+            int screenId = screenIdsToRemove.get(i);
+            CellLayout cl = mWorkspaceScreens.get(screenId);
+            if (cl != null) {
+                ShortcutAndWidgetContainer container = cl.getShortcutsAndWidgets();
+                ArrayList<View> itemViews = new ArrayList<>();
+                for (int c = 0; c < container.getChildCount(); c++) {
+                    View child = container.getChildAt(c);
+                    if (child.getTag() instanceof ItemInfo) {
+                        itemViews.add(child);
+                    }
+                }
+                for (View child : itemViews) {
+                    mLauncher.removeItem(child, (ItemInfo) child.getTag(), true,
+                            "removed page in edit mode");
+                }
+                mWorkspaceScreens.remove(screenId);
+                mScreenOrder.removeValue(screenId);
+                removeView(cl);
+            }
+        }
+
+        persistCurrentScreenOrderSync();
+
+        int remappedDefaultPage = mScreenOrder.indexOf(defaultScreenId);
+        if (remappedDefaultPage >= 0) {
+            if (remappedDefaultPage != defaultPage) {
+                setDefaultPage(remappedDefaultPage);
+            }
+        } else if (getChildCount() > 0) {
+            setDefaultPage(Utilities.boundToRange(start, 0, getChildCount() - 1));
+        }
+
+        updatePageScrollValues();
+        int targetPage = getChildCount() > 0
+                ? Utilities.boundToRange(
+                        currentPage > start ? currentPage - panelCount : currentPage,
+                        0, getChildCount() - 1)
+                : 0;
+        snapToPageImmediately(targetPage);
+        updateAccessibilityViewPageDescription();
+        showPageIndicatorAtCurrentScroll();
+        notifyEditModePageChanged();
+        return true;
     }
 
     private IntArray getPersistableScreenOrder() {

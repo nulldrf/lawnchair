@@ -136,6 +136,9 @@ public class CellLayout extends ViewGroup {
     private static final int[] BACKGROUND_STATE_ACTIVE = new int[] { android.R.attr.state_active };
     private static final int[] BACKGROUND_STATE_DEFAULT = EMPTY_STATE_SET;
     protected final Drawable mBackground;
+    @Nullable
+    private Drawable mCenterOverlayDrawable;
+    private int mCenterOverlaySizePx;
 
     // These values allow a fixed measurement to be set on the CellLayout.
     private int mFixedWidth = -1;
@@ -471,6 +474,22 @@ public class CellLayout extends ViewGroup {
         return mDropPending;
     }
 
+    /**
+     * Re-applies the current Lawnchair theme accent color to the CellLayout background drawable.
+     */
+    public void refreshBackgroundTint() {
+        if (mBackground != null) {
+            mBackground.mutate().setTint(ColorTokens.ColorAccent.resolveColor(getContext()));
+            invalidate();
+        }
+    }
+
+    public void setCenterOverlayDrawable(@Nullable Drawable drawable, int sizePx) {
+        mCenterOverlayDrawable = drawable;
+        mCenterOverlaySizePx = sizePx;
+        invalidate();
+    }
+
     void setIsDragOverlapping(boolean isDragOverlapping) {
         if (mIsDragOverlapping != isDragOverlapping) {
             mIsDragOverlapping = isDragOverlapping;
@@ -515,6 +534,14 @@ public class CellLayout extends ViewGroup {
         // backgrounds
         if (mBackground.getAlpha() > 0) {
             mBackground.draw(canvas);
+        }
+        if (mCenterOverlayDrawable != null && mCenterOverlaySizePx > 0) {
+            Rect bounds = mBackground.getBounds();
+            int cx = bounds.isEmpty() ? getWidth() / 2 : bounds.centerX();
+            int cy = bounds.isEmpty() ? getHeight() / 2 : bounds.centerY();
+            int half = mCenterOverlaySizePx / 2;
+            mCenterOverlayDrawable.setBounds(cx - half, cy - half, cx + half, cy + half);
+            mCenterOverlayDrawable.draw(canvas);
         }
 
         if (DEBUG_VISUALIZE_OCCUPIED) {

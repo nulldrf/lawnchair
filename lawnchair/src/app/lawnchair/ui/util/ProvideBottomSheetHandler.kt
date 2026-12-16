@@ -19,6 +19,8 @@ package app.lawnchair.ui.util
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,11 +28,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheet
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +42,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -48,11 +53,13 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,18 +67,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.abs
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -197,7 +206,13 @@ fun ProvideBottomSheetHandler(
  * `ComponentDialog` window avoids Android 10+ dialog measurement/anchor bugs in landscape and on
  * config-change activities (such as [app.lawnchair.LawnchairLauncher]) where the dim scrim appears
  * while the sheet card fails to show, while keeping the scrim full-bleed and the sheet centered
- * clear of landscape display cutouts and side navigation bars.
+ * clear of status bars, landscape display cutouts, and side navigation bars.
+ *
+ * Constraining the sheet container below top [WindowInsets.safeDrawing] insets and using
+ * [BottomSheetDefaults.standardWindowInsets] (bottom-only) avoids the Material 3 1.5.0
+ * offset-to-top-inset feedback loop where a sheet tall enough to enter the status bar grows
+ * pixel-by-pixel as it moves up, continuously shifting its `Expanded` anchor and preventing
+ * `anchoredDraggable` from settling so taps are swallowed.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -213,14 +228,48 @@ fun LawnchairModalBottomSheet(
     contentColor: Color = contentColorFor(containerColor),
     tonalElevation: Dp = 0.dp,
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
-    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
-    contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
+    dragHandle: @Composable (() -> Unit)? = DefaultExpressiveDragHandle,
+    contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.standardWindowInsets },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val configuration = LocalConfiguration.current
     val isCompactHeight = configuration.screenHeightDp < COMPACT_HEIGHT_THRESHOLD_DP
     var isDismissing by remember(sheetState) { mutableStateOf(false) }
+    var isDragging by remember(sheetState) { mutableStateOf(false) }
+    var sheetContainerHeightPx by remember(sheetState) { mutableFloatStateOf(0f) }
+    var lowestVisibleAnchorOffsetPx by remember(sheetState) { mutableFloatStateOf(Float.NaN) }
+
+    LaunchedEffect(sheetState) {
+        var lastOffset = Float.NaN
+        snapshotFlow {
+            val offset = try {
+                sheetState.requireOffset()
+            } catch (_: IllegalStateException) {
+                Float.NaN
+            }
+            Triple(offset, sheetState.isAnimationRunning, sheetState.currentValue)
+        }.collectLatest { (offset, isAnimating, currentValue) ->
+            if (!offset.isNaN()) {
+                if (!isAnimating && !isDragging && currentValue != SheetValue.Hidden) {
+                    if (currentValue == SheetValue.PartiallyExpanded || !sheetState.hasPartiallyExpandedState) {
+                        lowestVisibleAnchorOffsetPx = offset
+                    }
+                }
+                val offsetChanged = !lastOffset.isNaN() && abs(offset - lastOffset) > 0.5f
+                lastOffset = offset
+                if (!isAnimating && offsetChanged) {
+                    isDragging = true
+                    delay(DRAG_SETTLE_IDLE_MS)
+                    isDragging = false
+                } else if (isAnimating) {
+                    isDragging = false
+                }
+            } else {
+                isDragging = false
+            }
+        }
+    }
 
     val animateToDismiss: () -> Unit = remember(sheetState, scope, onDismissRequest) {
         {
@@ -246,8 +295,26 @@ fun LawnchairModalBottomSheet(
         label = "BottomSheetScrimAlpha",
     )
 
-    val sheetTopInsets = remember(sheetState) {
-        SheetTopWindowInsets(sheetState)
+    val defaultExpandedShape = BottomSheetDefaults.ExpandedShape
+    val topCornerRadius by animateDpAsState(
+        targetValue = if (isDragging) SHEET_DRAGGING_TOP_CORNER_RADIUS else SHEET_RESTING_TOP_CORNER_RADIUS,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "BottomSheetTopCornerRadius",
+    )
+    val effectiveShape = if (shape == defaultExpandedShape) {
+        RoundedCornerShape(topStart = topCornerRadius, topEnd = topCornerRadius)
+    } else {
+        shape
+    }
+
+    val effectiveDragHandle: (@Composable () -> Unit)? = when {
+        dragHandle == null -> null
+
+        dragHandle === DefaultExpressiveDragHandle -> {
+            { ExpressiveSheetDragHandle(isDragging = isDragging) }
+        }
+
+        else -> dragHandle
     }
 
     val existingBackOwner = LocalOnBackPressedDispatcherOwner.current
@@ -288,7 +355,25 @@ fun LawnchairModalBottomSheet(
                         }
                     },
             ) {
-                val alpha = scrimAlpha.coerceIn(0f, 1f)
+                val currentOffset = try {
+                    sheetState.requireOffset()
+                } catch (_: IllegalStateException) {
+                    Float.NaN
+                }
+                val dragScrimFactor = if (
+                    !currentOffset.isNaN() &&
+                    !lowestVisibleAnchorOffsetPx.isNaN() &&
+                    sheetContainerHeightPx > lowestVisibleAnchorOffsetPx
+                ) {
+                    val dismissProgress = (
+                        (currentOffset - lowestVisibleAnchorOffsetPx) /
+                            (sheetContainerHeightPx - lowestVisibleAnchorOffsetPx)
+                        ).coerceIn(0f, 1f)
+                    1f - dismissProgress
+                } else {
+                    1f
+                }
+                val alpha = (scrimAlpha * dragScrimFactor).coerceIn(0f, 1f)
                 if (alpha > 0f && scrimColor.isSpecified) {
                     drawRect(color = scrimColor, alpha = alpha)
                 }
@@ -297,20 +382,27 @@ fun LawnchairModalBottomSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+                    )
+                    .onSizeChanged { size ->
+                        val newHeight = size.height.toFloat()
+                        if (sheetContainerHeightPx != newHeight) {
+                            sheetContainerHeightPx = newHeight
+                            lowestVisibleAnchorOffsetPx = Float.NaN
+                        }
+                    },
             ) {
                 BottomSheet(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .consumeWindowInsets(sheetTopInsets),
+                    modifier = Modifier.align(Alignment.TopCenter),
                     state = sheetState,
                     onDismissRequest = onDismissRequest,
                     maxWidth = sheetMaxWidth,
                     gesturesEnabled = sheetGesturesEnabled,
                     backHandlerEnabled = effectiveBackHandlerEnabled,
-                    dragHandle = dragHandle,
+                    dragHandle = effectiveDragHandle,
                     contentWindowInsets = contentWindowInsets,
-                    shape = shape,
+                    shape = effectiveShape,
                     containerColor = containerColor,
                     contentColor = contentColor,
                     tonalElevation = tonalElevation,
@@ -334,35 +426,44 @@ fun LawnchairModalBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-private class SheetTopWindowInsets(
-    private val state: SheetState,
-) : WindowInsets {
-    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = 0
-
-    override fun getTop(density: Density): Int {
-        val offset = try {
-            state.requireOffset()
-        } catch (_: IllegalStateException) {
-            Float.NaN
-        }
-        return if (offset.isNaN()) 0 else offset.toInt().coerceAtLeast(0)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveSheetDragHandle(
+    isDragging: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val handleWidth by animateDpAsState(
+        targetValue = if (isDragging) DRAG_HANDLE_ACTIVE_WIDTH else DRAG_HANDLE_RESTING_WIDTH,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "SheetDragHandleWidth",
+    )
+    val handleColor by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+            alpha = if (isDragging) DRAG_HANDLE_ACTIVE_ALPHA else DRAG_HANDLE_RESTING_ALPHA,
+        ),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "SheetDragHandleColor",
+    )
+    Surface(
+        modifier = modifier.padding(vertical = 22.dp),
+        color = handleColor,
+        shape = MaterialTheme.shapes.extraLarge,
+    ) {
+        Box(Modifier.size(width = handleWidth, height = DRAG_HANDLE_HEIGHT))
     }
-
-    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = 0
-
-    override fun getBottom(density: Density): Int = 0
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is SheetTopWindowInsets) return false
-        return state == other.state
-    }
-
-    override fun hashCode(): Int = state.hashCode()
 }
 
+private val DefaultExpressiveDragHandle: @Composable () -> Unit = {}
+
 private const val COMPACT_HEIGHT_THRESHOLD_DP = 500
+private const val DRAG_SETTLE_IDLE_MS = 120L
+private val SHEET_RESTING_TOP_CORNER_RADIUS = 28.dp
+private val SHEET_DRAGGING_TOP_CORNER_RADIUS = 22.dp
+private val DRAG_HANDLE_RESTING_WIDTH = 32.dp
+private val DRAG_HANDLE_ACTIVE_WIDTH = 44.dp
+private val DRAG_HANDLE_HEIGHT = 4.dp
+private const val DRAG_HANDLE_RESTING_ALPHA = 0.4f
+private const val DRAG_HANDLE_ACTIVE_ALPHA = 0.72f
 
 @OptIn(ExperimentalMaterial3Api::class)
 class BottomSheetHandler(

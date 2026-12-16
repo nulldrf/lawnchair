@@ -365,44 +365,61 @@ internal class UngroupDeckFoldersTask(
 
             val workspaceScreens = dataModel.itemsIdMap.collectWorkspaceScreens(context)
 
-            folders.forEach { folder ->
-                val children = folder.getContents().toList().sortedBy { it.rank }
-                val folderScreen = folder.screenId
-                val folderCellX = folder.cellX
-                val folderCellY = folder.cellY
+            val screenOrder = HashMap<Int, Int>()
+            for (i in 0 until workspaceScreens.size()) {
+                screenOrder[workspaceScreens.get(i)] = i
+            }
 
+            val freedPositions = folders
+                .map { Triple(it.screenId, it.cellX, it.cellY) }
+                .sortedWith(
+                    compareBy<Triple<Int, Int, Int>>(
+                        { screenOrder[it.first] ?: Int.MAX_VALUE },
+                        { it.third },
+                        { it.second },
+                    ),
+                )
+
+            val detachedChildren = ArrayList<ItemInfo>()
+            folders.forEach { folder ->
+                detachedChildren.addAll(folder.getContents())
                 folder.getContents().clear()
                 modelWriter.deleteItemFromDatabase(folder, "Deck flat mode ungroup")
+            }
 
-                children.forEachIndexed { index, child ->
-                    child.rank = 0
-                    if (index == 0) {
-                        modelWriter.moveItemInDatabase(
-                            child,
-                            LauncherSettings.Favorites.CONTAINER_DESKTOP,
-                            folderScreen,
-                            folderCellX,
-                            folderCellY,
-                        )
-                    } else {
-                        val coords = itemSpaceFinder.findSpaceForItem(
-                            workspaceScreens,
-                            addedScreens,
-                            addedItems,
-                            child.spanX,
-                            child.spanY,
-                            context,
-                        )
-                        modelWriter.moveItemInDatabase(
-                            child,
-                            LauncherSettings.Favorites.CONTAINER_DESKTOP,
-                            coords[0],
-                            coords[1],
-                            coords[2],
-                        )
-                    }
-                    addedItems.add(child)
+            detachedChildren.sortWith(
+                compareBy(String.CASE_INSENSITIVE_ORDER) { it.title?.toString().orEmpty() },
+            )
+
+            detachedChildren.forEachIndexed { index, child ->
+                child.rank = 0
+                if (index < freedPositions.size) {
+                    val (screenId, cellX, cellY) = freedPositions[index]
+                    modelWriter.moveItemInDatabase(
+                        child,
+                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                        screenId,
+                        cellX,
+                        cellY,
+                    )
+                } else {
+                    val coords = itemSpaceFinder.findSpaceForItem(
+                        workspaceScreens,
+                        addedScreens,
+                        addedItems,
+                        child.spanX,
+                        child.spanY,
+                        context,
+                    )
+                    modelWriter.moveItemInDatabase(
+                        child,
+                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                        coords[0],
+                        coords[1],
+                        coords[2],
+                    )
                 }
+                addedItems.add(child)
             }
         }
         return true

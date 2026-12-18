@@ -1349,6 +1349,11 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = "system",
     )
 
+    val amoledDarkTheme = preference(
+        key = booleanPreferencesKey(name = "amoled_dark_theme"),
+        defaultValue = false,
+    )
+
     val overrideWindowCornerRadius = preference(
         key = booleanPreferencesKey(name = "override_window_corner_radius"),
         defaultValue = false,

@@ -146,6 +146,7 @@ import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.AnnouncementPreference
+import app.lawnchair.ui.preferences.components.ThemeChoice
 import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.controls.PreferenceCategory
 import app.lawnchair.ui.preferences.components.invariantDeviceProfile
@@ -417,6 +418,8 @@ fun PreferencesDashboard(
     val isSmartspaceEnabled = prefs2.enableSmartspace.firstCached()
 
     // General state
+    val launcherTheme by prefs2.launcherTheme.asState()
+    val amoledDarkThemeAdapter = prefs2.amoledDarkTheme.getAdapter()
     val allowRotationAdapter = prefs2.allowRotation.getAdapter()
     val liveInfoEnabledAdapter = liveInformationManager.enabled.getAdapter()
     val enableFontSelectionAdapter = prefs2.enableFontSelection.getAdapter()
@@ -654,6 +657,13 @@ fun PreferencesDashboard(
             if (visible) add(SearchableEntry(label, kw, breadcrumb, R.drawable.ic_general, route, sk, toggle))
         }
         g(stringResource(R.string.theme_label), "theme light dark system appearance mode", ScrollKeys.THEME)
+        g(
+            stringResource(R.string.amoled_dark_theme_label),
+            "amoled pure black dark theme oled background",
+            ScrollKeys.AMOLED_DARK_THEME,
+            visible = launcherTheme != ThemeChoice.LIGHT,
+            toggle = amoledDarkThemeAdapter.toToggle(),
+        )
         g(stringResource(R.string.home_screen_rotation_label), "rotate allow home screen rotation", ScrollKeys.HOME_ROTATION, toggle = allowRotationAdapter.toToggle())
         g(stringResource(R.string.live_information_label), "live information announcements news updater", ScrollKeys.LIVE_INFORMATION, toggle = liveInfoEnabledAdapter.toToggle())
         g(stringResource(R.string.fontWorkspace), "font customization general typography typeface", ScrollKeys.FONT_WORKSPACE, visible = fontSelectionEnabled)

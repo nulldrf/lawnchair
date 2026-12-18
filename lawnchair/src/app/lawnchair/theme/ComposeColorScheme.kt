@@ -299,3 +299,19 @@ fun MonetColorSchemeCompat2025.toComposeColorScheme2025(isDark: Boolean): ColorS
         )
     }
 }
+
+/**
+ * Overrides dark-mode surface and background roles for pure-black AMOLED displays
+ * while preserving subtle tonal elevation steps for cards, sheets, and bars.
+ */
+fun ColorScheme.toAmoledDark(): ColorScheme = copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    surfaceContainer = Color(0xFF101010),
+    surfaceContainerHigh = Color(0xFF161616),
+    surfaceContainerHighest = Color(0xFF1C1C1C),
+    surfaceBright = Color(0xFF222222),
+)

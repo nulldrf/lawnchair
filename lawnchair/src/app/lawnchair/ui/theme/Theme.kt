@@ -46,6 +46,7 @@ import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.LegacyKdrag
 import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.theme.color.resolveEffectiveSpec
+import app.lawnchair.theme.toAmoledDark
 import app.lawnchair.theme.toComposeColorScheme
 import app.lawnchair.theme.toComposeColorScheme2025
 import app.lawnchair.ui.preferences.components.ThemeChoice
@@ -103,6 +104,7 @@ fun getColorScheme(darkTheme: Boolean): ColorScheme {
     val colorStyle by preferenceManager2.colorStyle.asState()
     val colorSpec by preferenceManager2.colorSpec.asState()
     val colorSpecFallback by preferenceManager2.colorSpecFallback.asState()
+    val amoledDarkTheme by preferenceManager2.amoledDarkTheme.asState()
 
     // Track external palette updates (wallpaper color changes, system overlay changes)
     // without double-recomposing out of sync when preferences change.
@@ -142,8 +144,8 @@ fun getColorScheme(darkTheme: Boolean): ColorScheme {
             !styleHasNo2025Variant &&
             effectiveStyle !is LegacyKdrag
 
-    if (useMcu) {
-        val scheme2025 = remember(
+    val scheme2025 = if (useMcu) {
+        remember(
             accentColor,
             effectiveStyle,
             colorSpec,
@@ -159,27 +161,36 @@ fun getColorScheme(darkTheme: Boolean): ColorScheme {
                 colorSpecFallback = colorSpecFallback,
             )
         }
-        if (scheme2025 != null) {
-            return scheme2025.toComposeColorScheme2025(isDark = darkTheme)
-        }
+    } else {
+        null
     }
 
-    // Legacy path: SPEC_2021, SystemAccent, LegacyKdrag, or a style with no
-    // SPEC_2025/2026 implementation. Uses the kdrag0n ColorScheme engine.
-    val colorScheme = remember(
-        accentColor,
-        effectiveStyle,
-        if (isSystemAccent) null else effectiveSpec,
-        externalThemeVersion,
-    ) {
-        themeProvider.colorSchemeFor(
-            accentColor = accentColor,
-            colorStyle = effectiveStyle,
-            colorSpec = colorSpec,
-            colorSpecFallback = colorSpecFallback,
-        )
+    val baseScheme = if (scheme2025 != null) {
+        scheme2025.toComposeColorScheme2025(isDark = darkTheme)
+    } else {
+        // Legacy path: SPEC_2021, SystemAccent, LegacyKdrag, or a style with no
+        // SPEC_2025/2026 implementation. Uses the kdrag0n ColorScheme engine.
+        val colorScheme = remember(
+            accentColor,
+            effectiveStyle,
+            if (isSystemAccent) null else effectiveSpec,
+            externalThemeVersion,
+        ) {
+            themeProvider.colorSchemeFor(
+                accentColor = accentColor,
+                colorStyle = effectiveStyle,
+                colorSpec = colorSpec,
+                colorSpecFallback = colorSpecFallback,
+            )
+        }
+        colorScheme.toComposeColorScheme(isDark = darkTheme)
     }
-    return colorScheme.toComposeColorScheme(isDark = darkTheme)
+
+    return if (darkTheme && amoledDarkTheme) {
+        baseScheme.toAmoledDark()
+    } else {
+        baseScheme
+    }
 }
 
 private fun getPreviewColorScheme(darkTheme: Boolean) = if (darkTheme) {

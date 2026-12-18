@@ -571,6 +571,8 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system_default">System</string>
     <string name="theme_follow_wallpaper">Match wallpaper</string>
+    <string name="amoled_dark_theme_label">Pure black dark theme</string>
+    <string name="amoled_dark_theme_description">Use pure black surfaces in dark mode</string>
 
     <!-- Color style -->
     <string name="color_style_label">Color style</string>

@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 object ScrollKeys {
     // General
     const val THEME = "general.theme"
+    const val AMOLED_DARK_THEME = "general.amoled_dark_theme"
     const val HOME_ROTATION = "general.home_rotation"
     const val LIVE_INFORMATION = "general.live_information"
     const val FONT_WORKSPACE = "general.font_workspace"

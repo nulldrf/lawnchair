@@ -35,6 +35,7 @@ import app.lawnchair.ui.preferences.LocalPreferenceInteractor
 import app.lawnchair.ui.preferences.components.FontPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.NotificationDotsPreference
+import app.lawnchair.ui.preferences.components.ThemeChoice
 import app.lawnchair.ui.preferences.components.ThemePreference
 import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.colorpreference.ColorContrastWarning
@@ -111,6 +112,19 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
     ) {
         ScrollAnchor(ScrollKeys.THEME, scrollState) {
             ThemePreference()
+        }
+
+        val launcherTheme by prefs2.launcherTheme.asState()
+        ExpandAndShrink(visible = launcherTheme != ThemeChoice.LIGHT) {
+            PreferenceGroup {
+                ScrollAnchor(ScrollKeys.AMOLED_DARK_THEME, scrollState) {
+                    SwitchPreference(
+                        adapter = prefs2.amoledDarkTheme.getAdapter(),
+                        label = stringResource(id = R.string.amoled_dark_theme_label),
+                        description = stringResource(id = R.string.amoled_dark_theme_description),
+                    )
+                }
+            }
         }
 
         PreferenceGroup {

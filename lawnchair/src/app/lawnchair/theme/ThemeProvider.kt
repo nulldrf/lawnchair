@@ -244,6 +244,13 @@ class ThemeProvider @Inject constructor(
                 notifyColorSchemeChanged()
             }
             .launchIn(coroutineScope)
+        preferenceManager2.amoledDarkTheme.get()
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach {
+                notifyColorSchemeChanged()
+            }
+            .launchIn(coroutineScope)
         tracker.addCloseable(this)
     }
 

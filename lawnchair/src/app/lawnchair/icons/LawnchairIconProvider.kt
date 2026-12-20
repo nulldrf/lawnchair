@@ -338,8 +338,10 @@ class LawnchairIconProvider @Inject constructor(
             )
         }
 
-        // Keep a monochrome layer the icon already ships with (incl. animated clock hands).
-        if ((baseIcon as? AdaptiveIconDrawable)?.monochromeCompat != null) {
+        // Keep a monochrome layer the icon already ships with (incl. animated clock hands),
+        // unless the user prioritized the themed icon pack over supported apps.
+        val existingMono = (baseIcon as? AdaptiveIconDrawable)?.monochromeCompat
+        if (existingMono != null && (baseIcon is ClockDrawableWrapper || !prioritizeThemedIconSource)) {
             return baseIcon
         }
 

@@ -59,6 +59,7 @@ constructor(
         prefs2.forceIconMonochrome,
         prefs2.colorizedBackgrounds,
         prefs2.treatWhiteAdaptiveIcons,
+        prefs2.prioritizeThemedIconSource,
     )
 
     override var iconState = parseIconStateV2(null)

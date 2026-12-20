@@ -56,8 +56,9 @@ object TaskSnapshotCompat {
 
     @JvmStatic
     fun wrapToBitmap(snapshot: TaskSnapshot): Bitmap? {
+        val snapshotClass = snapshot.javaClass
         val bitmap = try {
-            wrapToBitmapMethod.invoke(snapshot) as? Bitmap
+            snapshotClass.getMethod("wrapToBitmap").invoke(snapshot) as? Bitmap
         } catch (e: InvocationTargetException) {
             Log.w(TAG, "Failed to wrap snapshot to bitmap", e.cause ?: e)
             null
@@ -66,7 +67,7 @@ object TaskSnapshotCompat {
             null
         } finally {
             try {
-                closeBufferMethod.invoke(snapshot)
+                snapshotClass.getMethod("closeBuffer").invoke(snapshot)
             } catch (e: InvocationTargetException) {
                 Log.w(TAG, "Failed to close snapshot buffer", e.cause ?: e)
             } catch (e: ReflectiveOperationException) {
@@ -75,7 +76,7 @@ object TaskSnapshotCompat {
         }
         if (bitmap != null) {
             try {
-                val densityDpi = getDensityDpiMethod.invoke(snapshot) as Int
+                val densityDpi = snapshotClass.getMethod("getDensityDpi").invoke(snapshot) as Int
                 if (densityDpi > 0 && bitmap.density != densityDpi) {
                     bitmap.density = densityDpi
                 }

@@ -358,7 +358,11 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
                     btv.setMinLines(1);
                     btv.setPadding(btv.getPaddingLeft(), 0, btv.getPaddingRight(), 0);
                 }
-                btv.applyFromItemInfoWithIcon((ItemInfoWithIcon) item);
+                if (item instanceof AppInfo appInfo) {
+                    btv.applyFromApplicationInfo(appInfo);
+                } else {
+                    btv.applyFromItemInfoWithIcon((ItemInfoWithIcon) item);
+                }
             } else {
                 icon = mViewCache.getView(R.layout.folder_application, getContext(), null);
                 // LC-Note: Allow creation of item from workspace and from other places

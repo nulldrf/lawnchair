@@ -686,7 +686,7 @@ fun PreferencesDashboard(
         g(stringResource(R.string.settings_blur_intensity_label), "blur intensity strength settings background", ScrollKeys.SETTINGS_BLUR_INTENSITY, visible = settingsBlurAdapter.state.value)
 
         val breadcrumbThemedIcons = "$labelGeneral › $labelThemedIcons"
-        g(stringResource(R.string.fallback_icon_source_title), "themed icons fallback icon pack lawnicons", ScrollKeys.FALLBACK_ICON_SOURCE, visible = themedIconsActive, route = GeneralThemedIcons, breadcrumb = breadcrumbThemedIcons)
+        g(stringResource(R.string.themed_icons_source_title), "themed icons fallback icon pack lawnicons", ScrollKeys.FALLBACK_ICON_SOURCE, visible = themedIconsActive, route = GeneralThemedIcons, breadcrumb = breadcrumbThemedIcons)
         g(stringResource(R.string.enforce_themed_icons_title), "enforce monochrome themed icons unthemed", ScrollKeys.ENFORCE_THEMED_ICONS, visible = themedIconsActive, route = GeneralThemedIcons, breadcrumb = breadcrumbThemedIcons, toggle = forceIconMonochromeAdapter.toToggle())
         g(stringResource(R.string.transparent_background_icons_label), "transparent icon background themed adaptive", ScrollKeys.TRANSPARENT_ICON_BG, visible = themedIconsActive, route = GeneralThemedIcons, breadcrumb = breadcrumbThemedIcons, toggle = transparentIconBackgroundAdapter.toToggle())
 

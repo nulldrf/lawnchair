@@ -892,7 +892,7 @@ public final class Utilities {
         }
 
         // Inject theme icon drawable
-        if (ATLEAST_T && useTheme) {
+        if (useTheme) {
             IconThemeController themeController =
                     ThemeManager.INSTANCE.get(context).getThemeController();
             if (themeController != null) {

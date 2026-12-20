@@ -166,6 +166,7 @@ class SharedPreferencesMigration(private val context: Context) {
         "pref_enableGnc" to KeySpec("enable_gnc", TargetType.BOOLEAN),
         "pref_hasOpenedSettings" to KeySpec("has_opened_settings", TargetType.BOOLEAN),
         "pref_lawnchairMajorVersion" to KeySpec("lawnchair_major_version", TargetType.INT),
+        "pref_prioritizeThemedIconSource" to KeySpec("prioritize_themed_icon_source", TargetType.BOOLEAN),
     )
 
     /**

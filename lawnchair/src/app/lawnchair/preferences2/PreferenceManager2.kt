@@ -1722,6 +1722,14 @@ class PreferenceManager2 @Inject constructor(
         onSet = { value -> legacyPrefs.edit { putBoolean(SP_FORCE_ICON_MONOCHROME, value) } },
     )
 
+    // LC-Note: Ported from upstream's legacy PreferenceManager (#7701). When enabled, the
+    // themed icon source pack (e.g. Lawnicons) wins over the app's own system monochrome icon.
+    val prioritizeThemedIconSource = preference(
+        key = booleanPreferencesKey(name = "prioritize_themed_icon_source"),
+        defaultValue = false,
+        onSet = { reloadHelper.reloadIcons() },
+    )
+
     val colorizedBackgrounds = preference(
         key = booleanPreferencesKey(name = "colorized_backgrounds"),
         defaultValue = false,

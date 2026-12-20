@@ -70,9 +70,6 @@ object HomeScreenRoutes {
     const val POPUP_EDITOR = "popup_editor"
 }
 
-/**
- * Shows home-screen settings and exposes tilt-to-page only when a motion sensor is available.
- */
 @Composable
 fun HomeScreenPreferences(
     modifier: Modifier = Modifier,

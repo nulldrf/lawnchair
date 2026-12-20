@@ -117,10 +117,10 @@ class IconPackProvider @Inject constructor(
             if (user == Process.myUserHandle()) iconPack.getClock(iconEntry) else null
         try {
             if (clockMetadata != null) {
-                val clockDrawable: ClockDrawableWrapper =
+                val clockDrawable =
                     ClockDrawableWrapper.forMeta(Build.VERSION.SDK_INT, clockMetadata) {
                         drawable
-                    }
+                    } ?: return drawable
 
                 return if (context.shouldTransparentBGIcons()) {
                     clockDrawable.foreground

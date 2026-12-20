@@ -116,8 +116,9 @@ class WidgetStackView @JvmOverloads constructor(
         contentView.updateBounds(cellX, cellY, spanX, spanY)
     }
 
-    fun updateMemberWidgetSizeRanges(spanX: Int, spanY: Int) {
-        contentView.updateMemberWidgetSizeRanges(spanX, spanY)
+    @JvmOverloads
+    fun updateMemberWidgetSizeRanges(spanX: Int, spanY: Int, forceUpdate: Boolean = false) {
+        contentView.updateMemberWidgetSizeRanges(spanX, spanY, forceUpdate)
     }
 
     fun refreshPendingWidgets() {

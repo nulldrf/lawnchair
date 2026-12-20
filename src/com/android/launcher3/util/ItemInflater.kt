@@ -158,6 +158,7 @@ class ItemInflater<T>(
                 if (!Utilities.isBootCompleted() || !isUserUnlocked) {
                     val pendingView = PendingAppWidgetHostView(context, widgetHolder, item, null)
                     prepareAppWidget(pendingView, item)
+                    pendingView.postProviderAvailabilityCheck()
                     return pendingView
                 }
                 writer.deleteItemFromDatabase(item, reason)

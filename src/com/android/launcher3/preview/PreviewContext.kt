@@ -149,6 +149,17 @@ constructor(
         ) {
             // Ignore
         }
+
+        override fun updateSizeRangesAsync(
+            widgetId: Int,
+            info: AppWidgetProviderInfo,
+            spanX: Int,
+            spanY: Int,
+            sizeOptionsOverride: android.os.Bundle?,
+            forceUpdate: Boolean,
+        ) {
+            // Ignore
+        }
     }
 
     @LauncherAppSingleton // Exclude widget module since we bind widget holder separately

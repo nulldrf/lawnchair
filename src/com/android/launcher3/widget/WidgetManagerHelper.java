@@ -130,8 +130,14 @@ public class WidgetManagerHelper {
         if (appWidgetId <= LauncherAppWidgetInfo.CUSTOM_WIDGET_ID) {
             return true;
         }
-        return mAppWidgetManager.bindAppWidgetIdIfAllowed(
-                appWidgetId, info.getProfile(), info.provider, options);
+        try {
+            return mAppWidgetManager.bindAppWidgetIdIfAllowed(
+                    appWidgetId, info.getProfile(), info.provider, options);
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {
+            Log.w(TAG, "bindAppWidgetIdIfAllowed failed for appWidgetId=" + appWidgetId
+                    + " profile=" + info.getProfile(), e);
+            return false;
+        }
     }
 
     public LauncherAppWidgetProviderInfo findProvider(ComponentName provider, UserHandle user) {
@@ -186,7 +192,14 @@ public class WidgetManagerHelper {
                 UserCache.INSTANCE.get(context)
                         .getUserProfiles()
                         .stream()
-                        .flatMap(u -> awm.getInstalledProvidersForProfile(u).stream()),
+                        .flatMap(u -> {
+                            try {
+                                return awm.getInstalledProvidersForProfile(u).stream();
+                            } catch (Exception e) {
+                                Log.w(TAG, "Failed to query widget providers for profile=" + u, e);
+                                return Stream.empty();
+                            }
+                        }),
                 CustomWidgetManager.INSTANCE.get(context).stream());
     }
 }

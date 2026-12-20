@@ -697,7 +697,7 @@ public class LoaderCursor extends CursorWrapper {
             final GridOccupancy hotseatOccupancy =
                     mOccupied.get(Favorites.CONTAINER_HOTSEAT);
 
-            if (item.screenId >= mIDP.numDatabaseHotseatIcons) {
+            if (item.screenId < 0 || item.screenId >= mIDP.numDatabaseHotseatIcons) {
                 Log.e(TAG, "Error loading shortcut " + item
                         + " into hotseat position " + item.screenId
                         + ", position out of bounds: (0 to " + (mIDP.numDatabaseHotseatIcons - 1)

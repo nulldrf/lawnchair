@@ -274,6 +274,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private float mXDown;
     private float mYDown;
     private View mFirstPagePinnedItem;
+    private int mFirstPagePinnedItemLayoutId = 0;
     private boolean mIsEventOverFirstPagePinnedItem;
 
     final static float START_DAMPING_TOUCH_SLOP_ANGLE = (float) Math.PI / 6;
@@ -449,22 +450,42 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private void updateWorkspaceWidgetsSizes() {
         int numberOfScreens = mScreenOrder.size();
         for (int i = 0; i < numberOfScreens; i++) {
-            ShortcutAndWidgetContainer shortcutAndWidgetContainer = mWorkspaceScreens.get(mScreenOrder.get(i))
-                    .getShortcutsAndWidgets();
-            int shortcutsAndWidgetCount = shortcutAndWidgetContainer.getChildCount();
-            for (int j = 0; j < shortcutsAndWidgetCount; j++) {
-                View view = shortcutAndWidgetContainer.getChildAt(j);
-                if (view instanceof LauncherAppWidgetHostView
-                        && view.getTag() instanceof LauncherAppWidgetInfo) {
-                    LauncherAppWidgetInfo launcherAppWidgetInfo =
-                            (LauncherAppWidgetInfo) view.getTag();
-                    WidgetSizes.updateWidgetSizeRanges((LauncherAppWidgetHostView) view,
-                            mLauncher, launcherAppWidgetInfo.spanX, launcherAppWidgetInfo.spanY);
-                } else if (view instanceof app.lawnchair.widget.view.WidgetStackView stackView
-                        && stackView.getStackInfo() != null) {
-                    app.lawnchair.widget.model.WidgetStackInfo stackInfo = stackView.getStackInfo();
-                    stackView.updateMemberWidgetSizeRanges(stackInfo.getSpanX(), stackInfo.getSpanY());
+            CellLayout screen = mWorkspaceScreens.get(mScreenOrder.get(i));
+            if (screen != null) {
+                updateContainerWidgetsSizes(screen.getShortcutsAndWidgets());
+            }
+        }
+        Hotseat hotseat = mLauncher.getHotseat();
+        if (hotseat != null) {
+            ShortcutAndWidgetContainer current = hotseat.getShortcutsAndWidgets();
+            if (current != null) {
+                updateContainerWidgetsSizes(current);
+            }
+            for (int i = 0; i < hotseat.getChildCount(); i++) {
+                View child = hotseat.getChildAt(i);
+                if (child instanceof CellLayout cl && cl.getShortcutsAndWidgets() != current) {
+                    updateContainerWidgetsSizes(cl.getShortcutsAndWidgets());
                 }
+            }
+        }
+    }
+
+    private void updateContainerWidgetsSizes(ShortcutAndWidgetContainer container) {
+        if (container == null) {
+            return;
+        }
+        int count = container.getChildCount();
+        for (int j = 0; j < count; j++) {
+            View view = container.getChildAt(j);
+            if (view instanceof LauncherAppWidgetHostView hostView
+                    && view.getTag() instanceof LauncherAppWidgetInfo info) {
+                WidgetSizes.updateWidgetSizeRanges(
+                        hostView, mLauncher, info.spanX, info.spanY, true);
+            } else if (view instanceof app.lawnchair.widget.view.WidgetStackView stackView
+                    && stackView.getStackInfo() != null) {
+                app.lawnchair.widget.model.WidgetStackInfo stackInfo = stackView.getStackInfo();
+                stackView.updateMemberWidgetSizeRanges(
+                        stackInfo.getSpanX(), stackInfo.getSpanY(), true);
             }
         }
     }
@@ -535,12 +556,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         if (mDragInfo != null && mDragInfo.cell != null) {
-            CellLayout layout = (CellLayout) (mDragInfo.cell instanceof LauncherAppWidgetHostView
-                    // LC: https://github.com/LawnchairLauncher/lawnchair/issues/3143
+            CellLayout layout = null;
+            if (mDragInfo.cell instanceof LauncherAppWidgetHostView
+                    && dragObject.dragView != null
                     && dragObject.dragView.getContentViewParent() != null
-                    ? dragObject.dragView.getContentViewParent().getParent()
-                    : mDragInfo.cell.getParent().getParent());
-            layout.markCellsAsUnoccupiedForView(mDragInfo.cell);
+                    && dragObject.dragView.getContentViewParent().getParent() instanceof CellLayout cl) {
+                layout = cl;
+            } else {
+                layout = getParentCellLayoutForView(mDragInfo.cell);
+            }
+            if (layout != null) {
+                layout.markCellsAsUnoccupiedForView(mDragInfo.cell);
+            }
         }
 
         updateChildrenLayersEnabled();
@@ -693,24 +720,39 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // Add the first page
         CellLayout firstPage = insertNewWorkspaceScreen(Workspace.FIRST_SCREEN_ID, getChildCount());
         if (!PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getEnableSmartspace())) {
+            if (mFirstPagePinnedItem != null && mFirstPagePinnedItem.getParent() instanceof ViewGroup parent) {
+                parent.removeView(mFirstPagePinnedItem);
+            }
             mFirstPagePinnedItem = null;
+            mFirstPagePinnedItemLayoutId = 0;
             return;
         }
-        if (mFirstPagePinnedItem == null) {
-            SmartspaceMode smartspaceMode = PreferenceCacheExtensionsKt
+        SmartspaceMode smartspaceMode = PreferenceCacheExtensionsKt
                 .firstCached(mPreferenceManager2.getSmartspaceMode());
-            if (!smartspaceMode.isAvailable(this.mLauncher)) {
-                // The current smartspace mode is not available,
-                // setting the smartspace mode to one that is always available
-                smartspaceMode = LawnchairSmartspace.INSTANCE;
-                com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(mPreferenceManager2.getSmartspaceMode(), smartspaceMode);
+        if (!smartspaceMode.isAvailable(this.mLauncher)) {
+            // The current smartspace mode is not available,
+            // setting the smartspace mode to one that is always available
+            smartspaceMode = LawnchairSmartspace.INSTANCE;
+            com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(
+                    mPreferenceManager2.getSmartspaceMode(), smartspaceMode);
+        }
+        int targetLayoutId = smartspaceMode.getLayoutResourceId();
+        if (mFirstPagePinnedItem == null || mFirstPagePinnedItemLayoutId != targetLayoutId) {
+            if (mFirstPagePinnedItem != null && mFirstPagePinnedItem.getParent() instanceof ViewGroup parent) {
+                parent.removeView(mFirstPagePinnedItem);
             }
             // In transposed layout, we add the first page pinned widget in the Grid.
             // As workspace does not touch the edges, we do not need a full
             // width first page pinned item.
             mFirstPagePinnedItem = LayoutInflater.from(getContext())
-                    .inflate(smartspaceMode.getLayoutResourceId(), firstPage, false);
+                    .inflate(targetLayoutId, firstPage, false);
+            mFirstPagePinnedItemLayoutId = targetLayoutId;
+        } else if (mFirstPagePinnedItem.getParent() instanceof ViewGroup parent
+                && parent != firstPage.getShortcutsAndWidgets()) {
+            parent.removeView(mFirstPagePinnedItem);
         }
+        mFirstPagePinnedItem.setVisibility(View.VISIBLE);
+        mFirstPagePinnedItem.setAlpha(1f);
 
         int cellHSpan = mLauncher.getDeviceProfile().inv.numColumns;
         CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, cellHSpan, 1);
@@ -727,8 +769,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         disableLayoutTransitions();
 
         // Recycle the first page pinned item
-        if (mFirstPagePinnedItem != null) {
-            ((ViewGroup) mFirstPagePinnedItem.getParent()).removeView(mFirstPagePinnedItem);
+        if (mFirstPagePinnedItem != null
+                && mFirstPagePinnedItem.getParent() instanceof ViewGroup parent) {
+            parent.removeView(mFirstPagePinnedItem);
         }
 
         // Remove the pages and clear the screen models

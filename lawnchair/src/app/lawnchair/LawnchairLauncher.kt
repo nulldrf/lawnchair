@@ -243,6 +243,14 @@ class LawnchairLauncher : QuickstepLauncher() {
                 }
                 false
             }
+            hotseat?.shortcutsAndWidgets?.let { container ->
+                for (i in 0 until container.childCount) {
+                    when (val view = container.getChildAt(i)) {
+                        is BaseLauncherAppWidgetHostView -> view.enforceRoundedCorners()
+                        is WidgetStackView -> view.getWidgetViews().forEach { it.enforceRoundedCorners() }
+                    }
+                }
+            }
         }
         val isWorkspaceDarkText = Themes.getAttrBoolean(this, R.attr.isWorkspaceDarkText)
         preferenceManager2.darkStatusBar.onEach(launchIn = lifecycleScope) { darkStatusBar ->

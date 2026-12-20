@@ -114,20 +114,25 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         }
 
         // LC-Note: Fix widget idmap theming issue
-        if (Utilities.ATLEAST_U) {
-            // LC-Note: Yes, this exists, don't get fool by your language processor.
-            // Since Android 13 Initial
-            RemoteViews.ColorResources colorResources = RemoteViews.ColorResources.create(getContext(), colors);
-            if (colorResources == null) {
-                resetColorResources();
-                return;
+        try {
+            if (Utilities.ATLEAST_U) {
+                // LC-Note: Yes, this exists, don't get fool by your language processor.
+                // Since Android 13 Initial
+                RemoteViews.ColorResources colorResources =
+                        RemoteViews.ColorResources.create(getContext(), colors);
+                if (colorResources == null) {
+                    resetColorResources();
+                    return;
+                }
+                // LC-Note: Yes, this super also exists.
+                // Since Android 14 Initial
+                super.setColorResources(colorResources);
+            } else {
+                // LC-Note: Fall back for Android 12 impl
+                super.setColorResources(colors);
             }
-            // LC-Note: Yes, this super also exists.
-            // Since Android 14 Initial
-            super.setColorResources(colorResources);
-        } else {
-            // LC-Note: Fall back for Android 12 impl
-            super.setColorResources(colors);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to apply widget color resources", t);
         }
     }
 
@@ -208,8 +213,8 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         // scrollable.
         for (int i = 0; i < this.getChildCount(); i++) {
             View child = this.getChildAt(i);
-            final Integer layoutId = (Integer) child.getTag(android.R.id.widget_frame);
-            if (layoutId != null) {
+            final Object tag = child.getTag(android.R.id.widget_frame);
+            if (tag instanceof Integer layoutId) {
                 // The layout id is only set to 0 when RemoteViews is created from
                 // DrawInstructions.
                 return NO_LAYOUT_ID.equals(layoutId);

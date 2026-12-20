@@ -83,6 +83,13 @@ class WidgetStackContentView @JvmOverloads constructor(
         realignPagerAfterResize()
     }
 
+    private val onListeningStartedListener = Runnable {
+        if (hasPendingOrMissingWidgets()) {
+            pendingRefreshAttempts = 0
+            refreshPendingWidgets()
+        }
+    }
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         pager = findViewById(R.id.widget_stack_pager)
@@ -133,18 +140,27 @@ class WidgetStackContentView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        val holder = runCatching { Launcher.getLauncher(context).appWidgetHolder }.getOrNull()
+        holder?.addOnListeningStartedListener(onListeningStartedListener)
         if (widgetViews.size > 1) {
             showIndicatorTemporarily()
         }
         restartAutoRotate()
         if (hasPendingOrMissingWidgets()) {
             pendingRefreshAttempts = 0
-            mainHandler.postDelayed(pendingRefreshRunnable, PENDING_RETRY_BASE_MS)
+            if (holder?.isListening == true) {
+                mainHandler.post(pendingRefreshRunnable)
+            } else {
+                mainHandler.postDelayed(pendingRefreshRunnable, PENDING_RETRY_BASE_MS)
+            }
         }
     }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        runCatching { Launcher.getLauncher(context).appWidgetHolder }
+            .getOrNull()
+            ?.removeOnListeningStartedListener(onListeningStartedListener)
         stopAutoRotate()
         mainHandler.removeCallbacks(hideIndicatorRunnable)
         mainHandler.removeCallbacks(pendingRefreshRunnable)
@@ -340,13 +356,14 @@ class WidgetStackContentView @JvmOverloads constructor(
         pager.requestLayout()
     }
 
-    fun updateMemberWidgetSizeRanges(spanX: Int, spanY: Int) {
+    @JvmOverloads
+    fun updateMemberWidgetSizeRanges(spanX: Int, spanY: Int, forceUpdate: Boolean = false) {
         val launcher = Launcher.getLauncher(context)
         for (view in widgetViews) {
             val widgetInfo = view.tag as? LauncherAppWidgetInfo ?: continue
             widgetInfo.spanX = spanX
             widgetInfo.spanY = spanY
-            WidgetSizes.updateWidgetSizeRanges(view, launcher, spanX, spanY)
+            WidgetSizes.updateWidgetSizeRanges(view, launcher, spanX, spanY, forceUpdate)
         }
     }
 
@@ -470,7 +487,7 @@ class WidgetStackContentView @JvmOverloads constructor(
                 if (holder.isListening && Looper.myLooper() == Looper.getMainLooper()) {
                     setupRealWidgetView(launcher, holder, widgetInfo, result.widgetInfo, info)
                 } else {
-                    PendingAppWidgetHostView(context, holder, widgetInfo, result.widgetInfo).apply {
+                    PendingAppWidgetHostView(context, holder, widgetInfo.appWidgetId, result.widgetInfo).apply {
                         launcher.itemInflater?.prepareAppWidget(this, widgetInfo)
                     }
                 }
@@ -510,7 +527,7 @@ class WidgetStackContentView @JvmOverloads constructor(
         return if (holder.isListening && Looper.myLooper() == Looper.getMainLooper()) {
             setupRealWidgetView(launcher, holder, widgetInfo, provider, stack)
         } else {
-            PendingAppWidgetHostView(context, holder, widgetInfo, provider).apply {
+            PendingAppWidgetHostView(context, holder, widgetInfo.appWidgetId, provider).apply {
                 launcher.itemInflater?.prepareAppWidget(this, widgetInfo)
             }
         }

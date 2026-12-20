@@ -50,26 +50,37 @@ open class WidgetSizeHandler @Inject constructor(@ApplicationContext private val
         spanX: Int,
         spanY: Int,
     ) {
+        updateSizeRangesAsync(widgetId, info, spanX, spanY, sizeOptionsOverride = null, forceUpdate = false)
+    }
+
+    open fun updateSizeRangesAsync(
+        widgetId: Int,
+        info: AppWidgetProviderInfo,
+        spanX: Int,
+        spanY: Int,
+        sizeOptionsOverride: Bundle?,
+        forceUpdate: Boolean,
+    ) {
         Executors.UI_HELPER_EXECUTOR.execute {
             try {
                 val widgetManager = AppWidgetManager.getInstance(context)
-                val sizeOptions = WidgetSizes.getWidgetSizeOptions(context, info.provider, spanX, spanY) ?: return@execute
+                val sizeOptions = sizeOptionsOverride
+                    ?: WidgetSizes.getWidgetSizeOptions(context, info.provider, spanX, spanY)
+                    ?: return@execute
 
                 val currentOptions = widgetManager.getAppWidgetOptions(widgetId)
                 val newSizes = sizeOptions.getWidgetSizeList()
-                val needsUpdate = if (newSizes != null) {
-                    newSizes != currentOptions?.getWidgetSizeList()
-                } else {
-                    currentOptions == null ||
-                        sizeOptions.getInt(OPTION_APPWIDGET_MIN_WIDTH) !=
-                        currentOptions.getInt(OPTION_APPWIDGET_MIN_WIDTH) ||
-                        sizeOptions.getInt(OPTION_APPWIDGET_MIN_HEIGHT) !=
-                        currentOptions.getInt(OPTION_APPWIDGET_MIN_HEIGHT) ||
-                        sizeOptions.getInt(OPTION_APPWIDGET_MAX_WIDTH) !=
-                        currentOptions.getInt(OPTION_APPWIDGET_MAX_WIDTH) ||
-                        sizeOptions.getInt(OPTION_APPWIDGET_MAX_HEIGHT) !=
-                        currentOptions.getInt(OPTION_APPWIDGET_MAX_HEIGHT)
-                }
+                val minMaxDiffers = currentOptions == null ||
+                    sizeOptions.getInt(OPTION_APPWIDGET_MIN_WIDTH) !=
+                    currentOptions.getInt(OPTION_APPWIDGET_MIN_WIDTH) ||
+                    sizeOptions.getInt(OPTION_APPWIDGET_MIN_HEIGHT) !=
+                    currentOptions.getInt(OPTION_APPWIDGET_MIN_HEIGHT) ||
+                    sizeOptions.getInt(OPTION_APPWIDGET_MAX_WIDTH) !=
+                    currentOptions.getInt(OPTION_APPWIDGET_MAX_WIDTH) ||
+                    sizeOptions.getInt(OPTION_APPWIDGET_MAX_HEIGHT) !=
+                    currentOptions.getInt(OPTION_APPWIDGET_MAX_HEIGHT)
+                val sizesDiffers = newSizes != null && newSizes != currentOptions?.getWidgetSizeList()
+                val needsUpdate = forceUpdate || minMaxDiffers || sizesDiffers
                 if (needsUpdate) {
                     widgetManager.updateAppWidgetOptions(widgetId, sizeOptions)
                 }

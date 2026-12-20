@@ -45,12 +45,53 @@ public final class WidgetSizes {
      */
     public static ArrayList<SizeF> getWidgetSizesDp(Context context, int spanX, int spanY) {
         ArrayList<SizeF> sizes = new ArrayList<>(2);
-        final float density = context.getResources().getDisplayMetrics().density;
+        final float fallbackDensity = context.getResources().getDisplayMetrics().density;
 
-        for (DeviceProfile profile : LauncherAppState.getIDP(context).supportedProfiles) {
+        List<DeviceProfile> supportedProfiles = LauncherAppState.getIDP(context).supportedProfiles;
+        for (DeviceProfile profile : supportedProfiles) {
+            float density = profile.getDisplayDensity();
+            if (density <= 0f) {
+                density = fallbackDensity;
+            }
             Size widgetSizePx = getWidgetSizePx(profile, spanX, spanY);
             sizes.add(new SizeF(widgetSizePx.getWidth() / density,
                     widgetSizePx.getHeight() / density));
+        }
+
+        // Replace the matching orientation entry with the live ActivityContext DeviceProfile
+        // when WindowInsets have changed the actual CellLayout size.
+        com.android.launcher3.views.ActivityContext activityContext =
+                com.android.launcher3.views.ActivityContext.lookupContextNoThrow(context);
+        if (activityContext != null) {
+            DeviceProfile liveDp = activityContext.getDeviceProfile();
+            if (liveDp != null) {
+                float liveDensity = liveDp.getDisplayDensity();
+                if (liveDensity <= 0f) {
+                    liveDensity = fallbackDensity;
+                }
+                Size livePx = getWidgetSizePx(liveDp, spanX, spanY);
+                SizeF liveSizeDp = new SizeF(
+                        livePx.getWidth() / liveDensity, livePx.getHeight() / liveDensity);
+                boolean liveIsLandscape = liveDp.getDeviceProperties().isLandscape();
+                boolean liveIsTwoPanels = liveDp.getDeviceProperties().isTwoPanels();
+                boolean replaced = false;
+                for (int i = 0; i < supportedProfiles.size() && i < sizes.size(); i++) {
+                    DeviceProfile candidate = supportedProfiles.get(i);
+                    if (candidate.getDeviceProperties().isLandscape() == liveIsLandscape
+                            && candidate.getDeviceProperties().isTwoPanels() == liveIsTwoPanels) {
+                        SizeF existing = sizes.get(i);
+                        if (Math.abs(existing.getWidth() - liveSizeDp.getWidth()) > 0.5f
+                                || Math.abs(existing.getHeight() - liveSizeDp.getHeight()) > 0.5f) {
+                            sizes.set(i, liveSizeDp);
+                        }
+                        replaced = true;
+                        break;
+                    }
+                }
+                if (!replaced) {
+                    sizes.add(liveSizeDp);
+                }
+            }
         }
         return sizes;
     }
@@ -64,8 +105,8 @@ public final class WidgetSizes {
         Rect padding = profile.widgetPadding;
 
         return new Size(
-                (spanX * cellSize.x) + hBorderSpacing - padding.left - padding.right,
-                (spanY * cellSize.y) + vBorderSpacing - padding.top - padding.bottom);
+                Math.max(1, (spanX * cellSize.x) + hBorderSpacing - padding.left - padding.right),
+                Math.max(1, (spanY * cellSize.y) + vBorderSpacing - padding.top - padding.bottom));
     }
 
     /**
@@ -94,8 +135,21 @@ public final class WidgetSizes {
      */
     public static void updateWidgetSizeRanges(AppWidgetHostView widgetView, Context context,
             int spanX, int spanY) {
+        updateWidgetSizeRanges(widgetView, context, spanX, spanY, false);
+    }
+
+    /**
+     * Updates a given {@code widgetView} with size, {@code spanX}, {@code spanY}, optionally
+     * forcing an {@link AppWidgetManager#updateAppWidgetOptions} push even if cached options match.
+     */
+    public static void updateWidgetSizeRanges(AppWidgetHostView widgetView, Context context,
+            int spanX, int spanY, boolean forceUpdate) {
+        if (widgetView == null) {
+            return;
+        }
         updateWidgetSizeRangesAsync(
-                widgetView.getAppWidgetId(), widgetView.getAppWidgetInfo(), context, spanX, spanY);
+                widgetView.getAppWidgetId(), widgetView.getAppWidgetInfo(), context, spanX, spanY,
+                forceUpdate);
     }
 
     /**
@@ -106,12 +160,27 @@ public final class WidgetSizes {
      */
     public static void updateWidgetSizeRangesAsync(int widgetId,
             AppWidgetProviderInfo info, Context context, int spanX, int spanY) {
+        updateWidgetSizeRangesAsync(widgetId, info, context, spanX, spanY, false);
+    }
+
+    /**
+     * Updates a given {@code widgetId} with size, {@code spanX}, {@code spanY} asynchronously,
+     * computing options against the caller's live {@link com.android.launcher3.views.ActivityContext}
+     * when available.
+     */
+    public static void updateWidgetSizeRangesAsync(int widgetId,
+            AppWidgetProviderInfo info, Context context, int spanX, int spanY, boolean forceUpdate) {
         if (widgetId <= 0 || info == null) {
             return;
         }
 
+        Bundle sizeOptionsOverride = null;
+        if (com.android.launcher3.views.ActivityContext.lookupContextNoThrow(context) != null) {
+            sizeOptionsOverride = getWidgetSizeOptions(context, info.provider, spanX, spanY);
+        }
         LauncherComponentProvider.get(context).getWidgetSizeHandler()
-                .updateSizeRangesAsync(widgetId, info, spanX, spanY);
+                .updateSizeRangesAsync(
+                        widgetId, info, spanX, spanY, sizeOptionsOverride, forceUpdate);
     }
 
     /**

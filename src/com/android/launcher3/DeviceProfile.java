@@ -2126,6 +2126,13 @@ public class DeviceProfile {
         return mInsets;
     }
 
+    /**
+     * Returns the display density used to compute this profile's pixel dimensions, or 0 if unset.
+     */
+    public float getDisplayDensity() {
+        return mMetrics != null ? mMetrics.density : 0f;
+    }
+
     public Point getCellSize() {
         return getCellSize(null);
     }

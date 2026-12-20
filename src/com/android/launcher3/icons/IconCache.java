@@ -24,6 +24,8 @@ import static com.android.launcher3.util.LooperExecutor.CALLER_ICON_CACHE;
 import static com.android.launcher3.widget.WidgetSections.NO_CATEGORY;
 import static java.util.stream.Collectors.groupingBy;
 
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -34,7 +36,9 @@ import android.content.pm.PackageInstaller;
 import android.content.pm.ShortcutInfo;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteException;
+import android.graphics.drawable.Drawable;
 import android.os.Looper;
+import android.os.Process;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -665,6 +669,13 @@ public class IconCache extends BaseIconCache {
         CacheEntry entry = getEntryForPackageLocked(
                 infoInOut.packageName, infoInOut.user, lookupFlag);
         applyCacheEntry(entry, infoInOut);
+        if (infoInOut.widgetCategory == NO_CATEGORY
+                && !Process.myUserHandle().equals(infoInOut.user)
+                && (infoInOut.bitmap == null
+                        || isDefaultIcon(infoInOut.bitmap, infoInOut.user)
+                        || TextUtils.isEmpty(infoInOut.title))) {
+            loadWorkProfilePackageFallback(infoInOut);
+        }
         if (infoInOut.widgetCategory == NO_CATEGORY) {
             return;
         }
@@ -689,6 +700,100 @@ public class IconCache extends BaseIconCache {
             Log.e(TAG, "Error initializing bitmap for icons with widget category", e);
         }
 
+    }
+
+    /**
+     * Fallback for Work Profile / Private Space packages (e.g. Shelter / GrapheneOS) where
+     * package-level icon cache lookup fails to resolve a valid icon or title.
+     */
+    private void loadWorkProfilePackageFallback(@NonNull final PackageItemInfo infoInOut) {
+        if (infoInOut.user == null || TextUtils.isEmpty(infoInOut.packageName)) {
+            return;
+        }
+        boolean needsIcon =
+                infoInOut.bitmap == null || isDefaultIcon(infoInOut.bitmap, infoInOut.user);
+        boolean needsTitle = TextUtils.isEmpty(infoInOut.title);
+        if (!needsIcon && !needsTitle) {
+            return;
+        }
+
+        try {
+            List<LauncherActivityInfo> activities =
+                    mLauncherApps.getActivityList(infoInOut.packageName, infoInOut.user);
+            if (activities != null && !activities.isEmpty()) {
+                LauncherActivityInfo lai = activities.get(0);
+                if (needsTitle) {
+                    CharSequence label = Utilities.trim(lai.getLabel());
+                    if (!TextUtils.isEmpty(label)) {
+                        infoInOut.title = label;
+                        infoInOut.contentDescription =
+                                getUserBadgedLabel(infoInOut.title, infoInOut.user);
+                        needsTitle = false;
+                    }
+                }
+                if (needsIcon) {
+                    try (LauncherIcons li = mIconPool.obtain()) {
+                        Drawable icon = lai.getIcon(li.getFullResIconDpi());
+                        if (icon != null) {
+                            BitmapInfo badged =
+                                    li.createBadgedIconBitmap(
+                                            icon,
+                                            new BaseIconFactory.IconOptions()
+                                                    .setUser(infoInOut.user));
+                            if (badged != null && !isDefaultIcon(badged, infoInOut.user)) {
+                                infoInOut.bitmap = badged;
+                                needsIcon = false;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed activity fallback for package " + infoInOut.packageName, e);
+        }
+
+        if (!needsIcon && !needsTitle) {
+            return;
+        }
+
+        try {
+            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+            if (appWidgetManager == null) {
+                return;
+            }
+            List<AppWidgetProviderInfo> providers =
+                    appWidgetManager.getInstalledProvidersForPackage(
+                            infoInOut.packageName, infoInOut.user);
+            if (providers != null && !providers.isEmpty()) {
+                AppWidgetProviderInfo provider = providers.get(0);
+                if (needsTitle) {
+                    CharSequence label =
+                            Utilities.trim(provider.loadLabel(context.getPackageManager()));
+                    if (!TextUtils.isEmpty(label)) {
+                        infoInOut.title = label;
+                        infoInOut.contentDescription =
+                                getUserBadgedLabel(infoInOut.title, infoInOut.user);
+                    }
+                }
+                if (needsIcon) {
+                    try (LauncherIcons li = mIconPool.obtain()) {
+                        Drawable icon = provider.loadIcon(context, li.getFullResIconDpi());
+                        if (icon != null) {
+                            BitmapInfo badged =
+                                    li.createBadgedIconBitmap(
+                                            icon,
+                                            new BaseIconFactory.IconOptions()
+                                                    .setUser(infoInOut.user));
+                            if (badged != null && !isDefaultIcon(badged, infoInOut.user)) {
+                                infoInOut.bitmap = badged;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed widget provider fallback for package " + infoInOut.packageName, e);
+        }
     }
 
     private synchronized BitmapInfo getBadgedIcon(@Nullable final BitmapInfo bitmap,

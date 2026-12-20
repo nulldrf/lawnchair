@@ -120,6 +120,23 @@ public class UserLockStateChangedTask implements ModelUpdateTask {
             dataModel.updateDeepShortcutCounts(
                     null, mUser,
                     new ShortcutRequest(context, mUser).query(ShortcutRequest.ALL));
+
+            // Re-bind widgets belonging to the newly unlocked profile (Work Profile / Private Space)
+            // so any placeholders created while locked inflate cleanly.
+            List<ItemInfo> widgetUpdates = new java.util.ArrayList<>();
+            synchronized (dataModel) {
+                for (ItemInfo item : dataModel.itemsIdMap) {
+                    if (item instanceof com.android.launcher3.model.data.LauncherAppWidgetInfo
+                            && mUser.equals(item.user)) {
+                        widgetUpdates.add(item);
+                    }
+                }
+            }
+            if (!widgetUpdates.isEmpty()) {
+                taskController.bindUpdatedWorkspaceItems(widgetUpdates);
+            }
+            dataModel.widgetsModel.update(null);
+            taskController.bindUpdatedWidgets(dataModel);
         }
         taskController.bindDeepShortcuts(dataModel);
     }

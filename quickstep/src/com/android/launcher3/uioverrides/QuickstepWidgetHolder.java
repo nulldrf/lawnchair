@@ -25,12 +25,14 @@ import android.appwidget.AppWidgetHost;
 import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
+import android.util.Log;
 import android.util.SparseArray;
 import android.widget.RemoteViews;
 
 import androidx.annotation.AnyThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.SafeCloseable;
@@ -53,6 +55,8 @@ import java.util.function.BiConsumer;
  * {@link LauncherWidgetHolder} that puts the app widget host in the background
  */
 public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
+
+    private static final String TAG = "QuickstepWidgetHolder";
 
     private static final UpdateKey<AppWidgetProviderInfo> KEY_PROVIDER_UPDATE =
             AppWidgetHostView::onUpdateProviderInfo;
@@ -98,6 +102,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
                     viewId -> KEY_VIEW_DATA_CHANGED.accept(view, viewId));
         }
         mPendingUpdateMap.clear();
+        super.updateDeferredView();
     }
 
     private <T> void onWidgetUpdate(int widgetId, UpdateKey<T> key, T data) {
@@ -149,15 +154,16 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      * Stop the host from updating the widget views
      */
     @Override
-    public void stopListening() {
-        if (!WIDGETS_ENABLED) {
-            return;
+    @WorkerThread
+    protected void stopListeningInternal() {
+        if (releaseHostOwnership()) {
+            try {
+                mWidgetHost.setAppWidgetHidden();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Failed to hide app widgets", e);
+            }
         }
-
-        getWidgetHolderExecutor().execute(() -> {
-            mWidgetHost.setAppWidgetHidden();
-            setListeningFlag(false);
-        });
+        setListeningFlag(false);
     }
 
     @Override

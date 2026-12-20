@@ -132,11 +132,23 @@ class QuickstepInteractionHandler implements RemoteViews.InteractionHandler,
                 ? activityOptions.options
                 : (options.second != null ? options.second : ActivityOptions.makeBasic());
         try {
-            resolvedOptions.setPendingIntentLaunchFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            resolvedOptions.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON);
             Utilities.allowBGLaunch(resolvedOptions);
         } catch (Throwable t) {
             // ignore
+        }
+        if (pendingIntent.isActivity()) {
+            try {
+                resolvedOptions.setPendingIntentLaunchFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } catch (Throwable t) {
+                // ignore
+            }
+        }
+        if (Utilities.ATLEAST_T) {
+            try {
+                resolvedOptions.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON);
+            } catch (Throwable t) {
+                // ignore
+            }
         }
         options = Pair.create(options.first, resolvedOptions);
         if (pendingIntent.isActivity()) {

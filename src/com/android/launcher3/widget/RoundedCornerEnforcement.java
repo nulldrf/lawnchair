@@ -16,8 +16,6 @@
 
 package com.android.launcher3.widget;
 
-import static com.android.launcher3.Flags.useSystemRadiusForAppWidgets;
-
 import android.appwidget.AppWidgetHostView;
 import android.content.Context;
 import android.content.res.Resources;
@@ -122,16 +120,15 @@ public class RoundedCornerEnforcement {
             return 0f;
         }
         Resources res = context.getResources();
+        float defaultRadius = res.getDimension(R.dimen.enforced_rounded_corner_max_radius);
         if (!Utilities.ATLEAST_S) {
-            return res.getDimension(R.dimen.enforced_rounded_corner_max_radius);
+            return defaultRadius;
         }
         float systemRadius = res.getDimension(android.R.dimen.system_app_widget_background_radius);
-        if (useSystemRadiusForAppWidgets()) {
+        if (systemRadius > 0f) {
             return systemRadius;
         }
-
-        float defaultRadius = res.getDimension(R.dimen.enforced_rounded_corner_max_radius);
-        return Math.min(defaultRadius, systemRadius);
+        return defaultRadius;
     }
 
     private static List<View> findViewsWithId(View view, @IdRes int viewId) {

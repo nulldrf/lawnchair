@@ -93,7 +93,11 @@ public class LauncherWidgetHolder {
     // TODO(b/191735836): Replace with SplashScreen.SPLASH_SCREEN_STYLE_EMPTY when un-hidden
     private static final int SPLASH_SCREEN_STYLE_EMPTY = 0;
 
+    private static final long STOP_LISTENING_DEBOUNCE_MS = 8_000L;
+
     private static final Set<Integer> sPendingAppWidgetIds = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<Integer, LauncherWidgetHolder> sActiveListeningHolders =
+            new ConcurrentHashMap<>();
 
     /** Marks a widget ID as actively being bound or configured so ghost cleanup skips it. */
     public static void addPendingAppWidgetId(int appWidgetId) {
@@ -118,13 +122,26 @@ public class LauncherWidgetHolder {
     @NonNull
     protected final ListenableAppWidgetHost mWidgetHost;
 
+    private final int mHostId;
+
     @NonNull
     protected final SparseArray<LauncherAppWidgetHostView> mViews = new SparseArray<>();
 
     /** package visibility */
     final List<ProviderChangedListener> mProviderChangedListeners = new ArrayList<>();
 
+    private final List<Runnable> mOnListeningStartedListeners = new ArrayList<>();
+
     protected AtomicInteger mFlags = new AtomicInteger(FLAG_STATE_IS_NORMAL);
+
+    private final Runnable mDeferredStopListeningRunnable = () -> {
+        int currentFlag = mFlags.get();
+        if (!shouldListen(currentFlag)
+                && (currentFlag & FLAG_ACTIVITY_STARTED) == 0
+                && isListening()) {
+            stopListeningInternal();
+        }
+    };
 
     @Nullable
     private Consumer<LauncherAppWidgetHostView> mOnViewCreationCallback;
@@ -138,13 +155,21 @@ public class LauncherWidgetHolder {
     }
 
     public LauncherWidgetHolder(@NonNull Context context, int hostId) {
-        this(context, new LauncherAppWidgetHost(context, hostId));
+        this(context, new LauncherAppWidgetHost(context, hostId), hostId);
     }
 
     protected LauncherWidgetHolder(
             @NonNull Context context, @NonNull ListenableAppWidgetHost appWidgetHost) {
+        this(context, appWidgetHost, APPWIDGET_HOST_ID);
+    }
+
+    protected LauncherWidgetHolder(
+            @NonNull Context context,
+            @NonNull ListenableAppWidgetHost appWidgetHost,
+            int hostId) {
         mContext = context;
         mWidgetHost = appWidgetHost;
+        mHostId = hostId;
         MAIN_EXECUTOR.execute(() ->  mWidgetHost.getHolders().add(this));
     }
 
@@ -159,11 +184,14 @@ public class LauncherWidgetHolder {
 
     @WorkerThread
     private void startListeningInternal() {
+        getWidgetHolderExecutor().getHandler().removeCallbacks(mDeferredStopListeningRunnable);
+        sActiveListeningHolders.put(mHostId, this);
         try {
             mWidgetHost.startListening();
         } catch (Exception e) {
             if (!Utilities.isBinderSizeError(e)) {
                 Log.e(TAG, "Failed to start listening for app widget updates", e);
+                sActiveListeningHolders.remove(mHostId, this);
                 return;
             }
             // We're willing to let this slide. The exception is being caused by the list of
@@ -187,6 +215,28 @@ public class LauncherWidgetHolder {
                 pv.reInflate();
             }
         }
+        List<Runnable> listeners = new ArrayList<>(mOnListeningStartedListeners);
+        for (Runnable listener : listeners) {
+            listener.run();
+        }
+    }
+
+    /**
+     * Adds a listener notified on the main thread after this holder begins listening.
+     */
+    public void addOnListeningStartedListener(@NonNull Runnable listener) {
+        MAIN_EXECUTOR.execute(() -> {
+            if (!mOnListeningStartedListeners.contains(listener)) {
+                mOnListeningStartedListeners.add(listener);
+            }
+        });
+    }
+
+    /**
+     * Removes a previously registered listening-started listener.
+     */
+    public void removeOnListeningStartedListener(@NonNull Runnable listener) {
+        MAIN_EXECUTOR.execute(() -> mOnListeningStartedListeners.remove(listener));
     }
 
     /**
@@ -225,8 +275,11 @@ public class LauncherWidgetHolder {
      * Called when the launcher is destroyed
      */
     public void destroy() {
+        getWidgetHolderExecutor().getHandler().removeCallbacks(mDeferredStopListeningRunnable);
+        sActiveListeningHolders.remove(mHostId, this);
         try {
             MAIN_EXECUTOR.submit(() -> {
+                mOnListeningStartedListeners.clear();
                 clearViews();
                 mWidgetHost.getHolders().remove(this);
             }).get();
@@ -290,10 +343,22 @@ public class LauncherWidgetHolder {
             TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "start: startConfigActivity");
             mWidgetHost.startAppWidgetConfigureActivityForResult(activity, widgetId, 0, requestCode,
                     getConfigurationActivityOptions(activity, widgetId));
-        } catch (RuntimeException e) {
-            Log.e(TAG, "Failed to start configuration activity for widgetId=" + widgetId, e);
+        } catch (ActivityNotFoundException e) {
+            Log.e(TAG, "Configuration activity not found for widgetId=" + widgetId, e);
             Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
             sendActionCancelled(activity, requestCode);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Retrying configuration activity with default options for widgetId="
+                    + widgetId, e);
+            try {
+                mWidgetHost.startAppWidgetConfigureActivityForResult(activity, widgetId, 0,
+                        requestCode, getDefaultConfigurationActivityOptions());
+            } catch (RuntimeException retryError) {
+                Log.e(TAG, "Failed to start configuration activity for widgetId=" + widgetId,
+                        retryError);
+                Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
+                sendActionCancelled(activity, requestCode);
+            }
         }
     }
 
@@ -303,9 +368,11 @@ public class LauncherWidgetHolder {
     }
 
     private Bundle getDefaultConfigurationActivityOptions() {
-        // Must allow background activity start for U.
-        return Utilities.allowBGLaunch(ActivityOptions.makeBasic())
+        // Must allow background activity start for U+.
+        Bundle bundle = Utilities.allowBGLaunch(ActivityOptions.makeBasic())
                 .toBundle();
+        bundle.putInt(KEY_SPLASH_SCREEN_STYLE, SPLASH_SCREEN_STYLE_EMPTY);
+        return bundle;
     }
 
     /**
@@ -315,17 +382,23 @@ public class LauncherWidgetHolder {
     @Nullable
     protected Bundle getConfigurationActivityOptions(@NonNull ActivityContext activity,
             int widgetId) {
+        if (!app.lawnchair.LawnchairApp.isRecentsEnabled()) {
+            return getDefaultConfigurationActivityOptions();
+        }
         LauncherAppWidgetHostView view = mViews.get(widgetId);
         if (view == null) {
-            return activity.makeDefaultActivityOptions(
-                    -1 /* SPLASH_SCREEN_STYLE_UNDEFINED */).toBundle();
+            return getDefaultConfigurationActivityOptions();
         }
         Object tag = view.getTag();
         if (!(tag instanceof ItemInfo)) {
-            return activity.makeDefaultActivityOptions(
-                    -1 /* SPLASH_SCREEN_STYLE_UNDEFINED */).toBundle();
+            return getDefaultConfigurationActivityOptions();
         }
-        Bundle bundle = activity.getActivityLaunchOptions(view, (ItemInfo) tag).toBundle();
+        ActivityOptionsWrapper wrapper = activity.getActivityLaunchOptions(view, (ItemInfo) tag);
+        if (wrapper == null || wrapper.options == null) {
+            return getDefaultConfigurationActivityOptions();
+        }
+        Utilities.allowBGLaunch(wrapper.options);
+        Bundle bundle = wrapper.toBundle();
         bundle.putInt(KEY_SPLASH_SCREEN_STYLE, SPLASH_SCREEN_STYLE_EMPTY);
         return bundle;
     }
@@ -365,9 +438,34 @@ public class LauncherWidgetHolder {
             return;
         }
         getWidgetHolderExecutor().execute(() -> {
-            mWidgetHost.stopListening();
-            setListeningFlag(false);
+            getWidgetHolderExecutor().getHandler().removeCallbacks(mDeferredStopListeningRunnable);
+            stopListeningInternal();
         });
+    }
+
+    /**
+     * Releases static ownership of {@link #mHostId} if held by this instance.
+     *
+     * @return {@code true} if this holder should proceed with stopping/hiding the underlying host.
+     */
+    @WorkerThread
+    protected boolean releaseHostOwnership() {
+        return sActiveListeningHolders.remove(mHostId, this)
+                || sActiveListeningHolders.get(mHostId) == null;
+    }
+
+    @WorkerThread
+    protected void stopListeningInternal() {
+        // Only stop listening in AppWidgetService if this holder still owns hostId, so a
+        // recreated activity's late onStop/onDestroy cannot unregister the newer activity's host.
+        if (releaseHostOwnership()) {
+            try {
+                mWidgetHost.stopListening();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Failed to stop listening for app widget updates", e);
+            }
+        }
+        setListeningFlag(false);
     }
 
     /**
@@ -445,7 +543,10 @@ public class LauncherWidgetHolder {
         boolean isRealWidget = (!(view instanceof PendingAppWidgetHostView pw)
                 || pw.isDeferredWidget())
                 && view.getAppWidgetInfo() != null;
-        if (isRealWidget && mViews.get(view.getAppWidgetId()) != view) {
+        boolean needsBackgroundAttach = view instanceof ListenableHostView
+                && view.getChildCount() == 0
+                && isListening();
+        if (isRealWidget && (mViews.get(view.getAppWidgetId()) != view || needsBackgroundAttach)) {
             LauncherAppWidgetHostView recycled = recycleExistingView(view);
             if (recycled != view) {
                 recycled.setTag(view.getTag());
@@ -571,10 +672,17 @@ public class LauncherWidgetHolder {
         getWidgetHolderExecutor().execute(() -> {
             final boolean listening = isListening();
             int currentFlag = mFlags.get();
-            if (!listening && shouldListen(currentFlag)) {
-                startListeningInternal();
+            if (shouldListen(currentFlag)) {
+                getWidgetHolderExecutor().getHandler()
+                        .removeCallbacks(mDeferredStopListeningRunnable);
+                if (!listening || sActiveListeningHolders.get(mHostId) != this) {
+                    startListeningInternal();
+                }
             } else if (listening && (currentFlag & FLAG_ACTIVITY_STARTED) == 0) {
-                stopListening();
+                getWidgetHolderExecutor().getHandler()
+                        .removeCallbacks(mDeferredStopListeningRunnable);
+                getWidgetHolderExecutor().getHandler()
+                        .postDelayed(mDeferredStopListeningRunnable, STOP_LISTENING_DEBOUNCE_MS);
             }
         });
     }

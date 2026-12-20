@@ -101,6 +101,23 @@ class BcSmartspaceView @JvmOverloads constructor(
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        alpha = 1f
+        if (::viewPager.isInitialized) {
+            viewPager.translationY = 0f
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        runningAnimation?.cancel()
+        runningAnimation = null
+        if (::viewPager.isInitialized) {
+            viewPager.translationY = 0f
+        }
+        super.onDetachedFromWindow()
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val height = MeasureSpec.getSize(heightMeasureSpec)
         val smartspaceHeight =

@@ -49,6 +49,7 @@ import com.android.launcher3.views.ArrowTipView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.PendingAppWidgetHostView;
+import com.android.launcher3.widget.RoundedCornerEnforcement;
 import com.android.launcher3.widget.util.WidgetSizes;
 
 import java.util.ArrayList;
@@ -393,18 +394,37 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     }
 
     private void setCornerRadiusFromWidget() {
+        ImageView imageView = findViewById(R.id.widget_resize_frame);
+        if (imageView == null || !(imageView.getDrawable() instanceof GradientDrawable d)) {
+            return;
+        }
+        GradientDrawable gd = (GradientDrawable) d.mutate();
         LauncherAppWidgetHostView hostView = mWidgetView != null
                 ? mWidgetView
                 : (mWidgetStackView != null ? mWidgetStackView.getCurrentWidgetView() : null);
+        float radius;
         if (hostView != null && hostView.hasEnforcedCornerRadius()) {
-            float enforcedCornerRadius = hostView.getEnforcedCornerRadius();
-            ImageView imageView = findViewById(R.id.widget_resize_frame);
-            Drawable d = imageView.getDrawable();
-            if (d instanceof GradientDrawable) {
-                GradientDrawable gd = (GradientDrawable) d.mutate();
-                gd.setCornerRadius(enforcedCornerRadius);
+            radius = hostView.getEnforcedCornerRadius();
+        } else if (hostView != null && RoundedCornerEnforcement.sRoundedCornerEnabled) {
+            radius = extractOwnCornerRadius(hostView);
+            if (radius < 0f) {
+                radius = RoundedCornerEnforcement.computeEnforcedRadius(getContext());
             }
+        } else {
+            radius = 0f;
         }
+        gd.setCornerRadius(radius);
+        imageView.setImageDrawable(gd);
+    }
+
+    private static float extractOwnCornerRadius(LauncherAppWidgetHostView hostView) {
+        View bg = RoundedCornerEnforcement.findBackground(hostView);
+        if (bg == null || !bg.getClipToOutline() || bg.getOutlineProvider() == null) {
+            return -1f;
+        }
+        android.graphics.Outline outline = new android.graphics.Outline();
+        bg.getOutlineProvider().getOutline(bg, outline);
+        return outline.isEmpty() ? -1f : outline.getRadius();
     }
 
     /**
@@ -763,6 +783,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
             } else if (mWidgetStackView != null) {
                 app.lawnchair.widget.helper.WidgetStackResizeHelper.commitStackResize(
                         mLauncher, mWidgetStackView, cellX, cellY, spanX, spanY);
+            } else if (mWidgetView != null && (mRunningHInc != 0 || mRunningVInc != 0)) {
+                WidgetSizes.updateWidgetSizeRanges(mWidgetView, mLauncher, spanX, spanY, true);
             }
         }
         targetView.requestLayout();

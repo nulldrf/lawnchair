@@ -47,7 +47,12 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     private fun updateSmartspacePadding(dp: DeviceProfile) {
         val leftPadding = dp.widgetPadding.left
         val rightPadding = dp.widgetPadding.right
-        smartspaceView.setPadding(leftPadding, top, rightPadding, bottom)
+        smartspaceView.setPadding(
+            leftPadding,
+            smartspaceView.paddingTop,
+            rightPadding,
+            smartspaceView.paddingBottom,
+        )
     }
 
     private fun findActivityContext(ctx: Context): ActivityContext? {

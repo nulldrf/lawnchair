@@ -52,6 +52,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.os.Build.VERSION_CODES_FULL;
+import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.Message;
@@ -779,11 +780,47 @@ public final class Utilities {
      * Utility method to allow background activity launch for the provided activity options
      */
     public static ActivityOptions allowBGLaunch(ActivityOptions options) {
-        if (ATLEAST_U) {
+        if (ATLEAST_BAKLAVA) {
+            options.setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+        } else if (ATLEAST_U) {
             options.setPendingIntentBackgroundActivityStartMode(
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
         }
         return options;
+    }
+
+    /**
+     * Returns a copy of {@code base} (or a new {@link Bundle}) with the platform's
+     * background activity launch opt-in keys set on Android 14+ (and ALLOW_ALWAYS on 16+/17+).
+     */
+    @Nullable
+    public static Bundle addBGLaunchOptions(@Nullable Bundle base) {
+        if (!ATLEAST_U) {
+            return base;
+        }
+        Bundle marked = allowBGLaunch(ActivityOptions.makeBasic()).toBundle();
+        if (base == null) {
+            return marked;
+        }
+        Bundle bare = ActivityOptions.makeBasic().toBundle();
+        Bundle result = new Bundle(base);
+        for (String key : marked.keySet()) {
+            Object markedValue = marked.get(key);
+            if (!bare.containsKey(key)
+                    || !java.util.Objects.equals(bare.get(key), markedValue)) {
+                if (markedValue instanceof Integer intVal) {
+                    result.putInt(key, intVal);
+                } else if (markedValue instanceof Boolean boolVal) {
+                    result.putBoolean(key, boolVal);
+                } else if (markedValue instanceof String strVal) {
+                    result.putString(key, strVal);
+                } else if (markedValue instanceof Long longVal) {
+                    result.putLong(key, longVal);
+                }
+            }
+        }
+        return result;
     }
 
     /**

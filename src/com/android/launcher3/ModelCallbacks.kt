@@ -563,6 +563,9 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
 
         sortWorkspaceItemsSpatially(currentWorkspaceItems)
         sortWorkspaceItemsSpatially(otherWorkspaceItems)
+        val widgetOrder = compareBy<ItemInfo>({ it.screenId }, { it.id })
+        currentAppWidgets.sortWith(widgetOrder)
+        otherAppWidgets.sortWith(widgetOrder)
 
         // Tell the workspace that we're about to start binding items
         executeCallbacksTask {

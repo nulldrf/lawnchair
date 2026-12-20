@@ -56,10 +56,53 @@ class LauncherAppWidgetHost extends ListenableAppWidgetHost {
     @NonNull
     public LauncherAppWidgetHostView onCreateView(Context context, int appWidgetId,
             AppWidgetProviderInfo appWidget) {
+        Context hostContext = context;
+        if (mViewToRecycle == null && com.android.launcher3.Utilities.ATLEAST_U) {
+            hostContext = new WidgetClickContext(context);
+        }
         ListenableHostView result =
-                mViewToRecycle != null ? mViewToRecycle : new ListenableHostView(context);
+                mViewToRecycle != null ? mViewToRecycle : new ListenableHostView(hostContext);
         mViewToRecycle = null;
         return result;
+    }
+
+    /**
+     * Ensures widget clicks routed through {@link android.content.Context#startIntentSender}
+     * (including collection item fill-in intents and non-Quickstep fallback paths) carry the
+     * host's background activity launch opt-in on Android 14-17.
+     */
+    private static final class WidgetClickContext extends android.content.ContextWrapper {
+        WidgetClickContext(Context base) {
+            super(base);
+        }
+
+        @Override
+        public void startIntentSender(
+                android.content.IntentSender intent,
+                @Nullable android.content.Intent fillInIntent,
+                int flagsMask,
+                int flagsValues,
+                int extraFlags) throws android.content.IntentSender.SendIntentException {
+            startIntentSender(intent, fillInIntent, flagsMask, flagsValues, extraFlags, null);
+        }
+
+        @Override
+        public void startIntentSender(
+                android.content.IntentSender intent,
+                @Nullable android.content.Intent fillInIntent,
+                int flagsMask,
+                int flagsValues,
+                int extraFlags,
+                @Nullable android.os.Bundle options)
+                throws android.content.IntentSender.SendIntentException {
+            super.startIntentSender(
+                    intent,
+                    fillInIntent,
+                    flagsMask,
+                    flagsValues,
+                    extraFlags,
+                    com.android.launcher3.Utilities.addBGLaunchOptions(options));
+        }
     }
 
     /**

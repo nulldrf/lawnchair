@@ -273,17 +273,24 @@ public class ItemClickHandler {
 
             if (info.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_ID_NOT_VALID)) {
                 if (!info.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_ID_ALLOCATED)) {
-                    // This should not happen, as we make sure that an Id is allocated during bind.
-                    Log.e(TAG, "onClickPendingWidget: Pending widget ready for click setup,"
-                            + " and LauncherAppWidgetProviderInfo was found. However,"
-                            + " no appWidgetId was allocated. Returning."
-                            + " component=" + info.getTargetComponent());
-                    return;
+                    int allocatedId = launcher.getAppWidgetHolder().allocateAppWidgetId();
+                    if (allocatedId == android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        Log.e(TAG, "onClickPendingWidget: Failed to allocate appWidgetId for"
+                                + " component=" + info.getTargetComponent());
+                        return;
+                    }
+                    info.appWidgetId = allocatedId;
+                    info.restoreStatus |= LauncherAppWidgetInfo.FLAG_ID_ALLOCATED;
+                    launcher.getModelWriter().updateItemInDatabase(info);
                 }
                 addFlowHandler.startBindFlow(launcher, info.appWidgetId, info,
                         REQUEST_BIND_PENDING_APPWIDGET);
             } else {
-                addFlowHandler.startConfigActivity(launcher, info, REQUEST_RECONFIGURE_APPWIDGET);
+                if (!addFlowHandler.startConfigActivity(
+                        launcher, info, REQUEST_RECONFIGURE_APPWIDGET)) {
+                    launcher.completeRestoreAppWidget(
+                            info.appWidgetId, LauncherAppWidgetInfo.RESTORE_COMPLETED);
+                }
             }
         } else {
             final String packageName = info.providerName.getPackageName();

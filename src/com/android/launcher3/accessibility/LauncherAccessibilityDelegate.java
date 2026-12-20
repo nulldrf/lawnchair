@@ -271,22 +271,49 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
         return false;
     }
 
+    private static @Nullable CellLayout findParentCellLayout(@Nullable View host) {
+        if (host == null) {
+            return null;
+        }
+        android.view.ViewParent parent = host.getParent();
+        if (parent instanceof DragView dragView) {
+            android.view.ViewParent contentParent = dragView.getContentViewParent();
+            if (contentParent != null && contentParent.getParent() instanceof CellLayout cl) {
+                return cl;
+            }
+            return null;
+        }
+        while (parent != null) {
+            if (parent instanceof CellLayout cl) {
+                return cl;
+            }
+            parent = parent.getParent();
+        }
+        return null;
+    }
+
+    private static boolean isValidWorkspaceScreenId(int screenId) {
+        // Extra empty screens are transient and must be committed before persisting an item.
+        return !Workspace.EXTRA_EMPTY_SCREEN_IDS.contains(screenId);
+    }
+
     private List<OptionItem> getSupportedResizeActions(View host, LauncherAppWidgetInfo info) {
         List<OptionItem> actions = new ArrayList<>();
         if (host instanceof AppWidgetResizeFrame) {
             return getSupportedResizeActions(
                     ((AppWidgetResizeFrame) host).getViewForAccessibility(), info);
         }
-        AppWidgetProviderInfo providerInfo = ((LauncherAppWidgetHostView) host).getAppWidgetInfo();
+        if (!(host instanceof LauncherAppWidgetHostView hostView)) {
+            return actions;
+        }
+        AppWidgetProviderInfo providerInfo = hostView.getAppWidgetInfo();
         if (providerInfo == null) {
             return actions;
         }
 
-        CellLayout layout;
-        if (host.getParent() instanceof DragView) {
-            layout = (CellLayout) ((DragView) host.getParent()).getContentViewParent().getParent();
-        } else {
-            layout = (CellLayout) host.getParent().getParent();
+        CellLayout layout = findParentCellLayout(host);
+        if (layout == null) {
+            return actions;
         }
         if ((providerInfo.resizeMode & AppWidgetProviderInfo.RESIZE_HORIZONTAL) != 0) {
             if (layout.isRegionVacant(info.cellX + info.spanX, info.cellY, 1, info.spanY) ||
@@ -329,8 +356,14 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     }
 
     private boolean performResizeAction(int action, View host, LauncherAppWidgetInfo info) {
-        CellLayoutLayoutParams lp = (CellLayoutLayoutParams) host.getLayoutParams();
-        CellLayout layout = (CellLayout) host.getParent().getParent();
+        if (!(host instanceof LauncherAppWidgetHostView hostView)
+                || !(host.getLayoutParams() instanceof CellLayoutLayoutParams lp)) {
+            return false;
+        }
+        CellLayout layout = findParentCellLayout(host);
+        if (layout == null) {
+            return false;
+        }
         layout.markCellsAsUnoccupiedForView(host);
 
         if (action == R.string.action_increase_width) {
@@ -358,8 +391,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
         }
 
         layout.markCellsAsOccupiedForView(host);
-        WidgetSizes.updateWidgetSizeRanges(((LauncherAppWidgetHostView) host), mContext,
-                info.spanX, info.spanY);
+        WidgetSizes.updateWidgetSizeRanges(hostView, mContext, info.spanX, info.spanY, true);
         host.requestLayout();
         mContext.getModelWriter().updateItemInDatabase(info);
         return true;
@@ -412,19 +444,25 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     protected int findSpaceOnWorkspace(ItemInfo info, int[] outCoordinates) {
         Workspace<?> workspace = mContext.getWorkspace();
         IntArray workspaceScreens = workspace.getScreenOrder();
-        int screenId;
+        int screenId = -1;
+        boolean found = false;
 
         // First check if there is space on the current screen.
         int screenIndex = workspace.getCurrentPage();
-        screenId = workspaceScreens.get(screenIndex);
-        CellLayout layout = (CellLayout) workspace.getPageAt(screenIndex);
-
-        boolean found = layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
+        if (screenIndex >= 0 && screenIndex < workspaceScreens.size()) {
+            screenId = workspaceScreens.get(screenIndex);
+            CellLayout layout = (CellLayout) workspace.getPageAt(screenIndex);
+            found = isValidWorkspaceScreenId(screenId)
+                    && layout != null
+                    && layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
+        }
         screenIndex = 0;
         while (!found && screenIndex < workspaceScreens.size()) {
             screenId = workspaceScreens.get(screenIndex);
-            layout = (CellLayout) workspace.getPageAt(screenIndex);
-            found = layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
+            CellLayout layout = (CellLayout) workspace.getPageAt(screenIndex);
+            found = isValidWorkspaceScreenId(screenId)
+                    && layout != null
+                    && layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
             screenIndex++;
         }
 
@@ -440,8 +478,8 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
         }
 
         screenId = emptyScreenIds.getArray().get(0);
-        layout = workspace.getScreenWithId(screenId);
-        found = layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
+        CellLayout layout = workspace.getScreenWithId(screenId);
+        found = layout != null && layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
 
         if (!found) {
             Log.wtf(TAG, "Not enough space on an empty screen");

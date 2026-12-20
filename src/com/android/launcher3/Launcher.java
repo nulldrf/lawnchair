@@ -796,17 +796,20 @@ public class Launcher extends StatefulActivity<LauncherState>
                 break;
             case REQUEST_BIND_PENDING_APPWIDGET: {
                 int widgetId = appWidgetId;
-                LauncherAppWidgetInfo widgetInfo =
-                        completeRestoreAppWidget(widgetId, LauncherAppWidgetInfo.FLAG_UI_NOT_READY);
-                if (widgetInfo != null) {
+                LauncherAppWidgetProviderInfo provider = mAppWidgetManager
+                        .getLauncherAppWidgetInfo(widgetId, info.getTargetComponent());
+                WidgetAddFlowHandler flowHandler =
+                        provider != null ? new WidgetAddFlowHandler(provider) : null;
+                boolean needsConfigure = flowHandler != null && flowHandler.needsConfigure();
+                LauncherAppWidgetInfo widgetInfo = completeRestoreAppWidget(
+                        widgetId,
+                        needsConfigure
+                                ? LauncherAppWidgetInfo.FLAG_UI_NOT_READY
+                                : LauncherAppWidgetInfo.RESTORE_COMPLETED);
+                if (widgetInfo != null && needsConfigure) {
                     // Since the view was just bound, also launch the configure activity if needed
-                    LauncherAppWidgetProviderInfo provider = mAppWidgetManager
-                            .getLauncherAppWidgetInfo(widgetId, info.getTargetComponent());
-                    if (provider != null) {
-                        new WidgetAddFlowHandler(provider)
-                                .startConfigActivity(this, widgetInfo,
-                                        REQUEST_RECONFIGURE_APPWIDGET);
-                    }
+                    flowHandler.startConfigActivity(this, widgetInfo,
+                            REQUEST_RECONFIGURE_APPWIDGET);
                 }
                 break;
             }
@@ -908,9 +911,15 @@ public class Launcher extends StatefulActivity<LauncherState>
                     // When the screen id represents an actual screen (as opposed to a rank)
                     // we make sure that the drop page actually exists.
                     targetScreenId = ensurePendingDropLayoutExists(presenterPos.screenId);
+                    if (targetScreenId < 0) {
+                        completeTwoStageWidgetDrop(RESULT_CANCELED, appWidgetId, requestArgs);
+                        return;
+                    }
                     requestArgs.screenId = getCellPosMapper().mapPresenterToModel(
                             presenterPos.cellX, presenterPos.cellY, targetScreenId,
                             CONTAINER_DESKTOP).screenId;
+                    presenterPos = getCellPosMapper().mapModelToPresenter(requestArgs);
+                    targetScreenId = presenterPos.screenId;
                 }
                 final CellLayout dropLayout = getCellLayout(requestArgs.container, targetScreenId);
 
@@ -967,17 +976,34 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     /**
      * Check to see if a given screen id exists. If not, create it at the end, return the new id.
+     * If the screen id refers to a transient extra empty screen, commit it to a persistent
+     * screen and return the new id.
      *
      * @param screenId the screen id to check
-     * @return the new screen, or screenId if it exists
+     * @return the new screen, or screenId if it exists, or -1 if no screen could be committed
      */
     private int ensurePendingDropLayoutExists(int screenId) {
-        CellLayout dropLayout = mWorkspace.getScreenWithId(screenId);
+        return ensureDropLayoutExists(mWorkspace, screenId);
+    }
+
+    static int ensureDropLayoutExists(Workspace<?> workspace, int screenId) {
+        if (Workspace.EXTRA_EMPTY_SCREEN_IDS.contains(screenId)) {
+            workspace.addExtraEmptyScreens();
+            IntSet emptyPagesAdded = workspace.commitExtraEmptyScreens();
+            if (emptyPagesAdded.isEmpty()) {
+                return -1;
+            }
+            return screenId == Workspace.EXTRA_EMPTY_SCREEN_SECOND_ID
+                    && emptyPagesAdded.size() > 1
+                            ? emptyPagesAdded.getArray().get(1)
+                            : emptyPagesAdded.getArray().get(0);
+        }
+        CellLayout dropLayout = workspace.getScreenWithId(screenId);
         if (dropLayout == null) {
             // it's possible that the add screen was removed because it was
             // empty and a re-bind occurred
-            mWorkspace.addExtraEmptyScreens();
-            IntSet emptyPagesAdded = mWorkspace.commitExtraEmptyScreens();
+            workspace.addExtraEmptyScreens();
+            IntSet emptyPagesAdded = workspace.commitExtraEmptyScreens();
             return emptyPagesAdded.isEmpty() ? -1 : emptyPagesAdded.getArray().get(0);
         }
         return screenId;
@@ -1560,6 +1586,19 @@ public class Launcher extends StatefulActivity<LauncherState>
         launcherInfo.minSpanX = itemInfo.minSpanX;
         launcherInfo.minSpanY = itemInfo.minSpanY;
         launcherInfo.user = appWidgetInfo.getProfile();
+        if (itemInfo.container == CONTAINER_DESKTOP
+                && Workspace.EXTRA_EMPTY_SCREEN_IDS.contains(itemInfo.screenId)) {
+            int screenId = ensurePendingDropLayoutExists(itemInfo.screenId);
+            if (screenId < 0) {
+                mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
+                return;
+            }
+            CellPos modelPos = getCellPosMapper().mapPresenterToModel(
+                    itemInfo.cellX, itemInfo.cellY, screenId, itemInfo.container);
+            itemInfo.screenId = modelPos.screenId;
+            itemInfo.cellX = modelPos.cellX;
+            itemInfo.cellY = modelPos.cellY;
+        }
         CellPos presenterPos = getCellPosMapper().mapModelToPresenter(itemInfo);
         if (showPendingWidget) {
             launcherInfo.restoreStatus = LauncherAppWidgetInfo.FLAG_UI_NOT_READY;
@@ -2410,7 +2449,7 @@ public class Launcher extends StatefulActivity<LauncherState>
      *
      * @param appWidgetId The app widget id
      */
-    private LauncherAppWidgetInfo completeRestoreAppWidget(int appWidgetId, int finalRestoreFlag) {
+    public LauncherAppWidgetInfo completeRestoreAppWidget(int appWidgetId, int finalRestoreFlag) {
         LauncherAppWidgetHostView view = mWorkspace.getWidgetForAppWidgetId(appWidgetId);
         if (!(view instanceof PendingAppWidgetHostView)) {
             Log.e(TAG, "Widget update called, when the widget no longer exists.");

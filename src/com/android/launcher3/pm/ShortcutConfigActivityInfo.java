@@ -162,14 +162,30 @@ public abstract class ShortcutConfigActivityInfo implements CachedObject {
             if (getUser().equals(Process.myUserHandle())) {
                 return super.startConfigActivity(activity, requestCode);
             }
-            IntentSender is = activity.getSystemService(LauncherApps.class)
-                    .getShortcutConfigActivityIntent(mInfo);
-            ActivityOptions options = allowBGLaunch(ActivityOptions.makeBasic());
+            LauncherApps launcherApps = activity.getSystemService(LauncherApps.class);
+            if (launcherApps == null) {
+                Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
+                return false;
+            }
             try {
+                IntentSender is = launcherApps.getShortcutConfigActivityIntent(mInfo);
+                if (is == null) {
+                    Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT)
+                            .show();
+                    return false;
+                }
+                ActivityOptions options = allowBGLaunch(ActivityOptions.makeBasic());
                 activity.startIntentSenderForResult(is, requestCode, null, 0, 0, 0,
                         options.toBundle());
                 return true;
-            } catch (IntentSender.SendIntentException e) {
+            } catch (SecurityException e) {
+                Log.w(TAG, "Cannot access shortcut config activity for " + getComponent()
+                        + " user=" + getUser(), e);
+                Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
+                return false;
+            } catch (IntentSender.SendIntentException | IllegalStateException e) {
+                Log.w(TAG, "Failed to start shortcut config activity for " + getComponent()
+                        + " user=" + getUser(), e);
                 Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
                 return false;
             }
@@ -189,12 +205,20 @@ public abstract class ShortcutConfigActivityInfo implements CachedObject {
             packageName = packageUser.mPackageName;
         }
         LauncherApps launcherApps = context.getSystemService(LauncherApps.class);
+        if (launcherApps == null) {
+            return result;
+        }
         for (UserHandle user : users) {
-            for (LauncherActivityInfo activityInfo :
-                    launcherApps.getShortcutConfigActivityList(packageName, user)) {
-                if (activityInfo.getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.O) {
-                    result.add(new ShortcutConfigActivityInfoVO(activityInfo));
+            try {
+                for (LauncherActivityInfo activityInfo :
+                        launcherApps.getShortcutConfigActivityList(packageName, user)) {
+                    if (activityInfo.getApplicationInfo().targetSdkVersion
+                            >= Build.VERSION_CODES.O) {
+                        result.add(new ShortcutConfigActivityInfoVO(activityInfo));
+                    }
                 }
+            } catch (SecurityException e) {
+                Log.w(TAG, "Cannot query shortcut config activities for user=" + user, e);
             }
         }
         return result;

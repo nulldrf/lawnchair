@@ -36,6 +36,7 @@ import android.util.Log;
 import android.view.ActionMode;
 import android.view.Display;
 import android.view.View;
+import android.view.ViewGroup;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.activity.ComponentActivity;
@@ -268,6 +269,24 @@ public abstract class BaseActivity extends Activity implements ActivityContext,
         }
         registerBackDispatcher();
         DisplayController.INSTANCE.get(this).addChangeListener(this);
+    }
+
+    @Override
+    public void setContentView(int layoutResID) {
+        mLifecycleHelper.attachViewTreeOwners(this);
+        super.setContentView(layoutResID);
+    }
+
+    @Override
+    public void setContentView(View view) {
+        mLifecycleHelper.attachViewTreeOwners(this);
+        super.setContentView(view);
+    }
+
+    @Override
+    public void setContentView(View view, ViewGroup.LayoutParams params) {
+        mLifecycleHelper.attachViewTreeOwners(this);
+        super.setContentView(view, params);
     }
 
     @Override

@@ -72,13 +72,26 @@ class LifecycleHelper(
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
     }
 
+    fun attachViewTreeOwners(activity: Activity) {
+        val decorView = activity.window?.decorView ?: return
+        decorView.setViewTreeLifecycleOwner(owner)
+        decorView.setViewTreeSavedStateRegistryOwner(owner)
+    }
+
     override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
         savedStateRegistryController.performRestore(savedInstanceState)
+        // On a preserved-window Activity.recreate(), the DecorView is still attached with the
+        // previous (DESTROYED) Activity as its ViewTreeLifecycleOwner. Rebind it before
+        // onCreate()/setContentView() attaches any ComposeViews so WindowRecomposer binds to
+        // the new Activity's lifecycle instead of a destroyed one whose loop never starts.
+        activity.window?.peekDecorView()?.let { decorView ->
+            decorView.setViewTreeLifecycleOwner(owner)
+            decorView.setViewTreeSavedStateRegistryOwner(owner)
+        }
     }
 
     override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
-        activity.window.decorView.setViewTreeLifecycleOwner(owner)
-        activity.window.decorView.setViewTreeSavedStateRegistryOwner(owner)
+        attachViewTreeOwners(activity)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
     }
 

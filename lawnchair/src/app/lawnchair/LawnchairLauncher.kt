@@ -175,6 +175,9 @@ class LawnchairLauncher : QuickstepLauncher() {
         preferenceManager2.launcherTheme.get().distinctUntilChanged().drop(1).onEach {
             updateTheme()
         }.launchIn(scope = lifecycleScope)
+        preferenceManager2.amoledDarkTheme.get().distinctUntilChanged().drop(1).onEach {
+            recreateIfNotScheduled()
+        }.launchIn(scope = lifecycleScope)
         preferenceManager2.feedProvider.get().distinctUntilChanged().drop(1).onEach {
             defaultOverlay.reconnect()
         }.launchIn(scope = lifecycleScope)

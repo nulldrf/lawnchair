@@ -169,6 +169,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         RoundedCornerEnforcement.sRoundedCornerEnabled = preferenceManager2.roundedWidgets.firstCached()
         layoutInflater.factory2 = LawnchairLayoutFactory(this)
         super.onCreate(savedInstanceState)
+        Log.d("LC_SHEET_DEBUG", "Launcher.onCreate this=${System.identityHashCode(this)} savedState=${savedInstanceState != null} lifecycle=${lifecycle.currentState}")
 
         colorScheme = themeProvider.colorScheme
 
@@ -643,6 +644,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun onDestroy() {
+        Log.d("LC_SHEET_DEBUG", "Launcher.onDestroy this=${System.identityHashCode(this)} isFinishing=$isFinishing isChangingConfigs=$isChangingConfigurations")
         super.onDestroy()
         themeProvider.removeListener(colorSchemeChangeListener)
         SmartspacerClient.close()
@@ -761,12 +763,20 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     private val pendingRecreateRunnable = Runnable {
+        Log.d(
+            "LC_SHEET_DEBUG",
+            "pendingRecreateRunnable launcher=${System.identityHashCode(this)} sRestartFlags=$sRestartFlags isFinishing=$isFinishing isDestroyed=$isDestroyed",
+        )
         if (sRestartFlags == 0 && !isFinishing && !isDestroyed) {
             recreate()
         }
     }
 
     fun onCarouselPopupClosed() {
+        Log.d(
+            "LC_SHEET_DEBUG",
+            "onCarouselPopupClosed launcher=${System.identityHashCode(this)} defer=$deferRecreateForCarouselPopup hasDeferred=$hasDeferredRecreate",
+        )
         deferRecreateForCarouselPopup = false
         if (hasDeferredRecreate) {
             hasDeferredRecreate = false
@@ -775,6 +785,10 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     fun recreateIfNotScheduled() {
+        Log.d(
+            "LC_SHEET_DEBUG",
+            "recreateIfNotScheduled launcher=${System.identityHashCode(this)} sRestartFlags=$sRestartFlags defer=$deferRecreateForCarouselPopup resumed=${hasBeenResumed()}",
+        )
         if (sRestartFlags != 0) return
         if (deferRecreateForCarouselPopup) {
             hasDeferredRecreate = true

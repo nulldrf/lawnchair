@@ -18,6 +18,7 @@ import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.util.LawnchairModalBottomSheet
 import app.lawnchair.ui.util.rememberSheetState
+import app.lawnchair.ui.util.withSafeMotionDurationScale
 import app.lawnchair.util.ProvideLifecycleState
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Launcher
@@ -162,7 +163,9 @@ class ComposeBottomSheet<T>(
                     dismissHandler = {
                         coroutineScope.launch {
                             try {
-                                sheetState.hide()
+                                withSafeMotionDurationScale(activityContext) {
+                                    sheetState.hide()
+                                }
                             } finally {
                                 detachFromContainer()
                             }

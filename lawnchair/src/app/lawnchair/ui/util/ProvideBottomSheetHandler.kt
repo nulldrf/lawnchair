@@ -16,6 +16,8 @@
 
 package app.lawnchair.ui.util
 
+import android.content.Context
+import android.provider.Settings
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -61,7 +63,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -71,6 +72,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -80,11 +82,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal val LocalBottomSheetHandler = staticCompositionLocalOf { BottomSheetHandler() }
@@ -236,6 +240,7 @@ fun LawnchairModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isCompactHeight = configuration.screenHeightDp < COMPACT_HEIGHT_THRESHOLD_DP
     var isDismissing by remember(sheetState) { mutableStateOf(false) }
@@ -274,13 +279,15 @@ fun LawnchairModalBottomSheet(
         }
     }
 
-    val animateToDismiss: () -> Unit = remember(sheetState, scope, onDismissRequest) {
+    val animateToDismiss: () -> Unit = remember(sheetState, scope, context, onDismissRequest) {
         {
             if (!isDismissing) {
                 isDismissing = true
                 scope.launch {
                     try {
-                        sheetState.hide()
+                        withSafeMotionDurationScale(context) {
+                            sheetState.hide()
+                        }
                     } finally {
                         onDismissRequest()
                     }
@@ -418,24 +425,55 @@ fun LawnchairModalBottomSheet(
 
     LaunchedEffect(sheetState) {
         snapshotFlow { sheetState.hasExpandedState }.first { it }
-        // Compose UI 2026.12+ throws if MotionDurationScale.scaleFactor is read before the
-        // WindowRecomposer loop starts on a freshly recreated Activity window.
-        val motionDurationScale = coroutineContext[MotionDurationScale]
-        while (motionDurationScale != null) {
-            try {
-                motionDurationScale.scaleFactor
-                break
-            } catch (_: IllegalStateException) {
-                withFrameNanos { }
+        withSafeMotionDurationScale(context) {
+            if (sheetState.targetValue == SheetValue.Hidden) {
+                if (isCompactHeight) {
+                    sheetState.expand()
+                } else {
+                    sheetState.show()
+                }
             }
         }
-        if (sheetState.targetValue == SheetValue.Hidden) {
-            if (isCompactHeight) {
-                sheetState.expand()
-            } else {
-                sheetState.show()
-            }
+    }
+}
+
+/**
+ * Runs a Compose animation block safely when [MotionDurationScale.scaleFactor] throws
+ * `IllegalStateException("MotionDurationScale scale factor requested before recomposer loop start")`
+ * on a freshly recreated Activity window (compose-bom 2026.12+).
+ */
+internal suspend fun withSafeMotionDurationScale(
+    context: Context,
+    block: suspend () -> Unit,
+) {
+    val existingScale = coroutineContext[MotionDurationScale]
+    val needsFallback = if (existingScale != null) {
+        try {
+            existingScale.scaleFactor
+            false
+        } catch (_: IllegalStateException) {
+            true
         }
+    } else {
+        false
+    }
+    if (!needsFallback) {
+        block()
+        return
+    }
+    val systemScale = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+    }.getOrDefault(1f)
+    withContext(
+        object : MotionDurationScale {
+            override val scaleFactor: Float = systemScale
+        },
+    ) {
+        block()
     }
 }
 

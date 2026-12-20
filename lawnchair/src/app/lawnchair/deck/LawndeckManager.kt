@@ -2,6 +2,7 @@ package app.lawnchair.deck
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.os.Looper
 import android.os.UserHandle
 import android.util.Log
 import app.lawnchair.flowerpot.Flowerpot
@@ -20,6 +21,7 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.ApplicationInfoWrapper
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.IntArray
 import java.io.File
 import java.util.Properties
@@ -83,7 +85,7 @@ class LawndeckManager(private val context: Context) {
             // Wait for all ModelWriter DB operations enqueued on MODEL_EXECUTOR to finish
             // before forcing a workspace reload.
             val flushed = CompletableDeferred<Unit>()
-            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute { flushed.complete(Unit) }
+            MODEL_EXECUTOR.execute { flushed.complete(Unit) }
             flushed.await()
             withContext(Dispatchers.Main) { model.forceReload() }
         }
@@ -111,61 +113,84 @@ class LawndeckManager(private val context: Context) {
     }
 
     /**
+     * Runs [block] on [MODEL_EXECUTOR] so DB closing and file swapping cannot race with an
+     * in-flight [com.android.launcher3.model.LoaderTask] or ModelWriter operation.
+     */
+    private suspend fun <T> runOnModelExecutor(block: () -> T): T {
+        if (Looper.myLooper() == MODEL_EXECUTOR.looper) {
+            return block()
+        }
+        val deferred = CompletableDeferred<T>()
+        MODEL_EXECUTOR.execute {
+            try {
+                deferred.complete(block())
+            } catch (t: Throwable) {
+                deferred.completeExceptionally(t)
+            }
+        }
+        return deferred.await()
+    }
+
+    /**
      * Snapshots every grid database (the user may have several from grid-size changes)
      * along with the current [DeviceGridState], so a later restore knows which grid
      * this snapshot belongs to.
      */
-    private fun createBackup(suffix: String) = runCatching {
-        LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
-        val dir = databasesDir()
-        deleteBackup(suffix)
-        gridDbNames().forEach { name ->
-            File(dir, name).copyTo(File(dir, "${suffix}_$name"), overwrite = true)
-            DB_SIDE_SUFFIXES.forEach { side ->
-                val sideFile = File(dir, "$name$side")
-                if (sideFile.exists()) {
-                    sideFile.copyTo(File(dir, "${suffix}_$name$side"), overwrite = true)
+    private suspend fun createBackup(suffix: String) = runCatching {
+        runOnModelExecutor {
+            LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
+            val dir = databasesDir()
+            deleteBackup(suffix)
+            gridDbNames().forEach { name ->
+                File(dir, name).copyTo(File(dir, "${suffix}_$name"), overwrite = true)
+                DB_SIDE_SUFFIXES.forEach { side ->
+                    val sideFile = File(dir, "$name$side")
+                    if (sideFile.exists()) {
+                        sideFile.copyTo(File(dir, "${suffix}_$name$side"), overwrite = true)
+                    }
                 }
             }
+            writeGridState(suffix)
         }
-        writeGridState(suffix)
     }.onFailure { Log.e(TAG, "Failed to create backup: $suffix", it) }
 
     private suspend fun restoreBackup(suffix: String) = runCatching {
-        LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
-        val dir = databasesDir()
-        val prefix = "${suffix}_"
-        val backups = dir.listFiles().orEmpty()
-            .filter { it.name.startsWith(prefix) && GRID_DB_PATTERN.matches(it.name.removePrefix(prefix)) }
-        check(backups.isNotEmpty()) { "No backup found for suffix: $suffix" }
+        runOnModelExecutor {
+            LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
+            val dir = databasesDir()
+            val prefix = "${suffix}_"
+            val backups = dir.listFiles().orEmpty()
+                .filter { it.name.startsWith(prefix) && GRID_DB_PATTERN.matches(it.name.removePrefix(prefix)) }
+            check(backups.isNotEmpty()) { "No backup found for suffix: $suffix" }
 
-        val restoredNames = backups.map { backup ->
-            val name = backup.name.removePrefix(prefix)
-            // Delete stale SQLite side files first: a leftover journal/wal could roll back
-            // (and corrupt) the freshly restored database
-            DB_SIDE_SUFFIXES.forEach { side -> File(dir, "$name$side").delete() }
-            backup.copyTo(File(dir, name), overwrite = true)
-            DB_SIDE_SUFFIXES.forEach { side ->
-                val backupSide = File(dir, "$prefix$name$side")
-                if (backupSide.exists()) {
-                    backupSide.copyTo(File(dir, "$name$side"), overwrite = true)
+            val restoredNames = backups.map { backup ->
+                val name = backup.name.removePrefix(prefix)
+                // Delete stale SQLite side files first: a leftover journal/wal could roll back
+                // (and corrupt) the freshly restored database
+                DB_SIDE_SUFFIXES.forEach { side -> File(dir, "$name$side").delete() }
+                backup.copyTo(File(dir, name), overwrite = true)
+                DB_SIDE_SUFFIXES.forEach { side ->
+                    val backupSide = File(dir, "$prefix$name$side")
+                    if (backupSide.exists()) {
+                        backupSide.copyTo(File(dir, "$name$side"), overwrite = true)
+                    }
                 }
+                name
             }
-            name
-        }
 
-        val recordedState = readGridState(suffix)
-        if (recordedState != null) {
-            // Grid DBs created after this snapshot belong to the other layout mode;
-            // remove them so launcher can't pick up a stale layout from them
-            gridDbNames().filterNot { it in restoredNames }.forEach { context.deleteDatabase(it) }
+            val recordedState = readGridState(suffix)
+            if (recordedState != null) {
+                // Grid DBs created after this snapshot belong to the other layout mode;
+                // remove them so launcher can't pick up a stale layout from them
+                gridDbNames().filterNot { it in restoredNames }.forEach { context.deleteDatabase(it) }
 
-            val idp = InvariantDeviceProfile.INSTANCE.get(context)
-            if (recordedState.dbFile != idp.dbFile && recordedState.dbFile in restoredNames) {
-                // The grid changed while this snapshot was inactive. Point the migration
-                // source prefs at the restored grid so launcher migrates it into the
-                // current grid natively on the next workspace load.
-                recordedState.writeToPrefs(context)
+                val idp = InvariantDeviceProfile.INSTANCE.get(context)
+                if (recordedState.dbFile != idp.dbFile && recordedState.dbFile in restoredNames) {
+                    // The grid changed while this snapshot was inactive. Point the migration
+                    // source prefs at the restored grid so launcher migrates it into the
+                    // current grid natively on the next workspace load.
+                    recordedState.writeToPrefs(context)
+                }
             }
         }
 

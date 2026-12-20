@@ -134,7 +134,11 @@ public class ModelDbController {
     /**
      * Closes the active SQLiteOpenHelper so local database files can be safely snapshotted
      * or swapped on disk and reopened fresh on the next model load.
+     *
+     * Must be invoked on {@link com.android.launcher3.util.Executors#MODEL_EXECUTOR} so an
+     * in-flight {@link LoaderTask} cannot have its SQLite connection pool closed mid-cursor.
      */
+    @WorkerThread
     public synchronized void closeOpenHelper() {
         if (mOpenHelper != null) {
             mOpenHelper.close();

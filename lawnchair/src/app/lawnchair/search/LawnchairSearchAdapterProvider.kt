@@ -1,5 +1,7 @@
 package app.lawnchair.search
 
+import android.content.Intent
+import android.net.Uri
 import android.util.SparseIntArray
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +10,9 @@ import androidx.core.util.contains
 import app.lawnchair.allapps.views.SearchItemDecorator
 import app.lawnchair.allapps.views.SearchResultIcon
 import app.lawnchair.allapps.views.SearchResultView
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
+import app.lawnchair.resolveIntent
 import app.lawnchair.search.adapter.SearchAdapterItem
 import com.android.app.search.LayoutType
 import com.android.launcher3.DeviceProfile
@@ -97,7 +102,24 @@ class LawnchairSearchAdapterProvider(
 
     override fun getItemsPerRow(viewType: Int, appsPerRow: Int) = if (viewType != SEARCH_RESULT_ICON) 1 else super.getItemsPerRow(viewType, appsPerRow)
 
-    override fun launchHighlightedItem(): Boolean = quickLaunchItem?.launch() ?: false
+    override fun launchHighlightedItem(): Boolean {
+        val context = appsView.context
+        val prefs = PreferenceManager2.getInstance(context)
+        if (prefs.drawerSearchAlwaysWebOnEnter.firstCached()) {
+            val query = appsView.searchUiManager.editText?.text?.toString()?.trim().orEmpty()
+            if (query.isNotEmpty()) {
+                val webProvider = prefs.webSuggestionProvider.firstCached().configure(context)
+                val url = webProvider.getSearchUrl(query)
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (context.resolveIntent(intent) != null) {
+                    context.startActivity(intent)
+                    return true
+                }
+            }
+        }
+        return quickLaunchItem?.launch() ?: false
+    }
 
     override fun getHighlightedItem() = quickLaunchItem as View?
 

@@ -35,6 +35,7 @@ import app.lawnchair.qsb.LawnQsbLayout
 import app.lawnchair.qsb.LawnQsbUi
 import app.lawnchair.qsb.QsbActions
 import app.lawnchair.qsb.buildQsbStyle
+import app.lawnchair.qsb.providers.Custom
 import app.lawnchair.qsb.providers.Google
 import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.qsb.providers.QsbSearchProvider
@@ -134,14 +135,20 @@ fun DockSearchPreference(
                             heading = stringResource(R.string.search_bar_settings),
                         ) {
                             ScrollAnchor(ScrollKeys.DOCK_SEARCH_PROVIDER, scrollState) {
-                                NavigationActionPreference(
-                                    label = stringResource(R.string.search_provider),
-                                    destination = DockSearchProvider,
-                                    subtitle = stringResource(
+                                val customName = prefs2.hotseatQsbCustomName.getAdapter().state.value
+                                val providerSubtitle = if (hotseatQsbProviderAdapter == Custom && customName.isNotBlank()) {
+                                    customName
+                                } else {
+                                    stringResource(
                                         id = QsbSearchProvider.values()
                                             .first { it == hotseatQsbProviderAdapter }
                                             .name,
-                                    ),
+                                    )
+                                }
+                                NavigationActionPreference(
+                                    label = stringResource(R.string.search_provider),
+                                    destination = DockSearchProvider,
+                                    subtitle = providerSubtitle,
                                 )
                             }
                         }

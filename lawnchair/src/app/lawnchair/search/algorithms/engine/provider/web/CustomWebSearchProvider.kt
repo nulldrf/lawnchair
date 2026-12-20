@@ -64,7 +64,10 @@ object CustomWebSearchProvider : WebSearchProvider {
             val encodedQuery = Uri.encode(query)
             val url = suggestionsUrlTemplate.replace("%s", encodedQuery)
 
-            val request = Request.Builder().url(url).build()
+            val request = Request.Builder()
+                .url(url)
+                .header("Accept", "application/json, application/x-suggestions+json, */*")
+                .build()
             okHttpClient.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
                     val responseBody = response.body.string()
@@ -72,7 +75,7 @@ object CustomWebSearchProvider : WebSearchProvider {
                     val suggestions = parseOpenSearchResponse(responseBody)
                     emit(suggestions)
                 } else {
-                    Log.w(TAG, "Failed to retrieve suggestions: ${response.code}")
+                    Log.w(TAG, "Failed to retrieve suggestions (${response.code}) from $url")
                     emit(emptyList())
                 }
             }
@@ -94,6 +97,7 @@ object CustomWebSearchProvider : WebSearchProvider {
     private fun parseOpenSearchResponse(responseBody: String): List<String> {
         return try {
             val jsonArray = JSONArray(responseBody)
+            if (jsonArray.length() < 2) return emptyList()
             val suggestionsArray = jsonArray.getJSONArray(1)
             (0 until suggestionsArray.length()).map { suggestionsArray.getString(it) }
         } catch (e: Exception) {

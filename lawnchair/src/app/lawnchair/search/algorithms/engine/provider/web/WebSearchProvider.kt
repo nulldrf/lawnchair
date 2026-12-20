@@ -54,6 +54,7 @@ interface WebSearchProvider {
             StartPageWebSearchProvider,
             StartPageEUWebSearchProvider,
             KagiWebSearchProvider,
+            SearXNGWebSearchProvider,
             CustomWebSearchProvider,
         )
 
@@ -63,6 +64,7 @@ interface WebSearchProvider {
             "startpage" -> StartPageWebSearchProvider
             "startpage-eu" -> StartPageEUWebSearchProvider
             "kagi" -> KagiWebSearchProvider
+            "searxng" -> SearXNGWebSearchProvider
             "custom" -> CustomWebSearchProvider
             else -> GoogleWebSearchProvider
         }

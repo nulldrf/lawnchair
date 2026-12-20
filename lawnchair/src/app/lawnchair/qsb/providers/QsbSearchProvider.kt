@@ -156,6 +156,7 @@ sealed class QsbSearchProvider(
             Kagi,
             Cromite,
             Vivaldi,
+            Custom,
             ChatGPT,
             Claude,
             Gemini,

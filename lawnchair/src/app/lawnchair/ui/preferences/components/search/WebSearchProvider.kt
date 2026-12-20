@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
+import app.lawnchair.search.algorithms.engine.provider.web.CustomWebSearchProvider
+import app.lawnchair.search.algorithms.engine.provider.web.SearXNGWebSearchProvider
 import app.lawnchair.search.algorithms.engine.provider.web.WebSearchProvider
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.components.controls.ListPreference
@@ -36,13 +38,21 @@ fun WebSearchProvider(
     nameAdapter: PreferenceAdapter<String>,
     urlAdapter: PreferenceAdapter<String>,
     suggestionsUrlAdapter: PreferenceAdapter<String>,
+    searxngUrlAdapter: PreferenceAdapter<String>,
+    searxngSuggestionsUrlAdapter: PreferenceAdapter<String>,
     modifier: Modifier = Modifier,
 ) {
-    val entries = remember {
+    val entries = remember(nameAdapter.state.value) {
         WebSearchProvider.values().map { mode ->
             ListPreferenceEntry(
                 value = mode,
-                label = { stringResource(id = mode.label) },
+                label = {
+                    if (mode == CustomWebSearchProvider && nameAdapter.state.value.isNotBlank()) {
+                        nameAdapter.state.value
+                    } else {
+                        stringResource(id = mode.label)
+                    }
+                },
             )
         }
     }
@@ -53,30 +63,55 @@ fun WebSearchProvider(
             entries = entries,
             label = stringResource(R.string.allapps_web_suggestion_provider_label),
         )
-        if (adapter.state.value == WebSearchProvider.fromString("custom")) {
-            SearchPopupPreference(
-                title = stringResource(R.string.custom_search_label),
-                initialValue = nameAdapter.state.value,
-                placeholder = stringResource(R.string.custom),
-                onConfirm = nameAdapter::onChange,
-                isErrorCheck = { it.isEmpty() },
-            )
-            SearchPopupPreference(
-                title = stringResource(R.string.custom_search_url),
-                initialValue = urlAdapter.state.value,
-                placeholder = stringResource(R.string.custom_search_input_placeholder),
-                hint = stringResource(R.string.custom_search_input_hint),
-                onConfirm = urlAdapter::onChange,
-                modifier = Modifier,
-            )
-            SearchPopupPreference(
-                title = stringResource(R.string.custom_search_suggestions_url),
-                initialValue = suggestionsUrlAdapter.state.value,
-                placeholder = stringResource(R.string.custom_search_input_placeholder),
-                hint = stringResource(R.string.custom_search_suggestions_hint),
-                onConfirm = suggestionsUrlAdapter::onChange,
-                modifier = Modifier,
-            )
+        when (adapter.state.value) {
+            SearXNGWebSearchProvider -> {
+                SearchPopupPreference(
+                    title = stringResource(R.string.searxng_instance_url_label),
+                    initialValue = searxngUrlAdapter.state.value,
+                    placeholder = stringResource(R.string.searxng_instance_url_placeholder),
+                    hint = stringResource(R.string.searxng_instance_url_hint),
+                    onConfirm = { searxngUrlAdapter.onChange(it.trim()) },
+                    isErrorCheck = { !SearXNGWebSearchProvider.isValidInstanceUrl(it) },
+                )
+                SearchPopupPreference(
+                    title = stringResource(R.string.custom_search_suggestions_optional_label),
+                    initialValue = searxngSuggestionsUrlAdapter.state.value,
+                    placeholder = stringResource(R.string.custom_search_input_placeholder),
+                    hint = SearXNGWebSearchProvider.buildSuggestionsUrlTemplate(searxngUrlAdapter.state.value)
+                        ?: stringResource(R.string.searxng_suggestions_auto_hint),
+                    onConfirm = { searxngSuggestionsUrlAdapter.onChange(it.trim()) },
+                    isErrorCheck = { it.isNotEmpty() && !it.contains("%s") },
+                )
+            }
+
+            CustomWebSearchProvider -> {
+                SearchPopupPreference(
+                    title = stringResource(R.string.custom_search_label),
+                    initialValue = nameAdapter.state.value,
+                    placeholder = stringResource(R.string.custom),
+                    onConfirm = nameAdapter::onChange,
+                    isErrorCheck = { it.isEmpty() },
+                )
+                SearchPopupPreference(
+                    title = stringResource(R.string.custom_search_url),
+                    initialValue = urlAdapter.state.value,
+                    placeholder = stringResource(R.string.custom_search_input_placeholder),
+                    hint = stringResource(R.string.custom_search_input_hint),
+                    onConfirm = urlAdapter::onChange,
+                    modifier = Modifier,
+                )
+                SearchPopupPreference(
+                    title = stringResource(R.string.custom_search_suggestions_optional_label),
+                    initialValue = suggestionsUrlAdapter.state.value,
+                    placeholder = stringResource(R.string.custom_search_input_placeholder),
+                    hint = stringResource(R.string.custom_search_suggestions_hint),
+                    onConfirm = { suggestionsUrlAdapter.onChange(it.trim()) },
+                    isErrorCheck = { it.isNotEmpty() && !it.contains("%s") },
+                    modifier = Modifier,
+                )
+            }
+
+            else -> {}
         }
     }
 }
@@ -92,9 +127,10 @@ fun SearchPopupPreference(
     isErrorCheck: (String) -> Boolean = { it.isEmpty() || !it.contains("%s") },
 ) {
     var showPopup by remember { mutableStateOf(false) }
-    var value by remember { mutableStateOf(TextFieldValue(initialValue)) }
+    var value by remember(initialValue, showPopup) { mutableStateOf(TextFieldValue(initialValue)) }
 
     if (showPopup) {
+        val hasError = isErrorCheck(value.text)
         LawnchairAlertDialog(
             onDismissRequest = { showPopup = false },
             confirmButton = {
@@ -103,6 +139,7 @@ fun SearchPopupPreference(
                         showPopup = false
                         onConfirm(value.text)
                     },
+                    enabled = !hasError,
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(id = android.R.string.ok))
@@ -128,7 +165,7 @@ fun SearchPopupPreference(
                         onValueChange = { value = it },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        isError = isErrorCheck(value.text),
+                        isError = hasError,
                         placeholder = {
                             Text(placeholder)
                         },
@@ -150,7 +187,7 @@ fun SearchPopupPreference(
         contentModifier = Modifier
             .fillMaxHeight(),
         title = { Text(text = title) },
-        description = if (value.text.isNotEmpty()) {
+        description = if (initialValue.isNotEmpty()) {
             { Text(initialValue) }
         } else {
             null

@@ -216,6 +216,13 @@ fun GenericSearchProviderPreference(
                         nameAdapter = prefs2.webSuggestionProviderName.getAdapter(),
                         urlAdapter = prefs2.webSuggestionProviderUrl.getAdapter(),
                         suggestionsUrlAdapter = prefs2.webSuggestionProviderSuggestionsUrl.getAdapter(),
+                        searxngUrlAdapter = prefs2.webSuggestionSearxngUrl.getAdapter(),
+                        searxngSuggestionsUrlAdapter = prefs2.webSuggestionSearxngSuggestionsUrl.getAdapter(),
+                    )
+                    SwitchPreference(
+                        adapter = prefs2.drawerSearchAlwaysWebOnEnter.getAdapter(),
+                        label = stringResource(id = R.string.always_search_web_on_enter_label),
+                        description = stringResource(id = R.string.always_search_web_on_enter_description),
                     )
                 }
 

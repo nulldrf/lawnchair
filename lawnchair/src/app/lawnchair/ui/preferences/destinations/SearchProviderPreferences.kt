@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
@@ -29,8 +30,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,9 +58,12 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.qsb.providers.Custom
 import app.lawnchair.qsb.providers.QsbSearchProvider
 import app.lawnchair.qsb.providers.QsbSearchProviderCategory
 import app.lawnchair.qsb.providers.QsbSearchProviderType
+import app.lawnchair.search.algorithms.engine.provider.web.SearXNGWebSearchProvider
+import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
@@ -102,7 +108,40 @@ fun SearchProviderPreferences(
     val deckLayout = prefs2.deckLayout.getAdapter()
     val adapter = prefs2.hotseatQsbProvider.getAdapter()
     val forceWebsiteAdapter = prefs2.hotseatQsbForceWebsite.getAdapter()
+    val customUrlAdapter = prefs2.hotseatQsbCustomUrl.getAdapter()
+    val customNameAdapter = prefs2.hotseatQsbCustomName.getAdapter()
+    val drawerSearxngUrl = prefs2.webSuggestionSearxngUrl.getAdapter().state.value
+    val drawerCustomUrl = prefs2.webSuggestionProviderUrl.getAdapter().state.value
+    val drawerCustomName = prefs2.webSuggestionProviderName.getAdapter().state.value
     val currentProvider = adapter.state.value
+    var showCustomDialog by remember { mutableStateOf(false) }
+
+    val drawerSuggestedUrl = remember(drawerSearxngUrl, drawerCustomUrl) {
+        SearXNGWebSearchProvider.extractBaseUrl(drawerSearxngUrl)
+            ?: SearXNGWebSearchProvider.extractBaseUrl(drawerCustomUrl)
+    }
+    val drawerSuggestedName = remember(drawerSearxngUrl, drawerCustomName) {
+        if (SearXNGWebSearchProvider.isValidInstanceUrl(drawerSearxngUrl)) {
+            "SearXNG"
+        } else {
+            drawerCustomName
+        }
+    }
+
+    if (showCustomDialog) {
+        CustomQsbProviderDialog(
+            initialName = customNameAdapter.state.value,
+            initialUrl = customUrlAdapter.state.value,
+            drawerSuggestedUrl = drawerSuggestedUrl,
+            drawerSuggestedName = drawerSuggestedName,
+            onDismiss = { showCustomDialog = false },
+            onConfirm = { name, url ->
+                customNameAdapter.onChange(name.trim())
+                customUrlAdapter.onChange(url.trim())
+                showCustomDialog = false
+            },
+        )
+    }
 
     val allProviders = remember(deckLayout.state.value) {
         QsbSearchProvider.values().let { providers ->
@@ -147,9 +186,15 @@ fun SearchProviderPreferences(
                 currentProvider = currentProvider,
                 installedMap = installedMap,
                 forceWebsite = forceWebsiteAdapter.state.value,
+                customName = customNameAdapter.state.value,
+                customUrl = customUrlAdapter.state.value,
+                onEditCustom = { showCustomDialog = true },
                 onSelectProvider = { provider ->
                     msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     adapter.onChange(newValue = provider)
+                    if (provider == Custom && customUrlAdapter.state.value.isBlank()) {
+                        showCustomDialog = true
+                    }
                 },
                 onSelectApp = { forceWebsiteAdapter.onChange(newValue = false) },
                 onSelectWebsite = { forceWebsiteAdapter.onChange(newValue = true) },
@@ -262,6 +307,9 @@ private fun ProviderCategoryGroup(
     onInstallApp: (QsbSearchProvider) -> Unit,
     onSponsorClick: (String) -> Unit,
     msdlPlayer: MSDLPlayerWrapper,
+    customName: String = "",
+    customUrl: String = "",
+    onEditCustom: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -278,7 +326,12 @@ private fun ProviderCategoryGroup(
                 val selected = currentProvider == provider
                 val enabled = provider.type != QsbSearchProviderType.APP || appInstalled
                 val hasAppAndWebsite = provider.type == QsbSearchProviderType.APP_AND_WEBSITE
-                val title = stringResource(id = provider.name)
+                val isCustom = provider == Custom
+                val title = if (isCustom && customName.isNotBlank()) {
+                    customName
+                } else {
+                    stringResource(id = provider.name)
+                }
 
                 AvailableProviderRow(
                     title = title,
@@ -286,6 +339,9 @@ private fun ProviderCategoryGroup(
                     selected = selected,
                     enabled = enabled,
                     hasAppAndWebsite = hasAppAndWebsite,
+                    isCustom = isCustom,
+                    customUrlConfigured = customUrl.isNotBlank(),
+                    onEditCustom = onEditCustom,
                     appInstalled = appInstalled,
                     appSelected = !forceWebsite && appInstalled,
                     sponsored = provider.sponsored,
@@ -319,6 +375,9 @@ private fun AvailableProviderRow(
     onInstallApp: () -> Unit,
     onSponsorClick: () -> Unit,
     msdlPlayer: MSDLPlayerWrapper,
+    isCustom: Boolean = false,
+    customUrlConfigured: Boolean = false,
+    onEditCustom: () -> Unit = {},
 ) {
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
@@ -395,7 +454,29 @@ private fun AvailableProviderRow(
             )
         }
 
-        if (selected && hasAppAndWebsite) {
+        if (selected && isCustom) {
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable {
+                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        onEditCustom()
+                    }
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(
+                        id = if (customUrlConfigured) R.string.custom_qsb_edit else R.string.custom_qsb_set_url,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    maxLines = 1,
+                )
+            }
+        } else if (selected && hasAppAndWebsite) {
             ProviderModePill(
                 appInstalled = appInstalled,
                 appSelected = appSelected,
@@ -633,6 +714,88 @@ private fun SponsorDisclaimer(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(text = stringResource(id = android.R.string.ok))
+            }
+        },
+    )
+}
+
+@Composable
+private fun CustomQsbProviderDialog(
+    initialName: String,
+    initialUrl: String,
+    drawerSuggestedUrl: String?,
+    drawerSuggestedName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, url: String) -> Unit,
+) {
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var url by remember(initialUrl) { mutableStateOf(initialUrl) }
+    val trimmedUrl = url.trim()
+    val isValid = SearXNGWebSearchProvider.isValidInstanceUrl(trimmedUrl)
+    val isHttp = trimmedUrl.startsWith("http://", ignoreCase = true)
+
+    LawnchairAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(id = R.string.search_provider_custom)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(text = stringResource(id = R.string.custom_search_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.search_provider_custom)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(text = stringResource(id = R.string.custom_qsb_url_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.custom_qsb_url_placeholder)) },
+                    isError = trimmedUrl.isNotEmpty() && !isValid,
+                    supportingText = when {
+                        trimmedUrl.isNotEmpty() && !isValid -> {
+                            { Text(text = stringResource(id = R.string.custom_qsb_url_error)) }
+                        }
+
+                        isHttp -> {
+                            { Text(text = stringResource(id = R.string.custom_qsb_http_hint)) }
+                        }
+
+                        else -> null
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!drawerSuggestedUrl.isNullOrBlank()) {
+                    TextButton(
+                        onClick = {
+                            url = drawerSuggestedUrl
+                            if (name.isBlank() && drawerSuggestedName.isNotBlank()) {
+                                name = drawerSuggestedName
+                            }
+                        },
+                    ) {
+                        Text(text = stringResource(id = R.string.custom_qsb_use_drawer_url))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(name, trimmedUrl) },
+                enabled = isValid,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(id = android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(text = stringResource(id = android.R.string.cancel))
             }
         },
     )

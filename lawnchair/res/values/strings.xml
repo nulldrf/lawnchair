@@ -1120,6 +1120,7 @@
     <string name="search_provider_kagi" translatable="false">Kagi</string>
     <string name="search_provider_cromite" translatable="false">Cromite</string>
     <string name="search_provider_vivaldi" translatable="false">Vivaldi</string>
+    <string name="search_provider_searxng" translatable="false">SearXNG</string>
     <string name="search_provider_custom">Custom</string>
 
     <string name="search_provider_sponsored_description">%1$s and Lawnchair have a revenue share agreement.\n\nSearching with %1$s helps support Lawnchair.</string>
@@ -1265,6 +1266,21 @@
     <string name="custom_search_input_hint">&#37;s will be replaced with the search query</string>
     <string name="custom_search_suggestions_hint">&#37;s will be replaced with the search query. Results must be in JSON OpenSearch format.</string>
     <string name="custom_search_input_placeholder" translatable="false">https://example.com/search?q=%s</string>
+    <string name="custom_search_suggestions_optional_label">Search suggestions URL (optional)</string>
+    <string name="searxng_instance_url_label">Instance URL</string>
+    <string name="searxng_instance_url_placeholder" translatable="false">https://search.example.com</string>
+    <string name="searxng_instance_url_hint">Enter a base URL or a full search URL with &#37;s or ?preferences=…</string>
+    <string name="searxng_suggestions_auto_hint">Leave blank to auto-use /autocompleter?q=&#37;s</string>
+    <string name="custom_qsb_set_url">Set URL</string>
+    <string name="custom_qsb_edit">Edit</string>
+    <string name="custom_qsb_url_label">Website URL</string>
+    <string name="custom_qsb_url_placeholder" translatable="false">https://search.example.com</string>
+    <string name="custom_qsb_url_error">Enter a valid http:// or https:// URL</string>
+    <string name="custom_qsb_http_hint">Note: http:// opens in the browser, but drawer web suggestions require HTTPS.</string>
+    <string name="custom_qsb_use_drawer_url">Use drawer search URL</string>
+    <string name="custom_qsb_url_not_configured">Set a custom URL in Dock search bar settings</string>
+    <string name="always_search_web_on_enter_label">Always search web on Enter</string>
+    <string name="always_search_web_on_enter_description">Pressing Enter in the app drawer opens your web search provider instead of the top result</string>
 
     <!-- Labels of each search result types -->
     <string name="show_search_result_types">Show in search results</string>

@@ -393,6 +393,16 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = context.resources.getBoolean(R.bool.config_default_dock_search_bar_force_website),
     )
 
+    val hotseatQsbCustomUrl = preference(
+        key = stringPreferencesKey(name = "dock_search_bar_custom_url"),
+        defaultValue = "",
+    )
+
+    val hotseatQsbCustomName = preference(
+        key = stringPreferencesKey(name = "dock_search_bar_custom_name"),
+        defaultValue = "",
+    )
+
     val accentColor = preference(
         key = stringPreferencesKey(name = "accent_color"),
         parse = ColorOption::fromString,
@@ -821,6 +831,21 @@ class PreferenceManager2 @Inject constructor(
     val webSuggestionProviderName = preference(
         key = stringPreferencesKey(name = "web_suggestion_provider_name"),
         defaultValue = context.resources.getString(R.string.custom),
+    )
+
+    val webSuggestionSearxngUrl = preference(
+        key = stringPreferencesKey(name = "web_suggestion_searxng_url"),
+        defaultValue = "",
+    )
+
+    val webSuggestionSearxngSuggestionsUrl = preference(
+        key = stringPreferencesKey(name = "web_suggestion_searxng_suggestions_url"),
+        defaultValue = "",
+    )
+
+    val drawerSearchAlwaysWebOnEnter = preference(
+        key = booleanPreferencesKey(name = "drawer_search_always_web_on_enter"),
+        defaultValue = false,
     )
 
     val maxAppSearchResultCount = preference(

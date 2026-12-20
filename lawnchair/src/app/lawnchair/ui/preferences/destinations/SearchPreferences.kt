@@ -81,39 +81,43 @@ fun SearchPreferences(
     }
     val deckLayout = preferenceManager2().deckLayout.getAdapter()
     val scrollState = rememberPreferenceScrollState()
-    if (deckLayout.state.value) {
-        PreferenceLayout(
-            label = stringResource(id = R.string.search_bar_label),
-            backArrowVisible = !LocalIsExpandedScreen.current,
-            modifier = modifier,
-        ) {
-            DockSearchPreference(scrollState = scrollState)
+    when {
+        deckLayout.state.value -> {
+            PreferenceLayout(
+                label = stringResource(id = R.string.search_bar_label),
+                backArrowVisible = !LocalIsExpandedScreen.current,
+                modifier = modifier,
+            ) {
+                DockSearchPreference(scrollState = scrollState)
+            }
         }
-        return
-    }
-    if (isPhoneLandscape) {
-        PreferenceLayout(
-            label = stringResource(id = R.string.search_bar_label),
-            backArrowVisible = !LocalIsExpandedScreen.current,
-            modifier = modifier,
-        ) {
-            DrawerSearchPreference(scrollState = scrollState)
+
+        isPhoneLandscape -> {
+            PreferenceLayout(
+                label = stringResource(id = R.string.search_bar_label),
+                backArrowVisible = !LocalIsExpandedScreen.current,
+                modifier = modifier,
+            ) {
+                DrawerSearchPreference(scrollState = scrollState)
+            }
         }
-        return
+
+        else -> {
+            TwoTabPreferenceLayout(
+                label = stringResource(id = R.string.search_bar_label),
+                backArrowVisible = !LocalIsExpandedScreen.current,
+                defaultPage = currentTab.ordinal,
+                firstPageLabel = stringResource(id = R.string.dock_label),
+                firstPageContent = {
+                    DockSearchPreference(scrollState = scrollState)
+                },
+                secondPageLabel = stringResource(id = R.string.app_drawer_label),
+                secondPageContent = {
+                    Spacer(Modifier.height(8.dp))
+                    DrawerSearchPreference(scrollState = scrollState)
+                },
+                modifier = modifier,
+            )
+        }
     }
-    TwoTabPreferenceLayout(
-        label = stringResource(id = R.string.search_bar_label),
-        backArrowVisible = !LocalIsExpandedScreen.current,
-        defaultPage = currentTab.ordinal,
-        firstPageLabel = stringResource(id = R.string.dock_label),
-        firstPageContent = {
-            DockSearchPreference(scrollState = scrollState)
-        },
-        secondPageLabel = stringResource(id = R.string.app_drawer_label),
-        secondPageContent = {
-            Spacer(Modifier.height(8.dp))
-            DrawerSearchPreference(scrollState = scrollState)
-        },
-        modifier = modifier,
-    )
 }

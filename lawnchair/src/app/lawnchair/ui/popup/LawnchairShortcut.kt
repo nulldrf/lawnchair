@@ -316,10 +316,6 @@ class LawnchairShortcut {
                 }
             }
             val launcherActivityInfo = outObj[0] as LauncherActivityInfo?
-            Log.d(
-                "LC_SHEET_DEBUG",
-                "Customize.onClick launcher=${System.identityHashCode(launcher)} destroyed=${launcher.isDestroyed} finishing=${launcher.isFinishing} user=${mItemInfo.user} screenId=${mItemInfo.screenId} resolved=${launcherActivityInfo != null} icon=${icon != null}",
-            )
             if (launcherActivityInfo != null) {
                 val defaultTitle = launcherActivityInfo.label.toString()
 

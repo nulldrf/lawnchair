@@ -81,10 +81,6 @@ class WallpaperThemeManager(private val activity: Activity) :
     fun recreateToUpdateTheme() {
         recreateToUpdateTheme = true
         val lawnchair = activity as? app.lawnchair.LawnchairLauncher
-        android.util.Log.d(
-            "LC_SHEET_DEBUG",
-            "WallpaperThemeManager.recreateToUpdateTheme activity=${System.identityHashCode(activity)} defer=${lawnchair?.deferRecreateForCarouselPopup}",
-        )
         if (lawnchair != null && lawnchair.deferRecreateForCarouselPopup) {
             lawnchair.recreateIfNotScheduled()
         } else {

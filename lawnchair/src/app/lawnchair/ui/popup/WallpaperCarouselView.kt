@@ -76,7 +76,6 @@ class WallpaperCarouselView @JvmOverloads constructor(
         super.onAttachedToWindow()
         launcher.deferRecreateForCarouselPopup = true
         themeProvider.addListener(colorSchemeChangeListener)
-        Log.d("LC_SHEET_DEBUG", "Carousel.onAttachedToWindow launcher=${System.identityHashCode(launcher)} defer=${launcher.deferRecreateForCarouselPopup}")
     }
 
     /**
@@ -268,7 +267,6 @@ class WallpaperCarouselView @JvmOverloads constructor(
         val cardRef = WeakReference(targetCardView)
         val spinnerRef = WeakReference(spinner)
 
-        Log.d("LC_SHEET_DEBUG", "Carousel.setWallpaper start path=$imagePath launcher=${System.identityHashCode(launcher)}")
         wallpaperApplyScope.launch {
             try {
                 val bitmap = BitmapFactory.decodeFile(imagePath)
@@ -280,7 +278,6 @@ class WallpaperCarouselView @JvmOverloads constructor(
                         WallpaperManager.FLAG_SYSTEM,
                     )
                     wallpaperViewModel.updateWallpaperRank(wallpaper)
-                    Log.d("LC_SHEET_DEBUG", "Carousel.setWallpaper applied path=$imagePath")
                 } else {
                     Log.e("WallpaperCarouselView", "Wallpaper file missing or unreadable: $imagePath")
                 }
@@ -289,7 +286,6 @@ class WallpaperCarouselView @JvmOverloads constructor(
             } finally {
                 withContext(Dispatchers.Main) {
                     val carousel = viewRef.get() ?: return@withContext
-                    Log.d("LC_SHEET_DEBUG", "Carousel.setWallpaper finally attached=${carousel.isAttachedToWindow}")
                     if (!carousel.isAttachedToWindow) return@withContext
                     val card = cardRef.get()
                     val loadingSpinner = spinnerRef.get()
@@ -320,7 +316,6 @@ class WallpaperCarouselView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        Log.d("LC_SHEET_DEBUG", "Carousel.onDetachedFromWindow launcher=${System.identityHashCode(launcher)} defer=${launcher.deferRecreateForCarouselPopup}")
         themeProvider.removeListener(colorSchemeChangeListener)
         launcher.onCarouselPopupClosed()
         decodeJobs.forEach { it.cancel() }

@@ -1,7 +1,6 @@
 package app.lawnchair.views
 
 import android.content.Context
-import android.util.Log
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -12,13 +11,9 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.findViewTreeLifecycleOwner
-import androidx.savedstate.findViewTreeSavedStateRegistryOwner
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.util.LawnchairModalBottomSheet
@@ -57,14 +52,7 @@ class ComposeBottomSheet<T>(
             parent.removeView(this)
         }
         isClosing = false
-        val dragLayer = activityContext.dragLayer
-        dragLayer.addView(this)
-        val treeLifecycle = dragLayer.findViewTreeLifecycleOwner()
-        val treeSavedState = dragLayer.findViewTreeSavedStateRegistryOwner()
-        Log.d(
-            "LC_SHEET_DEBUG",
-            "ComposeBottomSheet.show sheet=${System.identityHashCode(this)} ctx=${System.identityHashCode(activityContext)} dragLayer=${System.identityHashCode(dragLayer)} dragAttached=${dragLayer.isAttachedToWindow} sheetAttached=$isAttachedToWindow childCount=${dragLayer.childCount} treeLifecycle=${treeLifecycle?.lifecycle?.currentState} treeSavedState=${treeSavedState != null} containerAttached=${container.isAttachedToWindow}",
-        )
+        activityContext.dragLayer.addView(this)
         requestApplyInsets()
         mIsOpen = true
         announceAccessibilityChanges()
@@ -96,7 +84,6 @@ class ComposeBottomSheet<T>(
     }
 
     override fun handleClose(animate: Boolean) {
-        Log.d("LC_SHEET_DEBUG", "ComposeBottomSheet.handleClose sheet=${System.identityHashCode(this)} animate=$animate isClosing=$isClosing hasHandler=${dismissHandler != null}")
         if (activityContext is Launcher) {
             activityContext.hideKeyboard()
         }
@@ -115,7 +102,6 @@ class ComposeBottomSheet<T>(
     }
 
     private fun detachFromContainer() {
-        Log.d("LC_SHEET_DEBUG", "ComposeBottomSheet.detachFromContainer sheet=${System.identityHashCode(this)} parent=${parent != null}")
         if (activityContext is Launcher) {
             activityContext.hideKeyboard()
         }
@@ -129,7 +115,6 @@ class ComposeBottomSheet<T>(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        Log.d("LC_SHEET_DEBUG", "ComposeBottomSheet.onDetachedFromWindow sheet=${System.identityHashCode(this)}")
         setSystemUiFlags(0)
         isClosing = false
         dismissHandler = null
@@ -157,11 +142,6 @@ class ComposeBottomSheet<T>(
         enabledValues: Set<SheetValue>,
         content: @Composable () -> Unit,
     ) {
-        val owner = LocalLifecycleOwner.current
-        Log.d(
-            "LC_SHEET_DEBUG",
-            "ComposeBottomSheet.Providers compose sheet=${System.identityHashCode(this)} owner=${System.identityHashCode(owner)} state=${owner.lifecycle.currentState} enabledValues=$enabledValues",
-        )
         LawnchairTheme {
             val useLightNavBar = !isSelectedThemeDark
             SideEffect {
@@ -177,13 +157,6 @@ class ComposeBottomSheet<T>(
             ProvideLifecycleState {
                 val sheetState = rememberSheetState(enabledValues = enabledValues)
                 val coroutineScope = rememberCoroutineScope()
-
-                LaunchedEffect(sheetState, sheetState.currentValue, sheetState.targetValue) {
-                    Log.d(
-                        "LC_SHEET_DEBUG",
-                        "ComposeBottomSheet.sheetState sheet=${System.identityHashCode(this@ComposeBottomSheet)} current=${sheetState.currentValue} target=${sheetState.targetValue} hasExpanded=${sheetState.hasExpandedState} hasPartial=${sheetState.hasPartiallyExpandedState}",
-                    )
-                }
 
                 DisposableEffect(sheetState) {
                     dismissHandler = {
@@ -221,7 +194,6 @@ class ComposeBottomSheet<T>(
             allowPartialExpand: Boolean = false,
             content: @Composable ComposeBottomSheet<T>.() -> Unit,
         ) where T : Context, T : ActivityContext {
-            Log.d("LC_SHEET_DEBUG", "ComposeBottomSheet.Companion.show ctx=${System.identityHashCode(context)} allowPartial=$allowPartialExpand")
             closeOpenViews(context, false, TYPE_COMPOSE_VIEW)
             closeAllOpenViews(context)
             val view = ComposeBottomSheet<T>(context)
@@ -235,7 +207,6 @@ class ComposeBottomSheet<T>(
             enabledValues: Set<SheetValue>,
             content: @Composable ComposeBottomSheet<T>.() -> Unit,
         ) where T : Context, T : ActivityContext {
-            Log.d("LC_SHEET_DEBUG", "ComposeBottomSheet.Companion.show ctx=${System.identityHashCode(context)} enabledValues=$enabledValues")
             closeOpenViews(context, false, TYPE_COMPOSE_VIEW)
             closeAllOpenViews(context)
             val view = ComposeBottomSheet<T>(context)

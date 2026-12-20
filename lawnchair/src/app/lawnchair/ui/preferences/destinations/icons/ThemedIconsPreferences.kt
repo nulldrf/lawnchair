@@ -16,24 +16,44 @@
 
 package app.lawnchair.ui.preferences.destinations.icons
 
+import android.R as AndroidR
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,26 +70,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.ui.BottomSheetOptionItem
+import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.LocalPreferenceInteractor
-import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
+import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
+import app.lawnchair.ui.preferences.components.layout.PreferenceScrollState
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.layout.ProvideDescriptionTextStyle
 import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
-import app.lawnchair.ui.preferences.components.reorderable.ReorderableDragHandle
-import app.lawnchair.ui.preferences.components.reorderable.ReorderablePreferenceGroup
+import app.lawnchair.ui.preferences.components.reorderable.a11yDrag
 import app.lawnchair.ui.util.addIf
+import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.util.Constants
 import app.lawnchair.util.getThemedIconPacksInstalled
 import app.lawnchair.util.isPackageInstalled
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.util.painterResource
-import sh.calvin.reorderable.ReorderableListItemScope
+import com.google.android.msdl.data.model.MSDLToken
+import sh.calvin.reorderable.ReorderableColumn
 
 enum class ThemedIconsState(
     @StringRes val labelResourceId: Int,
@@ -231,60 +257,41 @@ fun ThemedIconsPreferences(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
-        Crossfade(currentState != ThemedIconsState.Off) { themedIconsEnabled ->
-            if (themedIconsEnabled) {
-                Column {
-                    val fallbackEnabled = !forceMonochromeAdapter.state.value
-                    ReorderablePreferenceGroup(
-                        label = stringResource(R.string.what_to_apply_first),
-                        items = themedIconSources,
-                        defaultList = ThemedIconSource.defaultOrder,
-                        allowReorder = fallbackEnabled,
-                        onOrderChange = { list ->
-                            if (fallbackEnabled) {
-                                ThemedIconSource.saveSettings(
-                                    list = list,
-                                    onSave = { prioritizeThemedIconSourceAdapter.onChange(it) },
-                                )
-                            }
-                        },
-                        showReset = false,
-                    ) { item, _, _ ->
-                        when (item) {
-                            ThemedIconSource.SupportedApps -> {
-                                SystemThemedIconsSwitch(
-                                    allowReorder = fallbackEnabled,
-                                )
-                            }
-
-                            ThemedIconSource.ThemedIconPack -> {
-                                ScrollAnchor(ScrollKeys.FALLBACK_ICON_SOURCE, scrollState) {
-                                    ThemedIconPackList(
-                                        themedIconPackAdapter,
-                                        themedIconPackEntries,
-                                        fallbackEnabled,
-                                        themedIconPacks,
-                                        themedIconPacksAvailable,
-                                    )
-                                }
-                            }
+        ExpandAndShrink(currentState != ThemedIconsState.Off) {
+            Column {
+                val fallbackEnabled = !forceMonochromeAdapter.state.value
+                ThemedIconSourceOrderGroup(
+                    label = stringResource(R.string.what_to_apply_first),
+                    items = themedIconSources,
+                    allowReorder = fallbackEnabled,
+                    onOrderChange = { list ->
+                        if (fallbackEnabled) {
+                            ThemedIconSource.saveSettings(
+                                list = list,
+                                onSave = { prioritizeThemedIconSourceAdapter.onChange(it) },
+                            )
                         }
+                    },
+                    themedIconPackAdapter = themedIconPackAdapter,
+                    themedIconPackEntries = themedIconPackEntries,
+                    themedIconPacks = themedIconPacks,
+                    themedIconPacksAvailable = themedIconPacksAvailable,
+                    scrollState = scrollState,
+                )
+
+                PreferenceGroup(heading = stringResource(id = R.string.style)) {
+                    ScrollAnchor(ScrollKeys.ENFORCE_THEMED_ICONS, scrollState) {
+                        SwitchPreference(
+                            adapter = forceMonochromeAdapter,
+                            label = stringResource(id = R.string.enforce_themed_icons_title),
+                            description = stringResource(id = R.string.enforce_themed_icons_description),
+                        )
                     }
-
-                    PreferenceGroup(heading = stringResource(id = R.string.style)) {
-                        ScrollAnchor(ScrollKeys.ENFORCE_THEMED_ICONS, scrollState) {
-                            SwitchPreference(
-                                adapter = forceMonochromeAdapter,
-                                label = stringResource(id = R.string.enforce_themed_icons_title),
-                                description = stringResource(id = R.string.enforce_themed_icons_description),
-                            )
-                        }
-                        ScrollAnchor(ScrollKeys.TRANSPARENT_ICON_BG, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.transparentIconBackground.getAdapter(),
-                                label = stringResource(id = R.string.transparent_background_icons_label),
-                            )
-                        }
+                    ScrollAnchor(ScrollKeys.TRANSPARENT_ICON_BG, scrollState) {
+                        SwitchPreference(
+                            adapter = prefs.transparentIconBackground.getAdapter(),
+                            label = stringResource(id = R.string.transparent_background_icons_label),
+                        )
                     }
                 }
             }
@@ -293,21 +300,244 @@ fun ThemedIconsPreferences(
 }
 
 @Composable
-private fun ReorderableListItemScope.SystemThemedIconsSwitch(
-    allowReorder: Boolean = true,
+private fun animatedSegmentedSourceContainerColor(
+    isDragging: Boolean,
+    isAnyDragging: Boolean,
+): Color {
+    val targetColor = when {
+        isDragging -> MaterialTheme.colorScheme.surfaceContainerHigh
+        isAnyDragging -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
+    val animated by animateColorAsState(
+        targetValue = targetColor,
+        label = "segmentedThemedIconSourceContainerColor",
+    )
+    return animated
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThemedIconSourceOrderGroup(
+    label: String,
+    items: List<ThemedIconSource>,
+    allowReorder: Boolean,
+    onOrderChange: (List<ThemedIconSource>) -> Unit,
+    themedIconPackAdapter: PreferenceAdapter<String>,
+    themedIconPackEntries: List<ListPreferenceEntry<String>>,
+    themedIconPacks: List<IconPackInfo>,
+    themedIconPacksAvailable: Boolean,
+    scrollState: PreferenceScrollState,
 ) {
-    PreferenceTemplate(
-        contentModifier = Modifier
-            .fillMaxHeight(),
-        title = { Text(text = stringResource(R.string.themed_icons_system)) },
-        startWidget = {
-            ReorderableDragHandle(this, isDraggable = allowReorder)
+    val msdlPlayer = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    var localItems by remember { mutableStateOf(items) }
+    var draggingItem by remember { mutableStateOf<ThemedIconSource?>(null) }
+
+    LaunchedEffect(items) {
+        if (localItems != items) {
+            localItems = items
+        }
+    }
+
+    LaunchedEffect(allowReorder) {
+        if (!allowReorder) {
+            draggingItem = null
+        }
+    }
+
+    val isAnyDragging = draggingItem != null
+
+    Column {
+        PreferenceGroupHeading(label)
+        if (allowReorder) {
+            ReorderableColumn(
+                list = localItems,
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                onSettle = { fromIndex, toIndex ->
+                    val newItems = localItems.toMutableList().apply {
+                        add(toIndex, removeAt(fromIndex))
+                    }.toList()
+                    localItems = newItems
+                    onOrderChange(newItems)
+                },
+                onMove = {
+                    msdlPlayer.playToken(MSDLToken.DRAG_INDICATOR_DISCRETE)
+                },
+            ) { index, item, isDragging ->
+                key(item) {
+                    ReorderableItem {
+                        val dragModifier = Modifier
+                            .longPressDraggableHandle(
+                                onDragStarted = { draggingItem = item },
+                                onDragStopped = { draggingItem = null },
+                            )
+                            .a11yDrag(
+                                index = index,
+                                items = localItems,
+                                onMoveUp = {
+                                    localItems = it
+                                    onOrderChange(it)
+                                },
+                                onMoveDown = {
+                                    localItems = it
+                                    onOrderChange(it)
+                                },
+                            )
+                        val handleModifier = Modifier.draggableHandle(
+                            onDragStarted = { draggingItem = item },
+                            onDragStopped = { draggingItem = null },
+                        )
+                        val containerColor = animatedSegmentedSourceContainerColor(
+                            isDragging = isDragging,
+                            isAnyDragging = isAnyDragging,
+                        )
+                        val shapes = if (isDragging) {
+                            ListItemDefaults.segmentedShapes(index = 0, count = 1)
+                        } else {
+                            ListItemDefaults.segmentedShapes(index = index, count = localItems.size)
+                        }
+
+                        ThemedIconSourceRow(
+                            item = item,
+                            shapes = shapes,
+                            containerColor = containerColor,
+                            rowModifier = dragModifier,
+                            handleModifier = handleModifier,
+                            allowReorder = true,
+                            themedIconPackAdapter = themedIconPackAdapter,
+                            themedIconPackEntries = themedIconPackEntries,
+                            themedIconPacks = themedIconPacks,
+                            themedIconPacksAvailable = themedIconPacksAvailable,
+                            scrollState = scrollState,
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                localItems.forEachIndexed { index, item ->
+                    key(item) {
+                        ThemedIconSourceRow(
+                            item = item,
+                            shapes = ListItemDefaults.segmentedShapes(index = index, count = localItems.size),
+                            containerColor = animatedSegmentedSourceContainerColor(
+                                isDragging = false,
+                                isAnyDragging = false,
+                            ),
+                            rowModifier = Modifier,
+                            handleModifier = Modifier,
+                            allowReorder = false,
+                            themedIconPackAdapter = themedIconPackAdapter,
+                            themedIconPackEntries = themedIconPackEntries,
+                            themedIconPacks = themedIconPacks,
+                            themedIconPacksAvailable = themedIconPacksAvailable,
+                            scrollState = scrollState,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThemedIconSourceRow(
+    item: ThemedIconSource,
+    shapes: androidx.compose.material3.ListItemShapes,
+    containerColor: Color,
+    allowReorder: Boolean,
+    themedIconPackAdapter: PreferenceAdapter<String>,
+    themedIconPackEntries: List<ListPreferenceEntry<String>>,
+    themedIconPacks: List<IconPackInfo>,
+    themedIconPacksAvailable: Boolean,
+    scrollState: PreferenceScrollState,
+    rowModifier: Modifier = Modifier,
+    handleModifier: Modifier = Modifier,
+) {
+    when (item) {
+        ThemedIconSource.SupportedApps -> {
+            SegmentedSystemThemedIconsRow(
+                shapes = shapes,
+                containerColor = containerColor,
+                allowReorder = allowReorder,
+                rowModifier = rowModifier,
+                handleModifier = handleModifier,
+            )
+        }
+
+        ThemedIconSource.ThemedIconPack -> {
+            ScrollAnchor(ScrollKeys.FALLBACK_ICON_SOURCE, scrollState) {
+                SegmentedThemedIconPackRow(
+                    shapes = shapes,
+                    containerColor = containerColor,
+                    themedIconPackAdapter = themedIconPackAdapter,
+                    themedIconPackEntries = themedIconPackEntries,
+                    fallbackEnabled = allowReorder,
+                    themedIconPacks = themedIconPacks,
+                    themedIconPacksAvailable = themedIconPacksAvailable,
+                    rowModifier = rowModifier,
+                    handleModifier = handleModifier,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SegmentedSystemThemedIconsRow(
+    shapes: androidx.compose.material3.ListItemShapes,
+    containerColor: Color,
+    allowReorder: Boolean,
+    rowModifier: Modifier = Modifier,
+    handleModifier: Modifier = Modifier,
+) {
+    SegmentedListItem(
+        onClick = {},
+        enabled = allowReorder,
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        contentPadding = PaddingValues(start = 8.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+        modifier = rowModifier.fillMaxWidth(),
+        leadingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .then(handleModifier),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragHandle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .width(24.dp)
+                            .addIf(!allowReorder) { alpha(0.38f) },
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+            }
         },
-        endWidget = {
+        trailingContent = {
             Switch(
+                modifier = Modifier
+                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
+                    .height(24.dp),
                 checked = true,
-                onCheckedChange = {},
+                onCheckedChange = null,
                 enabled = false,
+                colors = SwitchDefaults.colors(
+                    checkedIconColor = MaterialTheme.colorScheme.primary,
+                ),
                 thumbContent = {
                     Icon(
                         imageVector = Icons.Filled.Check,
@@ -317,56 +547,123 @@ private fun ReorderableListItemScope.SystemThemedIconsSwitch(
                 },
             )
         },
-    )
+    ) {
+        Text(text = stringResource(R.string.themed_icons_system))
+    }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ReorderableListItemScope.ThemedIconPackList(
+private fun SegmentedThemedIconPackRow(
+    shapes: androidx.compose.material3.ListItemShapes,
+    containerColor: Color,
     themedIconPackAdapter: PreferenceAdapter<String>,
     themedIconPackEntries: List<ListPreferenceEntry<String>>,
     fallbackEnabled: Boolean,
     themedIconPacks: List<IconPackInfo>,
     themedIconPacksAvailable: Boolean,
+    rowModifier: Modifier = Modifier,
+    handleModifier: Modifier = Modifier,
 ) {
-    if (themedIconPacksAvailable) {
-        ListPreference(
-            value = themedIconPackAdapter.state.value,
-            onValueChange = { themedIconPackAdapter.onChange(it) },
-            entries = themedIconPackEntries,
-            label = stringResource(id = R.string.themed_icons_source_title),
-            enabled = fallbackEnabled,
-            startWidget = {
-                ReorderableDragHandle(this, isDraggable = fallbackEnabled)
-            },
-            endWidget = {
-                themedIconPacks.firstOrNull { it.packageName == themedIconPackAdapter.state.value }
-                    .let {
-                        if (it?.icon !== null) {
-                            Image(
-                                painter = painterResource(it.icon),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .addIf(!fallbackEnabled) {
-                                        alpha(0.38f)
-                                    },
+    val bottomSheetHandler = bottomSheetHandler
+    val msdlPlayer = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val label = stringResource(id = R.string.themed_icons_source_title)
+    val currentValue = themedIconPackAdapter.state.value
+    val isInteractive = themedIconPacksAvailable && fallbackEnabled
+    val currentDescription = if (themedIconPacksAvailable) {
+        themedIconPackEntries.firstOrNull { it.value == currentValue }?.label?.invoke()
+    } else {
+        stringResource(R.string.lawnicons_not_installed_description)
+    }
+
+    SegmentedListItem(
+        onClick = {
+            if (!isInteractive) return@SegmentedListItem
+            msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+            bottomSheetHandler.show(allowPartialExpand = themedIconPackEntries.size > 6) {
+                ModalBottomSheetContent(
+                    title = { Text(label) },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = { bottomSheetHandler.hide() },
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
+                            Text(text = stringResource(id = AndroidR.string.cancel))
+                        }
+                    },
+                ) {
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
+                        itemsIndexed(themedIconPackEntries) { index, item ->
+                            BottomSheetOptionItem(
+                                label = item.label(),
+                                selected = item.value == currentValue,
+                                index = index,
+                                count = themedIconPackEntries.size,
+                                enabled = item.enabled,
+                                trailingContent = item.endWidget,
+                                onClick = {
+                                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                    if (item.enabled) {
+                                        themedIconPackAdapter.onChange(item.value)
+                                        bottomSheetHandler.hide()
+                                    }
+                                },
                             )
                         }
                     }
-            },
-        )
-    } else {
-        PreferenceTemplate(
-            title = {
-                Text(stringResource(R.string.themed_icons_source_title))
-            },
-            description = {
-                Text(stringResource(R.string.lawnicons_not_installed_description))
-            },
-            enabled = false,
-            startWidget = {
-                ReorderableDragHandle(this, isDraggable = false)
-            },
-        )
+                }
+            }
+        },
+        enabled = isInteractive,
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        contentPadding = PaddingValues(start = 8.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+        modifier = rowModifier.fillMaxWidth(),
+        leadingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .then(handleModifier),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragHandle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .width(24.dp)
+                            .addIf(!fallbackEnabled) { alpha(0.38f) },
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+        },
+        supportingContent = currentDescription?.let { { Text(text = it) } },
+        trailingContent = if (themedIconPacksAvailable) {
+            {
+                themedIconPacks.firstOrNull { it.packageName == currentValue }?.icon?.let { icon ->
+                    Image(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .addIf(!fallbackEnabled) {
+                                alpha(0.38f)
+                            },
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    ) {
+        Text(text = label)
     }
 }

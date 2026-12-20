@@ -27,6 +27,7 @@ import com.android.launcher3.R
 import com.android.launcher3.popup.ArrowPopup
 import com.android.launcher3.util.Themes
 import java.io.File
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -259,26 +260,39 @@ class WallpaperCarouselView @JvmOverloads constructor(
         targetCardView.removeView(iconFrame)
         targetCardView.addView(spinner)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        val appContext = context.applicationContext
+        val wallpaperViewModel = viewModel
+        val imagePath = wallpaper.imagePath
+        val viewRef = WeakReference(this)
+        val cardRef = WeakReference(targetCardView)
+        val spinnerRef = WeakReference(spinner)
+
+        wallpaperApplyScope.launch {
             try {
-                val bitmap = BitmapFactory.decodeFile(wallpaper.imagePath)
+                val bitmap = BitmapFactory.decodeFile(imagePath)
                 if (bitmap != null) {
-                    WallpaperManager.getInstance(context).setBitmap(
+                    WallpaperManager.getInstance(appContext).setBitmap(
                         bitmap,
                         null,
                         true,
                         WallpaperManager.FLAG_SYSTEM,
                     )
-                    viewModel.updateWallpaperRank(wallpaper)
+                    wallpaperViewModel.updateWallpaperRank(wallpaper)
                 } else {
-                    Log.e("WallpaperCarouselView", "Wallpaper file missing or unreadable: ${wallpaper.imagePath}")
+                    Log.e("WallpaperCarouselView", "Wallpaper file missing or unreadable: $imagePath")
                 }
             } catch (e: Exception) {
                 Log.e("WallpaperCarouselView", "Failed to set wallpaper: ${e.message}")
             } finally {
                 withContext(Dispatchers.Main) {
-                    targetCardView.removeView(spinner)
-                    addIconFrameToCenter(getChildAt(currentItemIndex) as? CardView)
+                    val carousel = viewRef.get() ?: return@withContext
+                    if (!carousel.isAttachedToWindow) return@withContext
+                    val card = cardRef.get()
+                    val loadingSpinner = spinnerRef.get()
+                    if (card != null && loadingSpinner != null) {
+                        card.removeView(loadingSpinner)
+                    }
+                    carousel.addIconFrameToCenter(carousel.getChildAt(carousel.currentItemIndex) as? CardView)
                 }
             }
         }
@@ -346,5 +360,9 @@ class WallpaperCarouselView @JvmOverloads constructor(
                 if (i == currentItemIndex) addIconFrameToCenter(cardView)
             }
         }
+    }
+
+    companion object {
+        private val wallpaperApplyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

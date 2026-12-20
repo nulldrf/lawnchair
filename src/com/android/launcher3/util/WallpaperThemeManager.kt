@@ -57,8 +57,13 @@ class WallpaperThemeManager(private val activity: Activity) :
         bundle.putBoolean(RUNTIME_STATE_RECREATE_TO_UPDATE_THEME, recreateToUpdateTheme)
 
     override fun onActivityDestroyed(unused: Activity) {
-        WallpaperManagerCompat.INSTANCE.get(activity).removeOnChangeListener(this);
+        if (unused != activity) return
+        WallpaperManagerCompat.INSTANCE.get(activity).removeOnChangeListener(this)
         WallpaperColorHints.get(activity).unregisterOnColorsChangedListener(this)
+        activity.unregisterComponentCallbacks(this)
+        if (!Utilities.ATLEAST_Q) {
+            activity.application.unregisterActivityLifecycleCallbacks(this)
+        }
     }
 
     override fun onConfigurationChanged(config: Configuration) = updateTheme()
@@ -75,7 +80,12 @@ class WallpaperThemeManager(private val activity: Activity) :
 
     fun recreateToUpdateTheme() {
         recreateToUpdateTheme = true
-        activity.recreate()
+        val lawnchair = activity as? app.lawnchair.LawnchairLauncher
+        if (lawnchair != null && lawnchair.deferRecreateForCarouselPopup) {
+            lawnchair.recreateIfNotScheduled()
+        } else {
+            activity.recreate()
+        }
     }
 
     override fun onColorsChanged() {

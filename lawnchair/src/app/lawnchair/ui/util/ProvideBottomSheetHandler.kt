@@ -61,8 +61,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
@@ -416,6 +418,17 @@ fun LawnchairModalBottomSheet(
 
     LaunchedEffect(sheetState) {
         snapshotFlow { sheetState.hasExpandedState }.first { it }
+        // Compose UI 2026.12+ throws if MotionDurationScale.scaleFactor is read before the
+        // WindowRecomposer loop starts on a freshly recreated Activity window.
+        val motionDurationScale = coroutineContext[MotionDurationScale]
+        while (motionDurationScale != null) {
+            try {
+                motionDurationScale.scaleFactor
+                break
+            } catch (_: IllegalStateException) {
+                withFrameNanos { }
+            }
+        }
         if (sheetState.targetValue == SheetValue.Hidden) {
             if (isCompactHeight) {
                 sheetState.expand()

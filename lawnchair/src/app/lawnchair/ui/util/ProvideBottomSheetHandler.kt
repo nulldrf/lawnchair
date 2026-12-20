@@ -387,6 +387,10 @@ fun LawnchairModalBottomSheet(
                     )
                     .onSizeChanged { size ->
                         val newHeight = size.height.toFloat()
+                        android.util.Log.d(
+                            "LC_SHEET_DEBUG",
+                            "ModalBottomSheet.innerBox size=${size.width}x${size.height} isCompactHeight=$isCompactHeight screenHeightDp=${configuration.screenHeightDp} hasExpanded=${sheetState.hasExpandedState} hasPartial=${sheetState.hasPartiallyExpandedState}",
+                        )
                         if (sheetContainerHeightPx != newHeight) {
                             sheetContainerHeightPx = newHeight
                             lowestVisibleAnchorOffsetPx = Float.NaN
@@ -394,7 +398,14 @@ fun LawnchairModalBottomSheet(
                     },
             ) {
                 BottomSheet(
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .onSizeChanged { size ->
+                            android.util.Log.d(
+                                "LC_SHEET_DEBUG",
+                                "ModalBottomSheet.BottomSheet size=${size.width}x${size.height} hasExpanded=${sheetState.hasExpandedState} hasPartial=${sheetState.hasPartiallyExpandedState} current=${sheetState.currentValue} target=${sheetState.targetValue}",
+                            )
+                        },
                     state = sheetState,
                     onDismissRequest = onDismissRequest,
                     maxWidth = sheetMaxWidth,
@@ -413,13 +424,37 @@ fun LawnchairModalBottomSheet(
         }
     }
 
+    LaunchedEffect(sheetState) {
+        snapshotFlow {
+            Triple(sheetState.hasExpandedState, sheetState.hasPartiallyExpandedState, sheetState.targetValue)
+        }.collectLatest { (hasExpanded, hasPartial, target) ->
+            android.util.Log.d(
+                "LC_SHEET_DEBUG",
+                "ModalBottomSheet.anchors hasExpanded=$hasExpanded hasPartial=$hasPartial current=${sheetState.currentValue} target=$target containerH=$sheetContainerHeightPx",
+            )
+        }
+    }
+
     if (sheetState.hasExpandedState) {
         LaunchedEffect(sheetState) {
+            android.util.Log.d(
+                "LC_SHEET_DEBUG",
+                "ModalBottomSheet.autoShow start target=${sheetState.targetValue} isCompactHeight=$isCompactHeight",
+            )
             if (sheetState.targetValue == SheetValue.Hidden) {
-                if (isCompactHeight) {
-                    sheetState.expand()
-                } else {
-                    sheetState.show()
+                try {
+                    if (isCompactHeight) {
+                        sheetState.expand()
+                    } else {
+                        sheetState.show()
+                    }
+                    android.util.Log.d(
+                        "LC_SHEET_DEBUG",
+                        "ModalBottomSheet.autoShow done current=${sheetState.currentValue} target=${sheetState.targetValue}",
+                    )
+                } catch (t: Throwable) {
+                    android.util.Log.e("LC_SHEET_DEBUG", "ModalBottomSheet.autoShow error", t)
+                    throw t
                 }
             }
         }

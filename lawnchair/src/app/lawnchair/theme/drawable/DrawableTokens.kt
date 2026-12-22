@@ -220,15 +220,15 @@ object DrawableTokens {
     val AllAppsTabsBackground = NewDrawable { context, scheme, uiColorMode ->
         val res = context.resources
         val radius = res.getDimension(R.dimen.all_apps_header_pill_corner_radius)
-        val insetH = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_horizontal_inset)
-        val insetV = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_vertical_inset)
         val focusBorder = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_border)
         val focusPadding = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_padding)
 
         val selectedColor = AllAppsTabColors.selectedBackground(context, scheme, uiColorMode)
+        val selectedTextColor = AllAppsTabColors.selectedText(context, scheme, uiColorMode)
         val unselectedColor = ColorTokens.Surface.resolveColor(context, scheme, uiColorMode)
         val surfaceDimColor = ColorTokens.SurfaceDimColor.resolveColor(context, scheme, uiColorMode)
-        val rippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(selectedColor, 0x3D))
+        val unselectedRipple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(selectedColor, 0x2E))
+        val selectedRipple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(selectedTextColor, 0x2E))
 
         fun pill(color: Int, cornerRadius: Float = radius): GradientDrawable = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -236,9 +236,9 @@ object DrawableTokens {
             setColor(color)
         }
 
-        fun normalState(color: Int): Drawable {
-            val content = InsetDrawable(pill(color), insetH, insetV, insetH, insetV)
-            val mask = InsetDrawable(pill(selectedColor), insetH, insetV, insetH, insetV)
+        fun normalState(color: Int, rippleColor: ColorStateList): Drawable {
+            val content = pill(color, radius)
+            val mask = pill(android.graphics.Color.WHITE, radius)
             return RippleDrawable(rippleColor, content, mask)
         }
 
@@ -254,16 +254,31 @@ object DrawableTokens {
 
         StateListDrawable().apply {
             setEnterFadeDuration(100)
+            setExitFadeDuration(100)
             addState(
-                intArrayOf(android.R.attr.state_focused, -android.R.attr.state_selected),
+                intArrayOf(
+                    android.R.attr.state_focused,
+                    -android.R.attr.state_pressed,
+                    -android.R.attr.state_selected,
+                ),
                 focusedState(unselectedColor),
             )
             addState(
-                intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected),
+                intArrayOf(
+                    android.R.attr.state_focused,
+                    -android.R.attr.state_pressed,
+                    android.R.attr.state_selected,
+                ),
                 focusedState(selectedColor),
             )
-            addState(intArrayOf(-android.R.attr.state_selected), normalState(unselectedColor))
-            addState(intArrayOf(android.R.attr.state_selected), normalState(selectedColor))
+            addState(
+                intArrayOf(-android.R.attr.state_selected),
+                normalState(unselectedColor, unselectedRipple),
+            )
+            addState(
+                intArrayOf(android.R.attr.state_selected),
+                normalState(selectedColor, selectedRipple),
+            )
         }
     }
 

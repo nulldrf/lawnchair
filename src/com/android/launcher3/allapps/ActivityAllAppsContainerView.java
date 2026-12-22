@@ -216,6 +216,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private boolean mHasPrivateApps;
     private final List<DrawerTab> mCustomDrawerTabs = new ArrayList<>();
     private final List<AdapterHolder> mCustomTabHolders = new ArrayList<>();
+    private boolean mLastHasWorkApps;
+    private List<DrawerTab> mLastBoundCustomTabs = new ArrayList<>();
     private float[] mBottomSheetCornerRadii;
     private ScrimView mScrimView;
     private int mHeaderColor;
@@ -722,10 +724,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         refreshCustomDrawerTabs();
 
         boolean showTabs = shouldShowTabs();
-        if (showTabs == mUsingTabs && !force) {
+        boolean tabsConfigChanged = (showTabs != mUsingTabs)
+                || (mHasWorkApps != mLastHasWorkApps)
+                || !mCustomDrawerTabs.equals(mLastBoundCustomTabs);
+        if (!tabsConfigChanged && !force) {
             Log.d(TAG, "rebindAdapters: Not needed.");
             return;
         }
+        mLastHasWorkApps = mHasWorkApps;
+        mLastBoundCustomTabs = new ArrayList<>(mCustomDrawerTabs);
 
         replaceAppsRVContainer(showTabs);
         mUsingTabs = showTabs;

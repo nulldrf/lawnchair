@@ -360,6 +360,7 @@ public class FloatingHeaderView extends LinearLayout implements
     }
 
     protected void applyVerticalMove() {
+        if (mCurrentRV == null) return;
         int maxTranslation = mMaxTranslation - mCurrentRV.getSavedScrollPosition();
         int uncappedTranslationY = mTranslationY;
         mTranslationY = Math.max(mTranslationY, -maxTranslation);

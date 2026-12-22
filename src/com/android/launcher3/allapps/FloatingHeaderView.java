@@ -494,11 +494,31 @@ public class FloatingHeaderView extends LinearLayout implements
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
+        if (mTabLayout != null
+                && mTabLayout.getVisibility() == VISIBLE
+                && mTabLayout.isScrollableCustomTabs()
+                && isTouchInTabStrip(ev)) {
+            mForwardToRecyclerView = false;
+            return super.onInterceptTouchEvent(ev);
+        }
+        if (mCurrentRV == null) {
+            mForwardToRecyclerView = false;
+            return super.onInterceptTouchEvent(ev);
+        }
         calcOffset(mTempOffset);
         ev.offsetLocation(mTempOffset.x, mTempOffset.y);
         mForwardToRecyclerView = mCurrentRV.onInterceptTouchEvent(ev);
         ev.offsetLocation(-mTempOffset.x, -mTempOffset.y);
         return mForwardToRecyclerView || super.onInterceptTouchEvent(ev);
+    }
+
+    private boolean isTouchInTabStrip(MotionEvent ev) {
+        float x = ev.getX();
+        float y = ev.getY();
+        float top = mTabLayout.getTop() + mTabLayout.getTranslationY();
+        float bottom = mTabLayout.getBottom() + mTabLayout.getTranslationY();
+        return x >= mTabLayout.getLeft() && x <= mTabLayout.getRight()
+                && y >= top && y <= bottom;
     }
 
     @Override

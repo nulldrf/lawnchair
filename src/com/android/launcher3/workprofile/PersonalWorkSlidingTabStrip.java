@@ -20,6 +20,7 @@ import android.content.res.TypedArray;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
@@ -49,6 +50,7 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     private static final float M3E_TAB_SELECT_START_SCALE = 0.94f;
     private static final long M3E_TAB_SELECT_DURATION_MS = 200L;
     private static final float M3E_TAB_SELECT_TENSION = 0.9f;
+    private static final float SCROLLABLE_TAB_WIDTH_FRACTION = 0.40f;
 
     private final boolean mIsAlignOnIcon;
     private final OvershootInterpolator mTabSelectInterpolator =
@@ -57,6 +59,7 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     private OnActivePageChangedListener mOnActivePageChangedListener;
     private int mLastActivePage = 0;
     private boolean mIsScrollableCustomTabs = false;
+    private boolean mIsUserScrollingTabs = false;
 
     @Nullable private HorizontalScrollView mScrollView;
     @Nullable private LinearLayout mTabContainer;
@@ -68,6 +71,10 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
         mIsAlignOnIcon = typedArray.getBoolean(
                 R.styleable.PersonalWorkSlidingTabStrip_alignOnIcon, false);
         typedArray.recycle();
+    }
+
+    public boolean isScrollableCustomTabs() {
+        return mIsScrollableCustomTabs;
     }
 
     // Lawnchair: This function themes the work mode tab and toggle
@@ -97,11 +104,39 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     private void ensureScrollableContainer() {
         if (mScrollView != null && mTabContainer != null) return;
 
-        mScrollView = new HorizontalScrollView(getContext());
+        mScrollView = new HorizontalScrollView(getContext()) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent ev) {
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    mIsUserScrollingTabs = false;
+                }
+                return super.onInterceptTouchEvent(ev);
+            }
+
+            @Override
+            public boolean onTouchEvent(MotionEvent ev) {
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                    mIsUserScrollingTabs = true;
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    mIsUserScrollingTabs = false;
+                }
+                return super.onTouchEvent(ev);
+            }
+        };
         mScrollView.setLayoutParams(new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         mScrollView.setHorizontalScrollBarEnabled(false);
-        mScrollView.setOverScrollMode(OVER_SCROLL_NEVER);
+        // Enable native Android stretch overscroll animation on the tab row.
+        mScrollView.setOverScrollMode(OVER_SCROLL_ALWAYS);
         mScrollView.setFillViewport(false);
         mScrollView.setClipToPadding(false);
 
@@ -115,7 +150,7 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     }
 
     /**
-     * Rebuilds the tab strip with scrollable tabs sized identically to a 2-tab layout.
+     * Rebuilds the tab strip with scrollable tabs and stretch overscroll.
      */
     public void setCustomTabs(List<CharSequence> titles) {
         mIsScrollableCustomTabs = true;
@@ -162,21 +197,23 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     }
 
     /**
-     * Sizes every tab in the scrollable strip to match the width of a single tab in the standard
-     * 2-tab layout so tabs never squish and overflow scrolls smoothly left-to-right.
+     * Sizes tabs cleanly: 2 tabs fill the row evenly; 3+ tabs use a slightly more compact width
+     * (~40% of the strip) so ~2.5 tabs are visible at once and the strip scrolls smoothly.
      */
     private void updateScrollableTabWidths(int stripWidth) {
         if (!mIsScrollableCustomTabs || mTabContainer == null || stripWidth <= 0) return;
+        int count = mTabContainer.getChildCount();
+        if (count <= 0) return;
         int horizontalGap = getResources().getDimensionPixelSize(
                 R.dimen.all_apps_tabs_button_horizontal_padding);
-        // Same width as each tab in a 2-tab strip (2 * tabWidth + 2 * horizontalGap = stripWidth).
-        int twoTabWidth = Math.max(1, (stripWidth - 2 * horizontalGap) / 2);
-        int count = mTabContainer.getChildCount();
+        int tabWidth = count <= 2
+                ? Math.max(1, (stripWidth - 2 * horizontalGap) / 2)
+                : Math.max(1, Math.round((stripWidth - 2 * horizontalGap) * SCROLLABLE_TAB_WIDTH_FRACTION));
         for (int i = 0; i < count; i++) {
             View child = mTabContainer.getChildAt(i);
             ViewGroup.LayoutParams lp = child.getLayoutParams();
-            if (lp != null && lp.width != twoTabWidth) {
-                lp.width = twoTabWidth;
+            if (lp != null && lp.width != tabWidth) {
+                lp.width = tabWidth;
                 child.setLayoutParams(lp);
             }
         }
@@ -250,7 +287,10 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
 
     @Override
     public void setScroll(int currentScroll, int totalScroll) {
-        if (!mIsScrollableCustomTabs || mScrollView == null || mTabContainer == null) return;
+        if (!mIsScrollableCustomTabs || mIsUserScrollingTabs
+                || mScrollView == null || mTabContainer == null) {
+            return;
+        }
         if (totalScroll <= 0) return;
         int maxTabScroll = Math.max(0, mTabContainer.getWidth() - mScrollView.getWidth());
         if (maxTabScroll <= 0) return;

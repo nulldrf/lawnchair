@@ -22,21 +22,32 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.Interpolator;
+import android.widget.OverScroller;
 
 import com.android.launcher3.PagedView;
+import com.android.launcher3.anim.SpringAnimationBuilder;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.workprofile.PersonalWorkPagedView;
 
 import app.lawnchair.allapps.HorizontalPagedAppsLayoutManager;
 
 /**
- * A {@link PagedView} for showing different views for the personal and work profile respectively
- * in the {@link BaseAllAppsContainerView}.
+ * A {@link PagedView} for showing different views for the personal, work profile, and custom
+ * drawer tabs in the {@link ActivityAllAppsContainerView}.
  */
 public class AllAppsPagedView extends PersonalWorkPagedView {
 
+    // Matches HorizontalPageSnapper's M3E expressive spring physics.
+    private static final float M3E_SNAP_DAMPING_RATIO = 0.78f;
+    private static final float M3E_SNAP_STIFFNESS = 400f;
+    private static final float MAX_NORMALIZED_START_VELOCITY = 6f;
+    private static final int MIN_SNAP_DURATION_MS = 200;
+    private static final int MAX_SNAP_DURATION_MS = 440;
+
     private float mNestedDownX;
     private float mNestedDownY;
+    private float mPendingSnapVelocityPxPerSec = 0f;
 
     public AllAppsPagedView(Context context) {
         this(context, null);
@@ -101,13 +112,43 @@ public class AllAppsPagedView extends PersonalWorkPagedView {
 
     @Override
     protected boolean snapToPageWithVelocity(int whichPage, int velocity) {
+        int previousPage = mCurrentPage;
+        mPendingSnapVelocityPxPerSec = -velocity;
         boolean resp = super.snapToPageWithVelocity(whichPage, velocity);
-        if (resp && whichPage != mCurrentPage) {
+        mPendingSnapVelocityPxPerSec = 0f;
+        if (resp && whichPage != previousPage) {
             ActivityContext.lookupContext(getContext()).getStatsLogManager().logger()
-                    .log(mCurrentPage < whichPage
+                    .log(previousPage < whichPage
                             ? LAUNCHER_ALLAPPS_SWIPE_TO_WORK_TAB
                             : LAUNCHER_ALLAPPS_SWIPE_TO_PERSONAL_TAB);
         }
         return resp;
+    }
+
+    @Override
+    protected boolean snapToPage(int whichPage, int delta, int duration, boolean immediate) {
+        if (!immediate && delta != 0) {
+            float normalizedVelocity = Math.max(
+                    -MAX_NORMALIZED_START_VELOCITY,
+                    Math.min(MAX_NORMALIZED_START_VELOCITY,
+                            mPendingSnapVelocityPxPerSec / (float) delta));
+            float minVisibleChange = 1f / Math.max(1, Math.abs(delta));
+            SpringAnimationBuilder spring = new SpringAnimationBuilder(getContext())
+                    .setStartValue(0f)
+                    .setEndValue(1f)
+                    .setStartVelocity(normalizedVelocity)
+                    .setDampingRatio(M3E_SNAP_DAMPING_RATIO)
+                    .setStiffness(M3E_SNAP_STIFFNESS)
+                    .setMinimumVisibleChange(minVisibleChange)
+                    .computeParams();
+
+            int springDurationMs = Math.max(
+                    MIN_SNAP_DURATION_MS,
+                    Math.min(MAX_SNAP_DURATION_MS, (int) spring.getDuration()));
+            Interpolator springInterpolator = t -> t >= 1f ? 1f : spring.getInterpolatedValue(t);
+            mScroller = new OverScroller(getContext(), springInterpolator);
+            return super.snapToPage(whichPage, delta, springDurationMs, false);
+        }
+        return super.snapToPage(whichPage, delta, duration, immediate);
     }
 }

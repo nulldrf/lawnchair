@@ -71,6 +71,16 @@ class LawnchairShortcut {
             val folderId = folderIcon.mInfo.id
             if (folderId == ItemInfo.NO_ID) return false
 
+            val prefs2 = PreferenceManager2.getInstance(launcher)
+            val customTabs = prefs2.customDrawerTabs.firstCached()
+            val activeCustomTab = launcher.appsView.activeCustomDrawerTab
+            val customMatch = activeCustomTab?.folders
+                ?.firstOrNull { it.stableFolderId() == folderId }
+                ?.let { activeCustomTab to it }
+                ?: customTabs.firstNotNullOfOrNull { tab ->
+                    tab.folders.firstOrNull { it.stableFolderId() == folderId }?.let { tab to it }
+                }
+
             val bounds = Rect()
             launcher.dragLayer.getDescendantRectRelativeToSelf(folderIcon, bounds)
             // Unlike regular app, folder does not have any code that would allow it to be showing
@@ -88,7 +98,21 @@ class LawnchairShortcut {
                         R.drawable.ic_edit,
                         StatsLogManager.LauncherEvent.IGNORE,
                     ) {
-                        launcher.startActivity(
+                        val intent = if (customMatch != null) {
+                            val (tab, folder) = customMatch
+                            PreferenceActivity.createIntent(
+                                launcher,
+                                app.lawnchair.ui.preferences.navigation.AppDrawerAppListToTab(
+                                    id = tab.id,
+                                    folderId = folder.id,
+                                ),
+                                parents = listOf(
+                                    app.lawnchair.ui.preferences.navigation.AppDrawer,
+                                    app.lawnchair.ui.preferences.navigation.AppDrawerTabs,
+                                    app.lawnchair.ui.preferences.navigation.AppDrawerTabFolders(tab.id),
+                                ),
+                            )
+                        } else {
                             PreferenceActivity.createIntent(
                                 launcher,
                                 AppDrawerAppListToFolder(folderId),
@@ -96,8 +120,9 @@ class LawnchairShortcut {
                                     app.lawnchair.ui.preferences.navigation.AppDrawer,
                                     app.lawnchair.ui.preferences.navigation.AppDrawerFolder,
                                 ),
-                            ),
-                        )
+                            )
+                        }
+                        launcher.startActivity(intent)
                         true
                     },
                 ),

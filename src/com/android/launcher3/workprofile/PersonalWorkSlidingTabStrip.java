@@ -50,7 +50,7 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     private static final float M3E_TAB_SELECT_START_SCALE = 0.94f;
     private static final long M3E_TAB_SELECT_DURATION_MS = 200L;
     private static final float M3E_TAB_SELECT_TENSION = 0.9f;
-    private static final float SCROLLABLE_TAB_WIDTH_FRACTION = 0.40f;
+    private static final float SCROLLABLE_TAB_WIDTH_FRACTION = 0.35f;
 
     private final boolean mIsAlignOnIcon;
     private final OvershootInterpolator mTabSelectInterpolator =

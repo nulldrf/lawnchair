@@ -220,6 +220,8 @@ object DrawableTokens {
     val AllAppsTabsBackground = NewDrawable { context, scheme, uiColorMode ->
         val res = context.resources
         val radius = res.getDimension(R.dimen.all_apps_header_pill_corner_radius)
+        val insetH = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_horizontal_inset)
+        val insetV = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_vertical_inset)
         val focusBorder = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_border)
         val focusPadding = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_padding)
 
@@ -239,7 +241,8 @@ object DrawableTokens {
         fun normalState(color: Int, rippleColor: ColorStateList): Drawable {
             val content = pill(color, radius)
             val mask = pill(android.graphics.Color.WHITE, radius)
-            return RippleDrawable(rippleColor, content, mask)
+            val ripple = RippleDrawable(rippleColor, content, mask)
+            return InsetDrawable(ripple, insetH, insetV, insetH, insetV)
         }
 
         fun focusedState(fillColor: Int): Drawable {

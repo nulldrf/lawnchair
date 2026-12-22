@@ -901,6 +901,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     @Nullable
+    public DrawerTab getActiveCustomDrawerTab() {
+        if (!mUsingTabs || isSearching() || mViewPager == null) return null;
+        int customIndex = getCustomTabIndexForPage(mViewPager.getNextPage());
+        if (customIndex >= 0 && customIndex < mCustomDrawerTabs.size()) {
+            return mCustomDrawerTabs.get(customIndex);
+        }
+        return null;
+    }
+
+    @Nullable
     private AdapterHolder getHolderForTabPage(int pageIndex) {
         if (pageIndex == AdapterHolder.MAIN) return mAH.get(AdapterHolder.MAIN);
         if (mHasWorkApps && pageIndex == AdapterHolder.WORK) return mAH.get(AdapterHolder.WORK);

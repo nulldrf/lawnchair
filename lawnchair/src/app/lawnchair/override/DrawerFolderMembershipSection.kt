@@ -33,13 +33,17 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.service.FolderService
+import app.lawnchair.data.tab.DrawerTab
+import app.lawnchair.data.tab.DrawerTabFolder
+import app.lawnchair.launcher
+import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
 import kotlinx.coroutines.launch
@@ -49,6 +53,25 @@ fun DrawerFolderMembershipSection(
     componentKey: ComponentKey,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val activeCustomTab: DrawerTab? = remember(context) {
+        val launcher = context.launcher
+        if (launcher.stateManager.state == LauncherState.ALL_APPS) {
+            launcher.appsView.activeCustomDrawerTab
+        } else {
+            null
+        }
+    }
+
+    if (activeCustomTab != null) {
+        CustomTabFolderMembershipSection(
+            componentKey = componentKey,
+            tabId = activeCustomTab.id,
+            modifier = modifier,
+        )
+        return
+    }
+
     if (componentKey.user != Process.myUserHandle()) return
 
     val prefs2 = preferenceManager2()
@@ -56,7 +79,6 @@ fun DrawerFolderMembershipSection(
     if (!drawerList) return
 
     val hideSingleAppFolders by prefs2.hideSingleAppFolders.asState()
-    val context = LocalContext.current
     val resources = LocalResources.current
     val folderService = remember(context) { FolderService.INSTANCE.get(context) }
     val folders by remember(folderService) { folderService.getFoldersFlow() }
@@ -85,7 +107,7 @@ fun DrawerFolderMembershipSection(
             ) {
                 folders.forEach { folder ->
                     DrawerFolderCheckboxRow(
-                        folder = folder,
+                        title = folder.title,
                         checked = keyString in folder.itemComponentKeys,
                         countLabel = resources.getQuantityString(
                             R.plurals.apps_count,
@@ -137,15 +159,110 @@ fun DrawerFolderMembershipSection(
 }
 
 @Composable
+private fun CustomTabFolderMembershipSection(
+    componentKey: ComponentKey,
+    tabId: String,
+    modifier: Modifier = Modifier,
+) {
+    val prefs2 = preferenceManager2()
+    val tabsAdapter = prefs2.customDrawerTabs.getAdapter()
+    val tabs = tabsAdapter.state.value
+    val currentTab = remember(tabs, tabId) { tabs.find { it.id == tabId } } ?: return
+    val hideSingleAppFolders by prefs2.hideSingleAppFolders.asState()
+    val resources = LocalResources.current
+    val keyString = componentKey.toString()
+
+    var showCreateDialog by remember { mutableStateOf(false) }
+
+    val folders = currentTab.folders
+    val hasCheckedSingleAppFolder = hideSingleAppFolders && folders.any { folder ->
+        folder.apps.size == 1 && keyString in folder.apps
+    }
+
+    fun updateCurrentTabFolders(newFolders: List<DrawerTabFolder>) {
+        tabsAdapter.onChange(
+            tabs.map { if (it.id == currentTab.id) it.copy(folders = newFolders) else it },
+        )
+    }
+
+    PreferenceGroup(
+        heading = stringResource(R.string.app_drawer_folder),
+        description = stringResource(R.string.app_drawer_folder_single_app_hint),
+        showDescription = hasCheckedSingleAppFolder,
+        modifier = modifier,
+    ) {
+        if (folders.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                folders.forEach { folder ->
+                    DrawerFolderCheckboxRow(
+                        title = folder.name,
+                        checked = keyString in folder.apps,
+                        countLabel = resources.getQuantityString(
+                            R.plurals.apps_count,
+                            folder.apps.size,
+                            folder.apps.size,
+                        ),
+                        onCheckedChange = { shouldContain ->
+                            val updatedApps = if (shouldContain) {
+                                folder.apps + keyString
+                            } else {
+                                folder.apps - keyString
+                            }
+                            updateCurrentTabFolders(
+                                folders.map {
+                                    if (it.id == folder.id) it.copy(apps = updatedApps) else it
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        PreferenceTemplate(
+            title = {
+                Text(
+                    text = stringResource(R.string.add_folder),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            },
+            startWidget = {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            onClick = { showCreateDialog = true },
+        )
+    }
+
+    if (showCreateDialog) {
+        CreateDrawerFolderDialog(
+            onDismiss = { showCreateDialog = false },
+            onConfirm = { title ->
+                showCreateDialog = false
+                val newFolder = DrawerTabFolder(name = title, apps = setOf(keyString))
+                updateCurrentTabFolders(folders + newFolder)
+            },
+        )
+    }
+}
+
+@Composable
 private fun DrawerFolderCheckboxRow(
-    folder: FolderEntry,
+    title: String,
     checked: Boolean,
     countLabel: String,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     PreferenceTemplate(
-        title = { Text(text = folder.title) },
+        title = { Text(text = title) },
         description = { Text(text = countLabel) },
         contentModifier = Modifier.semantics {
             role = Role.Checkbox

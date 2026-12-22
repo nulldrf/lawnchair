@@ -818,9 +818,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             }
 
             mViewPager.getPageIndicator().setActiveMarker(AdapterHolder.MAIN);
-            for (int i = 0; i < tabStrip.getChildCount(); i++) {
+            int tabCount = tabStrip.getTabCount();
+            for (int i = 0; i < tabCount; i++) {
                 final int pageIndex = i;
-                tabStrip.getChildAt(i).setOnClickListener((View view) -> {
+                View tabButton = tabStrip.getTabAt(i);
+                if (tabButton == null) continue;
+                tabButton.setOnClickListener((View view) -> {
                     if (mViewPager.snapToPage(pageIndex)) {
                         if (pageIndex == AdapterHolder.MAIN) {
                             mActivityContext.getStatsLogManager().logger()

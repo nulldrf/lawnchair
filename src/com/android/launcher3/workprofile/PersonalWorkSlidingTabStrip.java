@@ -17,10 +17,14 @@ package com.android.launcher3.workprofile;
 
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.util.AttributeSet;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
@@ -31,17 +35,31 @@ import com.android.launcher3.R;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.views.ActivityContext;
 
+import java.util.List;
+
 import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.color.tokens.ColorStateListTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
 /**
- * Supports two indicator colors, dedicated for personal and work tabs.
+ * Supports Personal/Work tabs and scrollable custom tabs in the app drawer, as well as
+ * Personal/Work tabs in the widget picker.
  */
 public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageIndicator {
+    private static final float M3E_TAB_SELECT_START_SCALE = 0.94f;
+    private static final long M3E_TAB_SELECT_DURATION_MS = 200L;
+    private static final float M3E_TAB_SELECT_TENSION = 0.9f;
+
     private final boolean mIsAlignOnIcon;
+    private final OvershootInterpolator mTabSelectInterpolator =
+            new OvershootInterpolator(M3E_TAB_SELECT_TENSION);
+
     private OnActivePageChangedListener mOnActivePageChangedListener;
     private int mLastActivePage = 0;
+    private boolean mIsScrollableCustomTabs = false;
+
+    @Nullable private HorizontalScrollView mScrollView;
+    @Nullable private LinearLayout mTabContainer;
 
     public PersonalWorkSlidingTabStrip(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -52,13 +70,17 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
         typedArray.recycle();
     }
 
-    // Lawnchair: This function theme the work mode tab and toggle
+    // Lawnchair: This function themes the work mode tab and toggle
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
 
-        for (int i = 0; i < getChildCount(); i++) {
-            styleTab((Button) getChildAt(i));
+        int count = getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = getChildAt(i);
+            if (child instanceof Button tab) {
+                styleTab(tab);
+            }
         }
     }
 
@@ -66,33 +88,63 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
         tab.setAllCaps(false);
         tab.setSingleLine(true);
         tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        // Lawnchair-TODO: StateListDrawable
-//        RippleDrawable background = (RippleDrawable) tab.getBackground();
-//        background.setDrawableByLayerId(android.R.id.mask, DrawableTokens.AllAppsTabsMaskDrawable.resolve(getContext()));
+        tab.setGravity(Gravity.CENTER);
         tab.setBackground(DrawableTokens.AllAppsTabsBackground.resolve(getContext()));
         tab.setTextColor(ColorStateListTokens.AllAppsTabText.resolve(getContext()));
         FontManager.INSTANCE.get(getContext()).setCustomFont(tab, R.id.font_body_medium);
     }
 
+    private void ensureScrollableContainer() {
+        if (mScrollView != null && mTabContainer != null) return;
+
+        mScrollView = new HorizontalScrollView(getContext());
+        mScrollView.setLayoutParams(new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        mScrollView.setHorizontalScrollBarEnabled(false);
+        mScrollView.setOverScrollMode(OVER_SCROLL_NEVER);
+        mScrollView.setFillViewport(true);
+        mScrollView.setClipToPadding(false);
+
+        mTabContainer = new LinearLayout(getContext());
+        mTabContainer.setOrientation(HORIZONTAL);
+        mTabContainer.setGravity(Gravity.CENTER);
+        mTabContainer.setLayoutParams(new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        mScrollView.addView(mTabContainer);
+    }
+
     /**
-     * Rebuilds the tab strip with the given titles when custom drawer tabs are active.
+     * Rebuilds the tab strip with natural-width scrollable tabs when custom drawer tabs are active.
      */
-    public void setCustomTabs(java.util.List<CharSequence> titles) {
+    public void setCustomTabs(List<CharSequence> titles) {
+        mIsScrollableCustomTabs = true;
+        ensureScrollableContainer();
+
         removeAllViews();
+        addView(mScrollView);
+        mTabContainer.removeAllViews();
+
+        LayoutInflater inflater = LayoutInflater.from(getContext());
         int horizontalGap = getResources().getDimensionPixelSize(
                 R.dimen.all_apps_tabs_button_horizontal_padding);
+        int minTabWidth = Math.round(76f * getResources().getDisplayMetrics().density);
+        int maxTabWidth = Math.round(200f * getResources().getDisplayMetrics().density);
         int count = titles.size();
+
         for (int i = 0; i < count; i++) {
-            Button tab = new Button(getContext(), null, 0, R.style.AllAppsPersonalWorkTabStyle);
+            Button tab = (Button) inflater.inflate(
+                    R.layout.all_apps_tab_button, mTabContainer, false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                    LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT);
             lp.setMarginStart(i == 0 ? 0 : horizontalGap);
             lp.setMarginEnd(i == count - 1 ? 0 : horizontalGap);
             tab.setLayoutParams(lp);
+            tab.setMinWidth(minTabWidth);
+            tab.setMinimumWidth(minTabWidth);
+            tab.setMaxWidth(maxTabWidth);
             tab.setText(titles.get(i));
             tab.setContentDescription(titles.get(i));
-            tab.setTextSize(14f);
-            tab.setPadding(horizontalGap * 2, 0, horizontalGap * 2, 0);
             if (i == 0) {
                 tab.setId(R.id.tab_personal);
             } else if (i == 1) {
@@ -101,27 +153,101 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
                 tab.setId(generateViewId());
             }
             styleTab(tab);
-            addView(tab);
+            mTabContainer.addView(tab);
         }
+
+        setAlpha(1f);
+        setVisibility(VISIBLE);
+        requestLayout();
+        invalidate();
+        post(() -> scrollToTab(mLastActivePage, false));
     }
 
     /**
-     * Highlights tab with index pos
+     * Returns the number of actual tab buttons in this strip.
+     */
+    public int getTabCount() {
+        return getTabsRoot().getChildCount();
+    }
+
+    /**
+     * Returns the tab button at {@code index}, or {@code null} if out of bounds.
+     */
+    @Nullable
+    public View getTabAt(int index) {
+        ViewGroup root = getTabsRoot();
+        return (index >= 0 && index < root.getChildCount()) ? root.getChildAt(index) : null;
+    }
+
+    private ViewGroup getTabsRoot() {
+        return (mIsScrollableCustomTabs && mTabContainer != null) ? mTabContainer : this;
+    }
+
+    /**
+     * Highlights tab with index pos and applies a subtle M3E scale "bite" on selection change.
      */
     public void updateTabTextColor(int pos) {
-        for (int i = 0; i < getChildCount(); i++) {
-            Button tab = (Button) getChildAt(i);
-            tab.setSelected(i == pos);
+        updateTabTextColor(pos, false);
+    }
+
+    private void updateTabTextColor(int pos, boolean animate) {
+        ViewGroup root = getTabsRoot();
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (!(child instanceof Button tab)) continue;
+            boolean selected = (i == pos);
+            boolean changed = tab.isSelected() != selected;
+            tab.setSelected(selected);
+            if (animate && changed && selected) {
+                tab.animate().cancel();
+                tab.setScaleX(M3E_TAB_SELECT_START_SCALE);
+                tab.setScaleY(M3E_TAB_SELECT_START_SCALE);
+                tab.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(M3E_TAB_SELECT_DURATION_MS)
+                        .setInterpolator(mTabSelectInterpolator)
+                        .start();
+            }
+        }
+    }
+
+    private void scrollToTab(int index, boolean smooth) {
+        if (!mIsScrollableCustomTabs || mScrollView == null || mTabContainer == null) return;
+        View tab = getTabAt(index);
+        if (tab == null) return;
+        int scrollViewWidth = mScrollView.getWidth();
+        if (scrollViewWidth <= 0) return;
+
+        int targetScrollX = tab.getLeft() - (scrollViewWidth - tab.getWidth()) / 2;
+        int maxScrollX = Math.max(0, mTabContainer.getWidth() - scrollViewWidth);
+        int clamped = Math.max(0, Math.min(targetScrollX, maxScrollX));
+        if (smooth) {
+            mScrollView.smoothScrollTo(clamped, 0);
+        } else {
+            mScrollView.scrollTo(clamped, 0);
         }
     }
 
     @Override
-    public void setScroll(int currentScroll, int totalScroll) {}
+    public void setScroll(int currentScroll, int totalScroll) {
+        if (!mIsScrollableCustomTabs || mScrollView == null || mTabContainer == null) return;
+        if (totalScroll <= 0) return;
+        int maxTabScroll = Math.max(0, mTabContainer.getWidth() - mScrollView.getWidth());
+        if (maxTabScroll <= 0) return;
+
+        float progress = Math.max(0f, Math.min(1f, (float) currentScroll / totalScroll));
+        mScrollView.scrollTo(Math.round(progress * maxTabScroll), 0);
+    }
 
     @Override
     public void setActiveMarker(int activePage) {
-        updateTabTextColor(activePage);
-        if (mOnActivePageChangedListener != null && mLastActivePage != activePage) {
+        boolean changed = mLastActivePage != activePage;
+        updateTabTextColor(activePage, changed);
+        if (mIsScrollableCustomTabs) {
+            post(() -> scrollToTab(activePage, changed));
+        }
+        if (mOnActivePageChangedListener != null && changed) {
             mOnActivePageChangedListener.onActivePageChanged(activePage);
         }
         mLastActivePage = activePage;
@@ -141,11 +267,26 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     }
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (mIsScrollableCustomTabs && w != oldw) {
+            post(() -> scrollToTab(mLastActivePage, false));
+        }
+    }
+
+    @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (mIsAlignOnIcon) {
-            // If any padding is not specified, restrict the width to emulate padding
             int size = MeasureSpec.getSize(widthMeasureSpec);
-            size = getTabWidth(getContext(), size);
+            DeviceProfile grid = ActivityContext.lookupContext(getContext()).getDeviceProfile();
+            boolean isLandscape = grid.getDeviceProperties().isLandscape();
+            if (!mIsScrollableCustomTabs || !isLandscape) {
+                size = getTabWidth(getContext(), size);
+            } else {
+                int horizontalPadding = getResources().getDimensionPixelSize(
+                        R.dimen.all_apps_tabs_button_horizontal_padding) * 2;
+                size = Math.max(0, size - horizontalPadding);
+            }
             widthMeasureSpec = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY);
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);

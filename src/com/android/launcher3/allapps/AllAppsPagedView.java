@@ -75,6 +75,31 @@ public class AllAppsPagedView extends PersonalWorkPagedView {
     }
 
     @Override
+    protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+        super.onScrollChanged(l, t, oldl, oldt);
+        int pageCount = getChildCount();
+        if (pageCount <= 1) return;
+
+        for (int i = 0; i < pageCount; i++) {
+            View page = getChildAt(i);
+            if (page == null) continue;
+            int pageWidth = page.getWidth();
+            if (pageWidth <= 0) continue;
+            float scrollProgress = (float) (l - page.getLeft()) / pageWidth;
+            float absProgress = Math.min(1f, Math.abs(scrollProgress));
+            // Subtle M3E spatial transition: gentle scale/alpha fade without bounce.
+            float eased = absProgress * absProgress * (3f - 2f * absProgress);
+            float alpha = 1f - 0.32f * eased;
+            float scale = 1f - 0.04f * eased;
+            page.setAlpha(alpha);
+            page.setPivotX(pageWidth * 0.5f);
+            page.setPivotY(page.getHeight() * 0.5f);
+            page.setScaleX(scale);
+            page.setScaleY(scale);
+        }
+    }
+
+    @Override
     protected boolean snapToPageWithVelocity(int whichPage, int velocity) {
         boolean resp = super.snapToPageWithVelocity(whichPage, velocity);
         if (resp && whichPage != mCurrentPage) {

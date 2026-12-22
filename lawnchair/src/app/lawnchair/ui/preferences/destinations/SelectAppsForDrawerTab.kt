@@ -17,6 +17,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
@@ -25,11 +30,13 @@ import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
 import app.lawnchair.ui.preferences.components.controls.AppSearchEmptyState
 import app.lawnchair.ui.preferences.components.controls.InlineAppSearchBar
+import app.lawnchair.ui.preferences.components.controls.ResetActionButton
 import app.lawnchair.ui.preferences.components.controls.filterAppsByQuery
 import app.lawnchair.ui.preferences.components.controls.withoutTopPadding
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
+import app.lawnchair.util.App
 import app.lawnchair.util.appsState
 import com.android.launcher3.R
 
@@ -55,7 +62,7 @@ fun SelectAppsForDrawerTab(
     }
     val sortedApps = remember(filteredApps, selectedKeys) {
         filteredApps.sortedWith(
-            compareByDescending<app.lawnchair.util.App> { selectedKeys.contains(it.key.toString()) }
+            compareByDescending<App> { selectedKeys.contains(it.key.toString()) }
                 .thenBy { it.label.lowercase() },
         )
     }
@@ -67,6 +74,13 @@ fun SelectAppsForDrawerTab(
         }
     }
 
+    fun updateTabApps(newApps: Set<String>) {
+        if (tab == null) return
+        tabsAdapter.onChange(
+            tabs.map { if (it.id == tab.id) it.copy(apps = newApps) else it },
+        )
+    }
+
     fun toggleApp(appKey: String) {
         if (tab == null) return
         val newApps = if (tab.apps.contains(appKey)) {
@@ -74,9 +88,7 @@ fun SelectAppsForDrawerTab(
         } else {
             tab.apps + appKey
         }
-        tabsAdapter.onChange(
-            tabs.map { if (it.id == tab.id) it.copy(apps = newApps) else it },
-        )
+        updateTabApps(newApps)
     }
 
     val loading = tab == null || apps.isEmpty()
@@ -84,8 +96,17 @@ fun SelectAppsForDrawerTab(
     PreferenceScaffold(
         label = if (loading) {
             stringResource(R.string.loading)
+        } else if (tab.apps.isEmpty()) {
+            tab.name
         } else {
             stringResource(R.string.x_with_y_count, tab.name, tab.apps.size)
+        },
+        actions = {
+            if (!loading && tab.apps.isNotEmpty()) {
+                ResetActionButton(
+                    onClick = { updateTabApps(emptySet()) },
+                )
+            }
         },
         modifier = modifier,
         isExpandedScreen = LocalIsExpandedScreen.current,
@@ -103,15 +124,48 @@ fun SelectAppsForDrawerTab(
             )
             val listPadding = contentPadding.withoutTopPadding()
             Crossfade(
-                targetState = loading,
+                targetState = !loading,
                 modifier = Modifier.weight(1f),
                 label = "",
-            ) { isLoading ->
-                if (isLoading) {
+            ) { present ->
+                if (present) {
+                    PreferenceLazyColumn(
+                        contentPadding = listPadding,
+                        state = listState,
+                    ) {
+                        if (sortedApps.isEmpty() && searchQuery.isNotBlank()) {
+                            item(key = "empty_search") {
+                                AppSearchEmptyState()
+                            }
+                        } else {
+                            preferenceGroupItems(
+                                items = sortedApps,
+                                isFirstChild = true,
+                                key = { _, app -> app.key.toString() },
+                            ) { _, app ->
+                                val key = app.key.toString()
+                                val isChecked = selectedKeys.contains(key)
+                                AppItem(
+                                    app = app,
+                                    onClick = { toggleApp(key) },
+                                    modifier = Modifier.semantics {
+                                        role = Role.Checkbox
+                                        toggleableState = ToggleableState(isChecked)
+                                    },
+                                    endWidget = {
+                                        Checkbox(
+                                            checked = isChecked,
+                                            onCheckedChange = null,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                } else {
                     PreferenceLazyColumn(
                         contentPadding = listPadding,
                         enabled = false,
-                        state = rememberLazyListState(),
                     ) {
                         preferenceGroupItems(
                             count = 20,
@@ -120,34 +174,6 @@ fun SelectAppsForDrawerTab(
                             AppItemPlaceholder {
                                 Spacer(Modifier.width(24.dp))
                             }
-                        }
-                    }
-                } else if (sortedApps.isEmpty() && searchQuery.isNotBlank()) {
-                    AppSearchEmptyState(
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    PreferenceLazyColumn(
-                        contentPadding = listPadding,
-                        state = listState,
-                    ) {
-                        preferenceGroupItems(
-                            items = sortedApps,
-                            isFirstChild = true,
-                            key = { _, app -> app.key.toString() },
-                        ) { _, app ->
-                            val key = app.key.toString()
-                            val checked = selectedKeys.contains(key)
-                            AppItem(
-                                app = app,
-                                onClick = { toggleApp(key) },
-                                widget = {
-                                    Checkbox(
-                                        checked = checked,
-                                        onCheckedChange = null,
-                                    )
-                                },
-                            )
                         }
                     }
                 }

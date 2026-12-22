@@ -330,13 +330,21 @@ class PreferenceManager2 @Inject constructor(
         parse = ColorOption::fromString,
         save = ColorOption::toString,
         onSet = { reloadHelper.recreate() },
-        defaultValue = ColorOption.SystemAccent,
+        defaultValue = ColorOption.Default,
     )
 
     val workProfileTabContainerBackground = preference(
         key = booleanPreferencesKey(name = "work_profile_tab_container_background"),
         defaultValue = true,
         onSet = { reloadHelper.recreate() },
+    )
+
+    val customDrawerTabs = preference(
+        key = stringPreferencesKey(name = "custom_drawer_tabs"),
+        parse = app.lawnchair.data.tab.DrawerTab::decodeList,
+        save = app.lawnchair.data.tab.DrawerTab::encodeList,
+        onSet = { reloadHelper.recreate() },
+        defaultValue = emptyList(),
     )
 
     val notificationDotColor = preference(

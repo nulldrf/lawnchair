@@ -27,6 +27,7 @@ import app.lawnchair.ui.preferences.components.search.SearchProviderPreferenceSc
 import app.lawnchair.ui.preferences.destinations.AppDrawerFoldersPreference
 import app.lawnchair.ui.preferences.destinations.AppDrawerGridPreferences
 import app.lawnchair.ui.preferences.destinations.AppDrawerPreferences
+import app.lawnchair.ui.preferences.destinations.AppDrawerTabsPreference
 import app.lawnchair.ui.preferences.destinations.BackupAndRestorePreference
 import app.lawnchair.ui.preferences.destinations.ColorStyleScreen
 import app.lawnchair.ui.preferences.destinations.CropCustomIconPreference
@@ -54,6 +55,7 @@ import app.lawnchair.ui.preferences.destinations.QuickstepPreferences
 import app.lawnchair.ui.preferences.destinations.SearchPreferences
 import app.lawnchair.ui.preferences.destinations.SearchProviderPreferences
 import app.lawnchair.ui.preferences.destinations.SelectAppsForDrawerFolder
+import app.lawnchair.ui.preferences.destinations.SelectAppsForDrawerTab
 import app.lawnchair.ui.preferences.destinations.SelectIconPreference
 import app.lawnchair.ui.preferences.destinations.ShapePreference
 import app.lawnchair.ui.preferences.destinations.SmartspacePreferences
@@ -202,6 +204,13 @@ fun PreferenceNavigation(
         composable<AppDrawerFolder>(
             deepLinks = getDeepLink(AppDrawerFolder),
         ) { AppDrawerFoldersPreference() }
+        composable<AppDrawerTabs>(
+            deepLinks = getDeepLink(AppDrawerTabs),
+        ) { AppDrawerTabsPreference() }
+        composable<AppDrawerAppListToTab> { backStackEntry ->
+            val route: AppDrawerAppListToTab = backStackEntry.toRoute()
+            SelectAppsForDrawerTab(route.id)
+        }
 
         composable<Search>(
             deepLinks = getDeepLink(Search()),

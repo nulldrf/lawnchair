@@ -830,6 +830,7 @@ fun PreferencesDashboard(
             a(stringResource(R.string.layout), "app drawer layout caddy default categories", ScrollKeys.DRAWER_LAYOUT)
             a(stringResource(R.string.app_drawer_folder), "app drawer folders layout", ScrollKeys.DRAWER_FOLDERS, visible = drawerListEnabled)
             a(stringResource(R.string.hidden_apps_label), "hide apps from drawer hidden list", ScrollKeys.HIDDEN_APPS)
+            a(stringResource(R.string.app_drawer_tabs_label), "custom tabs organize apps drawer categories", ScrollKeys.DRAWER_CUSTOM_TABS)
             a(stringResource(R.string.search_bar_settings), "app drawer search bar settings", ScrollKeys.DRAWER_SEARCH_ENTRY)
             a(stringResource(R.string.pref_app_drawer_search_bar_at_bottom), "search bar at bottom app drawer", ScrollKeys.DRAWER_SEARCH_AT_BOTTOM, toggle = appDrawerSearchBarAtBottomAdapter.toToggle())
             a(stringResource(R.string.suggestion_pref_screen_title), "suggestions predictions apps content", ScrollKeys.DRAWER_SUGGESTIONS, visible = !isPhoneLandscape)

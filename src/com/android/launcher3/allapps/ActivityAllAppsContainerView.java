@@ -114,9 +114,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import app.lawnchair.data.tab.DrawerTab;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import static com.topjohnwu.superuser.internal.Utils.context;
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper;
@@ -129,6 +131,7 @@ import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
 import app.lawnchair.ui.StretchRecyclerViewContainer;
+import com.android.launcher3.util.ComponentKey;
 
 public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         extends StretchRecyclerViewContainer implements DragSource, Insettable,
@@ -211,6 +214,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private View mBottomSheetHandle;
     private boolean mHasWorkApps;
     private boolean mHasPrivateApps;
+    private final List<DrawerTab> mCustomDrawerTabs = new ArrayList<>();
+    private final List<AdapterHolder> mCustomTabHolders = new ArrayList<>();
     private float[] mBottomSheetCornerRadii;
     private ScrimView mScrimView;
     private int mHeaderColor;
@@ -306,6 +311,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 R.dimen.all_apps_horizontal_page_indicator_bottom_margin);
 
         mMainAdapterProvider = mSearchUiDelegate.createMainAdapterProvider();
+        refreshCustomDrawerTabs();
 
         mAH.set(AdapterHolder.MAIN, new AdapterHolder(AdapterHolder.MAIN,
                 new LawnchairAlphabeticalAppsList<>(mActivityContext,
@@ -596,6 +602,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     mAH.get(i).mRecyclerView.scrollToTop();
                 }
             }
+            for (AdapterHolder holder : mCustomTabHolders) {
+                if (holder.mRecyclerView != null) {
+                    holder.mRecyclerView.scrollToTop();
+                }
+            }
         }
         if (mTouchHandler != null) mTouchHandler.endFastScrolling();
         if (mHeader != null && mHeader.getVisibility() == VISIBLE) mHeader.reset(animate);
@@ -634,14 +645,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         } else {
             StringCache cache = mActivityContext.getStringCache();
             if (mUsingTabs) {
-                if (cache != null) {
-                    return isPersonalTab()
-                            ? cache.allAppsPersonalTabAccessibility
-                            : cache.allAppsWorkTabAccessibility;
-                } else {
-                    return isPersonalTab()
-                            ? getContext().getString(R.string.all_apps_button_personal_label)
-                            : getContext().getString(R.string.all_apps_button_work_label);
+                int currentPage = getCurrentPage();
+                int customIndex = getCustomTabIndexForPage(currentPage);
+                if (customIndex >= 0 && customIndex < mCustomDrawerTabs.size()) {
+                    return mCustomDrawerTabs.get(customIndex).getName();
+                }
+                if (mHasWorkApps) {
+                    if (cache != null) {
+                        return isPersonalTab()
+                                ? cache.allAppsPersonalTabAccessibility
+                                : cache.allAppsWorkTabAccessibility;
+                    } else {
+                        return isPersonalTab()
+                                ? getContext().getString(R.string.all_apps_button_personal_label)
+                                : getContext().getString(R.string.all_apps_button_work_label);
+                    }
                 }
             }
             return getContext().getString(R.string.all_apps_button_label);
@@ -665,12 +683,29 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (currentActivePage != SEARCH && !keepSearchFocus) {
             mActivityContext.hideKeyboard();
         }
-        if (mAH.get(currentActivePage).mRecyclerView != null) {
-            mAH.get(currentActivePage).mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
+        AdapterHolder activeHolder = currentActivePage == SEARCH
+                ? mAH.get(SEARCH)
+                : getHolderForTabPage(currentActivePage);
+        if (activeHolder != null && activeHolder.mRecyclerView != null) {
+            activeHolder.mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
         }
-        mHeader.setActiveRV(currentActivePage);
+        if (currentActivePage == SEARCH) {
+            mHeader.setActiveRV(SEARCH);
+        } else if (mHasWorkApps && currentActivePage == AdapterHolder.WORK) {
+            mHeader.setActiveRV(AdapterHolder.WORK);
+        } else if (currentActivePage == AdapterHolder.MAIN) {
+            mHeader.setActiveRV(AdapterHolder.MAIN);
+        } else if (activeHolder != null) {
+            mHeader.setActiveCustomRV(activeHolder.mRecyclerView);
+        }
         reset(true /* animate */, !isSearching() && !keepSearchFocus /* exitSearch */);
-        mWorkManager.onActivePageChanged(currentActivePage);
+        if (mHasWorkApps) {
+            mWorkManager.onActivePageChanged(
+                    currentActivePage == AdapterHolder.WORK || currentActivePage == SEARCH
+                            ? currentActivePage : AdapterHolder.MAIN);
+        } else {
+            mWorkManager.onActivePageChanged(AdapterHolder.MAIN);
+        }
         updateHorizontalPageIndicatorBottomMargin();
         updateHorizontalPageIndicatorForActiveTab();
     }
@@ -684,6 +719,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return;
         }
         updateSearchResultsVisibility();
+        refreshCustomDrawerTabs();
 
         boolean showTabs = shouldShowTabs();
         if (showTabs == mUsingTabs && !force) {
@@ -697,42 +733,110 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAllAppsStore.unregisterIconContainer(mAH.get(AdapterHolder.MAIN).mRecyclerView);
         mAllAppsStore.unregisterIconContainer(mAH.get(AdapterHolder.WORK).mRecyclerView);
         mAllAppsStore.unregisterIconContainer(mAH.get(AdapterHolder.SEARCH).mRecyclerView);
+        for (AdapterHolder holder : mCustomTabHolders) {
+            mAllAppsStore.unregisterIconContainer(holder.mRecyclerView);
+        }
 
         final AllAppsRecyclerView mainRecyclerView;
         final AllAppsRecyclerView workRecyclerView;
+        final Set<ComponentKey> hiddenFromMain = DrawerTab.hiddenFromMainKeys(mCustomDrawerTabs);
+        final Predicate<ItemInfo> mainMatcher = withHiddenExcluded(
+                mHasWorkApps ? mPersonalMatcher : (info -> true), hiddenFromMain);
+
         if (mUsingTabs) {
-            mainRecyclerView = (AllAppsRecyclerView) mViewPager.getChildAt(0);
-            workRecyclerView = (AllAppsRecyclerView) mViewPager.getChildAt(1);
-            mAH.get(AdapterHolder.MAIN).setup(mainRecyclerView, mPersonalMatcher);
-            mAH.get(AdapterHolder.WORK).setup(workRecyclerView, mWorkManager.getItemInfoMatcher());
-            workRecyclerView.setId(R.id.apps_list_view_work);
-            if (enableExpandingPauseWorkButton()
-                    || FeatureFlags.ENABLE_EXPANDING_PAUSE_WORK_BUTTON.get()) {
-                mAH.get(AdapterHolder.WORK).mRecyclerView.addOnScrollListener(
-                        mWorkManager.newScrollListener());
+            boolean hasCustomTabs = !mCustomDrawerTabs.isEmpty();
+            int baseTabs = mHasWorkApps ? 2 : 1;
+            int totalTabs = baseTabs + mCustomDrawerTabs.size();
+
+            // Match AllAppsPagedView children count to totalTabs.
+            while (mViewPager.getChildCount() < totalTabs) {
+                View rv = getLayoutInflater().inflate(R.layout.all_apps_rv_layout, mViewPager, false);
+                mViewPager.addView(rv);
             }
+            while (mViewPager.getChildCount() > totalTabs) {
+                mViewPager.removeViewAt(mViewPager.getChildCount() - 1);
+            }
+
+            mainRecyclerView = (AllAppsRecyclerView) mViewPager.getChildAt(0);
+            mAH.get(AdapterHolder.MAIN).setup(mainRecyclerView, mainMatcher);
+
+            if (mHasWorkApps) {
+                workRecyclerView = (AllAppsRecyclerView) mViewPager.getChildAt(1);
+                Predicate<ItemInfo> workMatcher = withHiddenExcluded(
+                        mWorkManager.getItemInfoMatcher(), hiddenFromMain);
+                mAH.get(AdapterHolder.WORK).setup(workRecyclerView, workMatcher);
+                workRecyclerView.setId(R.id.apps_list_view_work);
+                if (enableExpandingPauseWorkButton()
+                        || FeatureFlags.ENABLE_EXPANDING_PAUSE_WORK_BUTTON.get()) {
+                    mAH.get(AdapterHolder.WORK).mRecyclerView.addOnScrollListener(
+                            mWorkManager.newScrollListener());
+                }
+            } else {
+                workRecyclerView = null;
+                mAH.get(AdapterHolder.WORK).mRecyclerView = null;
+            }
+
+            // Prepare custom tab holders.
+            while (mCustomTabHolders.size() < mCustomDrawerTabs.size()) {
+                int idx = mCustomTabHolders.size();
+                mCustomTabHolders.add(new AdapterHolder(
+                        AdapterHolder.CUSTOM_BASE + idx,
+                        new LawnchairAlphabeticalAppsList<>(mActivityContext, mAllAppsStore, null, null)));
+            }
+            while (mCustomTabHolders.size() > mCustomDrawerTabs.size()) {
+                AdapterHolder removed = mCustomTabHolders.remove(mCustomTabHolders.size() - 1);
+                removed.mRecyclerView = null;
+            }
+
+            for (int i = 0; i < mCustomDrawerTabs.size(); i++) {
+                DrawerTab tab = mCustomDrawerTabs.get(i);
+                AllAppsRecyclerView customRv = (AllAppsRecyclerView) mViewPager.getChildAt(baseTabs + i);
+                AdapterHolder holder = mCustomTabHolders.get(i);
+                holder.setup(customRv, tab.createItemInfoMatcher());
+                customRv.setRecycledViewPool(mAllAppsStore.getRecyclerViewPool());
+            }
+
+            PersonalWorkSlidingTabStrip tabStrip = mHeader.getTabLayout();
+            if (hasCustomTabs) {
+                List<CharSequence> titles = new ArrayList<>(totalTabs);
+                titles.add(getContext().getString(
+                        mHasWorkApps ? R.string.all_apps_personal_tab : R.string.all_apps_label));
+                if (mHasWorkApps) {
+                    titles.add(getContext().getString(R.string.all_apps_work_tab));
+                }
+                for (DrawerTab tab : mCustomDrawerTabs) {
+                    titles.add(tab.getName());
+                }
+                tabStrip.setCustomTabs(titles);
+            }
+
             mViewPager.getPageIndicator().setActiveMarker(AdapterHolder.MAIN);
-            findViewById(R.id.tab_personal).setOnClickListener((View view) -> {
-                Log.d(TAG, "rebindAdapters: Clicked personal tab.");
-                if (mViewPager.snapToPage(AdapterHolder.MAIN)) {
-                    mActivityContext.getStatsLogManager().logger()
-                            .log(LAUNCHER_ALLAPPS_TAP_ON_PERSONAL_TAB);
-                }
-            });
-            findViewById(R.id.tab_work).setOnClickListener((View view) -> {
-                Log.d(TAG, "rebindAdapters: Clicked work tab.");
-                if (mViewPager.snapToPage(AdapterHolder.WORK)) {
-                    mActivityContext.getStatsLogManager().logger()
-                            .log(LAUNCHER_ALLAPPS_TAP_ON_WORK_TAB);
-                }
-            });
-            setDeviceManagementResources();
+            for (int i = 0; i < tabStrip.getChildCount(); i++) {
+                final int pageIndex = i;
+                tabStrip.getChildAt(i).setOnClickListener((View view) -> {
+                    if (mViewPager.snapToPage(pageIndex)) {
+                        if (pageIndex == AdapterHolder.MAIN) {
+                            mActivityContext.getStatsLogManager().logger()
+                                    .log(LAUNCHER_ALLAPPS_TAP_ON_PERSONAL_TAB);
+                        } else if (mHasWorkApps && pageIndex == AdapterHolder.WORK) {
+                            mActivityContext.getStatsLogManager().logger()
+                                    .log(LAUNCHER_ALLAPPS_TAP_ON_WORK_TAB);
+                        }
+                    }
+                });
+            }
+            if (mHasWorkApps) {
+                setDeviceManagementResources();
+            }
             if (mHeader.isSetUp()) onActivePageChanged(mViewPager.getNextPage());
         } else {
             mainRecyclerView = findViewById(R.id.apps_list_view);
             workRecyclerView = null;
-            mAH.get(AdapterHolder.MAIN).setup(mainRecyclerView, mPersonalMatcher);
+            mAH.get(AdapterHolder.MAIN).setup(mainRecyclerView, mainMatcher);
             mAH.get(AdapterHolder.WORK).mRecyclerView = null;
+            for (AdapterHolder holder : mCustomTabHolders) {
+                holder.mRecyclerView = null;
+            }
         }
         setUpCustomRecyclerViewPool(mainRecyclerView, workRecyclerView,
                 mAllAppsStore.getRecyclerViewPool());
@@ -748,6 +852,41 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.MAIN).mRecyclerView);
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.WORK).mRecyclerView);
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.SEARCH).mRecyclerView);
+        for (AdapterHolder holder : mCustomTabHolders) {
+            mAllAppsStore.registerIconContainer(holder.mRecyclerView);
+        }
+    }
+
+    private static Predicate<ItemInfo> withHiddenExcluded(
+            Predicate<ItemInfo> base, Set<ComponentKey> hiddenKeys) {
+        if (hiddenKeys.isEmpty()) return base;
+        return info -> {
+            if (!base.test(info)) return false;
+            if (info.getTargetComponent() == null) return true;
+            return !hiddenKeys.contains(new ComponentKey(info.getTargetComponent(), info.user));
+        };
+    }
+
+    private void refreshCustomDrawerTabs() {
+        mCustomDrawerTabs.clear();
+        mCustomDrawerTabs.addAll(
+                PreferenceCacheExtensionsKt.firstCached(pref2.getCustomDrawerTabs()));
+    }
+
+    private int getCustomTabIndexForPage(int pageIndex) {
+        int baseTabs = mHasWorkApps ? 2 : 1;
+        return pageIndex >= baseTabs ? pageIndex - baseTabs : -1;
+    }
+
+    @Nullable
+    private AdapterHolder getHolderForTabPage(int pageIndex) {
+        if (pageIndex == AdapterHolder.MAIN) return mAH.get(AdapterHolder.MAIN);
+        if (mHasWorkApps && pageIndex == AdapterHolder.WORK) return mAH.get(AdapterHolder.WORK);
+        int customIndex = getCustomTabIndexForPage(pageIndex);
+        if (customIndex >= 0 && customIndex < mCustomTabHolders.size()) {
+            return mCustomTabHolders.get(customIndex);
+        }
+        return mAH.get(AdapterHolder.MAIN);
     }
 
     private static void setUpCustomRecyclerViewPool(
@@ -765,6 +904,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         Log.d(TAG, "replaceAppsRVContainer: showTabs: " + showTabs);
         for (int i = AdapterHolder.MAIN; i <= AdapterHolder.WORK; i++) {
             AdapterHolder h = mAH.get(i);
+            if (h.mHorizontalPageSnapper != null) {
+                h.mHorizontalPageSnapper.detach();
+            }
+            if (h.mRecyclerView != null) {
+                h.mRecyclerView.setLayoutManager(null);
+                h.mRecyclerView.setAdapter(null);
+            }
+        }
+        for (AdapterHolder h : mCustomTabHolders) {
             if (h.mHorizontalPageSnapper != null) {
                 h.mHorizontalPageSnapper.detach();
             }
@@ -793,8 +941,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                             view.getMeasuredHeight() + bottomOffsetPx);
                 }
             });
-            mWorkManager.reset();
-            post(() -> mAH.get(AdapterHolder.WORK).applyPadding());
+            if (mHasWorkApps) {
+                mWorkManager.reset();
+                post(() -> mAH.get(AdapterHolder.WORK).applyPadding());
+            } else {
+                mWorkManager.detachWorkUtilityViews();
+            }
         } else {
             mWorkManager.detachWorkUtilityViews();
             mViewPager = null;
@@ -831,7 +983,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mHeader.setVisibility(hasHeaderContent ? View.VISIBLE : View.GONE);
 
         int padding = hasHeaderContent ? mHeader.getMaxTranslation() : 0;
-        mAH.forEach(adapterHolder -> {
+        allHolders().forEach(adapterHolder -> {
             adapterHolder.mPadding.top = padding;
             adapterHolder.applyPadding();
             if (adapterHolder.mRecyclerView != null) {
@@ -1192,7 +1344,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
-        for (AdapterHolder holder : mAH) {
+        for (AdapterHolder holder : allHolders()) {
             holder.mAdapter.setAppsPerRow(dp.numShownAllAppsColumns);
             holder.mAppsList.setNumAppsPerRowAllApps(dp.numShownAllAppsColumns);
             if (holder.mLayoutManager instanceof HorizontalPagedAppsLayoutManager horizontalLm) {
@@ -1333,8 +1485,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return isSearching() ? getSearchRecyclerView() : getActiveAppsRecyclerView();
     }
 
+    private List<AdapterHolder> allHolders() {
+        if (mCustomTabHolders.isEmpty()) return mAH;
+        List<AdapterHolder> all = new ArrayList<>(mAH.size() + mCustomTabHolders.size());
+        all.addAll(mAH);
+        all.addAll(mCustomTabHolders);
+        return all;
+    }
+
     protected void forAllRecyclerViews(Consumer<AllAppsRecyclerView> consumer) {
-        for (AdapterHolder holder : mAH) {
+        for (AdapterHolder holder : allHolders()) {
             if (holder.mRecyclerView != null) consumer.accept(holder.mRecyclerView);
         }
     }
@@ -1344,8 +1504,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private AllAppsRecyclerView getActiveAppsRecyclerView() {
-        if (!mUsingTabs || isPersonalTab()) return mAH.get(AdapterHolder.MAIN).mRecyclerView;
-        return mAH.get(AdapterHolder.WORK).mRecyclerView;
+        if (!mUsingTabs || mViewPager == null) return mAH.get(AdapterHolder.MAIN).mRecyclerView;
+        AdapterHolder activeHolder = getHolderForTabPage(mViewPager.getNextPage());
+        return activeHolder != null && activeHolder.mRecyclerView != null
+                ? activeHolder.mRecyclerView
+                : mAH.get(AdapterHolder.MAIN).mRecyclerView;
     }
 
     public ViewGroup getAppsRecyclerViewContainer() {
@@ -1482,7 +1645,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 && mSearchContainer.getVisibility() == VISIBLE
                 && mSearchContainer.getTranslationY() < 0.5f;
 
-        for (AdapterHolder holder : mAH) {
+        for (AdapterHolder holder : allHolders()) {
             if (holder == null || holder.mRecyclerView == null) continue;
             AllAppsRecyclerView rv = holder.mRecyclerView;
             int rvWidth = rv.getWidth();
@@ -1546,6 +1709,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             adapterHolder.mPadding.right = grid.allAppsPadding.right;
             adapterHolder.applyPadding();
         });
+        for (AdapterHolder adapterHolder : mCustomTabHolders) {
+            adapterHolder.mPadding.bottom = appsBottomPadding;
+            adapterHolder.mPadding.left = grid.allAppsPadding.left;
+            adapterHolder.mPadding.right = grid.allAppsPadding.right;
+            adapterHolder.applyPadding();
+        }
         updateHorizontalPageIndicatorBottomMargin();
         updateRecyclerViewClipBounds();
     }
@@ -1553,9 +1722,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private boolean isActiveAppsTab(int holderType) {
         if (isSearching()) return false;
         if (!mUsingTabs) return holderType == AdapterHolder.MAIN;
-        return isPersonalTab()
-                ? holderType == AdapterHolder.MAIN
-                : holderType == AdapterHolder.WORK;
+        int currentPage = mViewPager != null ? mViewPager.getNextPage() : AdapterHolder.MAIN;
+        AdapterHolder activeHolder = getHolderForTabPage(currentPage);
+        return activeHolder != null && activeHolder.mType == holderType;
     }
 
     private void updateHorizontalPageIndicatorBottomMargin() {
@@ -1590,9 +1759,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mHorizontalPageIndicator.setVisibility(GONE);
             return;
         }
-        int activeTab = (!mUsingTabs || isPersonalTab())
-                ? AdapterHolder.MAIN : AdapterHolder.WORK;
-        AdapterHolder holder = mAH.get(activeTab);
+        int activePage = (!mUsingTabs || mViewPager == null)
+                ? AdapterHolder.MAIN : mViewPager.getNextPage();
+        AdapterHolder holder = getHolderForTabPage(activePage);
         if (holder != null
                 && holder.mLayoutManager instanceof HorizontalPagedAppsLayoutManager horizontalLm) {
             // Right after updateGrid() on rotation, slotMap is invalidated (pageCount == 0)
@@ -1648,7 +1817,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
-    public boolean shouldShowTabs() { return mHasWorkApps; }
+    public boolean shouldShowTabs() { return mHasWorkApps || !mCustomDrawerTabs.isEmpty(); }
 
     private boolean isDescendantViewVisible(int viewId) {
         final View view = findViewById(viewId);
@@ -2065,6 +2234,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         public static final int MAIN = 0;
         public static final int WORK = 1;
         public static final int SEARCH = 2;
+        public static final int CUSTOM_BASE = 3;
 
         private final int mType;
         public final BaseAllAppsAdapter<T> mAdapter;

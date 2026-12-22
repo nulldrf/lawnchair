@@ -66,7 +66,7 @@ class ColorPreferenceModelList @Inject constructor(
             ColorPreferenceModel(
                 prefObject = prefs.workProfileTabBackgroundColor,
                 labelRes = R.string.work_profile_tab_background_label,
-                dynamicEntries = dynamicColors,
+                dynamicEntries = dynamicColorsWithDefault,
                 useSimpleSwatches = true,
             ),
         )

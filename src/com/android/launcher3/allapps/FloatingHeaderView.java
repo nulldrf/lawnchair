@@ -281,8 +281,22 @@ public class FloatingHeaderView extends LinearLayout implements
         mCurrentRV =
                 rvType == AdapterHolder.MAIN ? mMainRV
                 : rvType == AdapterHolder.WORK ? mWorkRV : mSearchRV;
-        mCurrentRV.addOnScrollListener(mOnScrollListener);
+        if (mCurrentRV != null) {
+            mCurrentRV.addOnScrollListener(mOnScrollListener);
+        }
         maybeSetTabVisibility(rvType == AdapterHolder.SEARCH ? GONE : VISIBLE);
+    }
+
+    /** Set a custom tab's RecyclerView as the active scroll source while keeping tabs visible. */
+    void setActiveCustomRV(@Nullable AllAppsRecyclerView rv) {
+        if (mCurrentRV != null) {
+            mCurrentRV.removeOnScrollListener(mOnScrollListener);
+        }
+        mCurrentRV = rv != null ? rv : mMainRV;
+        if (mCurrentRV != null) {
+            mCurrentRV.addOnScrollListener(mOnScrollListener);
+        }
+        maybeSetTabVisibility(VISIBLE);
     }
 
     /** Update tab visibility to the given state, only if tabs are active (work profile exists). */

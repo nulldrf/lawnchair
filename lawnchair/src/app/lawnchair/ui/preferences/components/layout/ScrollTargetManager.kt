@@ -145,6 +145,7 @@ object ScrollKeys {
     const val DRAWER_LAYOUT = "drawer.layout"
     const val DRAWER_FOLDERS = "drawer.folders"
     const val HIDDEN_APPS = "drawer.hidden"
+    const val DRAWER_CUSTOM_TABS = "drawer.custom_tabs"
     const val DRAWER_SEARCH_ENTRY = "drawer.search_bar_entry"
     const val DRAWER_SEARCH_AT_BOTTOM = "drawer.search_bar_bottom"
     const val DRAWER_SUGGESTIONS = "drawer.suggestions"

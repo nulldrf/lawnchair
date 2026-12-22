@@ -189,6 +189,14 @@ data object AppDrawerFolder : PreferenceRoute, PreferenceDeepLink {
 @Serializable
 data class AppDrawerAppListToFolder(val id: Int) : PreferenceRoute
 
+@Serializable
+data object AppDrawerTabs : PreferenceRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/app-drawer-tabs"
+}
+
+@Serializable
+data class AppDrawerAppListToTab(val id: String) : PreferenceRoute
+
 // Search section routes
 @Serializable
 data class SearchProviderPreference(val id: SearchProviderId) :

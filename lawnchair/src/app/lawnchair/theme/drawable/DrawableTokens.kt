@@ -8,6 +8,7 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.tokens.AllAppsTabColors
@@ -217,29 +218,53 @@ object DrawableTokens {
 
     @JvmField
     val AllAppsTabsBackground = NewDrawable { context, scheme, uiColorMode ->
-        val list = StateListDrawable()
-        list.setEnterFadeDuration(100)
+        val res = context.resources
+        val radius = res.getDimension(R.dimen.all_apps_header_pill_corner_radius)
+        val insetH = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_horizontal_inset)
+        val insetV = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_vertical_inset)
+        val focusBorder = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_border)
+        val focusPadding = res.getDimensionPixelSize(R.dimen.all_apps_tabs_focus_padding)
 
-        val unselected = AppCompatResources.getDrawable(
-            context,
-            R.drawable.all_apps_tabs_background,
-        )
-        unselected?.setTint(ColorTokens.Surface.resolveColor(context, scheme, uiColorMode))
-
-        val selected = AppCompatResources.getDrawable(
-            context,
-            R.drawable.all_apps_tabs_background,
-        )
-
-        // Prefer the user-selected tab color when set; otherwise the themed default.
         val selectedColor = AllAppsTabColors.selectedBackground(context, scheme, uiColorMode)
+        val unselectedColor = ColorTokens.Surface.resolveColor(context, scheme, uiColorMode)
+        val surfaceDimColor = ColorTokens.SurfaceDimColor.resolveColor(context, scheme, uiColorMode)
+        val rippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(selectedColor, 0x3D))
 
-        selected?.setTint(selectedColor)
+        fun pill(color: Int, cornerRadius: Float = radius): GradientDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            this.cornerRadius = cornerRadius
+            setColor(color)
+        }
 
-        list.addState(intArrayOf(-android.R.attr.state_selected), unselected)
-        list.addState(intArrayOf(android.R.attr.state_selected), selected)
+        fun normalState(color: Int): Drawable {
+            val content = InsetDrawable(pill(color), insetH, insetV, insetH, insetV)
+            val mask = InsetDrawable(pill(selectedColor), insetH, insetV, insetH, insetV)
+            return RippleDrawable(rippleColor, content, mask)
+        }
 
-        list
+        fun focusedState(fillColor: Int): Drawable {
+            val outer = pill(selectedColor, radius)
+            val inner = pill(fillColor, (radius - focusBorder).coerceAtLeast(0f)).apply {
+                setStroke(focusPadding, surfaceDimColor)
+            }
+            return LayerDrawable(arrayOf(outer, inner)).apply {
+                setLayerInset(1, focusBorder, focusBorder, focusBorder, focusBorder)
+            }
+        }
+
+        StateListDrawable().apply {
+            setEnterFadeDuration(100)
+            addState(
+                intArrayOf(android.R.attr.state_focused, -android.R.attr.state_selected),
+                focusedState(unselectedColor),
+            )
+            addState(
+                intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected),
+                focusedState(selectedColor),
+            )
+            addState(intArrayOf(-android.R.attr.state_selected), normalState(unselectedColor))
+            addState(intArrayOf(android.R.attr.state_selected), normalState(selectedColor))
+        }
     }
 
     @JvmField
@@ -265,7 +290,7 @@ object DrawableTokens {
             context,
             R.drawable.work_apps_toggle_background_shape,
         ) as GradientDrawable
-        enabled.setColor(ColorTokens.AllAppsTabBackgroundSelected.resolveColor(context, scheme, uiColorMode))
+        enabled.setColor(AllAppsTabColors.selectedBackground(context, scheme, uiColorMode))
 
         list.addState(intArrayOf(-android.R.attr.state_enabled), disabled)
         list.addState(intArrayOf(), enabled)

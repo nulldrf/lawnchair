@@ -60,6 +60,7 @@ import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollSt
 import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.navigation.AppDrawerGrid
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
+import app.lawnchair.ui.preferences.navigation.AppDrawerTabs
 import app.lawnchair.ui.preferences.navigation.Predictions
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
@@ -101,12 +102,24 @@ fun AppDrawerPreferences(
             }
         }
         val hiddenApps = prefs2.hiddenApps.getAdapter().state.value
+        val customTabs = prefs2.customDrawerTabs.getAdapter().state.value
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
             ScrollAnchor(ScrollKeys.HIDDEN_APPS, scrollState) {
                 NavigationActionPreference(
                     label = stringResource(id = R.string.hidden_apps_label),
                     destination = AppDrawerHiddenApps,
                     subtitle = resources.getQuantityString(R.plurals.apps_count, hiddenApps.size, hiddenApps.size),
+                )
+            }
+            ScrollAnchor(ScrollKeys.DRAWER_CUSTOM_TABS, scrollState) {
+                NavigationActionPreference(
+                    label = stringResource(id = R.string.app_drawer_tabs_label),
+                    destination = AppDrawerTabs,
+                    subtitle = if (customTabs.isEmpty()) {
+                        null
+                    } else {
+                        resources.getQuantityString(R.plurals.app_drawer_tabs_count, customTabs.size, customTabs.size)
+                    },
                 )
             }
             ScrollAnchor(ScrollKeys.DRAWER_SEARCH_ENTRY, scrollState) {

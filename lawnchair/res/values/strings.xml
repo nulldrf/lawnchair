@@ -1454,4 +1454,16 @@
     <string name="webapp_uninstall_title">Uninstall %1$s?</string>
     <string name="webapp_uninstall_message">This removes the web app from Lawnchair without uninstalling your browser.</string>
     <string name="shortcut_fallback_label">Shortcut</string>
+    <string name="app_drawer_tabs_label">Custom tabs</string>
+    <string name="app_drawer_tabs_description">Organize apps into custom tabs in the app drawer without using a work profile</string>
+    <string name="app_drawer_tabs_add">Add tab</string>
+    <string name="app_drawer_tabs_empty">No custom tabs yet. Tap \"Add tab\" to create one.</string>
+    <string name="app_drawer_tabs_hide_from_main">Hide apps from main tab</string>
+    <string name="app_drawer_tabs_manage_apps">Manage apps</string>
+    <string name="app_drawer_tabs_new_title">New tab</string>
+    <string name="app_drawer_tabs_edit_title">Edit tab</string>
+    <plurals name="app_drawer_tabs_count">
+        <item quantity="one">%d custom tab</item>
+        <item quantity="other">%d custom tabs</item>
+    </plurals>
 </resources>

@@ -57,16 +57,51 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     protected void onFinishInflate() {
         super.onFinishInflate();
 
-        FontManager fontManager = FontManager.INSTANCE.get(getContext());
         for (int i = 0; i < getChildCount(); i++) {
-            Button tab = (Button) getChildAt(i);
-            tab.setAllCaps(false);
-            // Lawnchair-TODO: StateListDrawable
-//            RippleDrawable background = (RippleDrawable) tab.getBackground();
-//            background.setDrawableByLayerId(android.R.id.mask, DrawableTokens.AllAppsTabsMaskDrawable.resolve(getContext()));
-            tab.setBackground(DrawableTokens.AllAppsTabsBackground.resolve(getContext()));
-            tab.setTextColor(ColorStateListTokens.AllAppsTabText.resolve(getContext()));
-            fontManager.setCustomFont(tab, R.id.font_body_medium);
+            styleTab((Button) getChildAt(i));
+        }
+    }
+
+    private void styleTab(Button tab) {
+        tab.setAllCaps(false);
+        tab.setSingleLine(true);
+        tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // Lawnchair-TODO: StateListDrawable
+//        RippleDrawable background = (RippleDrawable) tab.getBackground();
+//        background.setDrawableByLayerId(android.R.id.mask, DrawableTokens.AllAppsTabsMaskDrawable.resolve(getContext()));
+        tab.setBackground(DrawableTokens.AllAppsTabsBackground.resolve(getContext()));
+        tab.setTextColor(ColorStateListTokens.AllAppsTabText.resolve(getContext()));
+        FontManager.INSTANCE.get(getContext()).setCustomFont(tab, R.id.font_body_medium);
+    }
+
+    /**
+     * Rebuilds the tab strip with the given titles when custom drawer tabs are active.
+     */
+    public void setCustomTabs(java.util.List<CharSequence> titles) {
+        removeAllViews();
+        int horizontalGap = getResources().getDimensionPixelSize(
+                R.dimen.all_apps_tabs_button_horizontal_padding);
+        int count = titles.size();
+        for (int i = 0; i < count; i++) {
+            Button tab = new Button(getContext(), null, 0, R.style.AllAppsPersonalWorkTabStyle);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            lp.setMarginStart(i == 0 ? 0 : horizontalGap);
+            lp.setMarginEnd(i == count - 1 ? 0 : horizontalGap);
+            tab.setLayoutParams(lp);
+            tab.setText(titles.get(i));
+            tab.setContentDescription(titles.get(i));
+            tab.setTextSize(14f);
+            tab.setPadding(horizontalGap * 2, 0, horizontalGap * 2, 0);
+            if (i == 0) {
+                tab.setId(R.id.tab_personal);
+            } else if (i == 1) {
+                tab.setId(R.id.tab_work);
+            } else {
+                tab.setId(generateViewId());
+            }
+            styleTab(tab);
+            addView(tab);
         }
     }
 

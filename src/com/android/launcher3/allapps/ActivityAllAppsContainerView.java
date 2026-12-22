@@ -910,6 +910,80 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return null;
     }
 
+    /**
+     * Applies changes to custom drawer tabs live without recreating the launcher activity.
+     * When only a tab's apps or folders changed, updates the existing adapters in place so
+     * the currently active custom tab and any open bottom sheet remain undisturbed.
+     */
+    public void updateCustomDrawerTabs(@NonNull List<DrawerTab> updatedTabs) {
+        if (updatedTabs.equals(mLastBoundCustomTabs)) {
+            return;
+        }
+        if (mUsingTabs
+                && !updatedTabs.isEmpty()
+                && mCustomTabHolders.size() == updatedTabs.size()
+                && sameCustomTabStructure(mLastBoundCustomTabs, updatedTabs)) {
+            mCustomDrawerTabs.clear();
+            mCustomDrawerTabs.addAll(updatedTabs);
+            mLastBoundCustomTabs = new ArrayList<>(updatedTabs);
+
+            Set<ComponentKey> hiddenFromMain = DrawerTab.hiddenFromMainKeys(mCustomDrawerTabs);
+            Predicate<ItemInfo> mainMatcher = withHiddenExcluded(
+                    mHasWorkApps ? mPersonalMatcher : (info -> true), hiddenFromMain);
+            mAH.get(AdapterHolder.MAIN).mAppsList.updateItemFilter(mainMatcher);
+            if (mHasWorkApps) {
+                Predicate<ItemInfo> workMatcher = withHiddenExcluded(
+                        mWorkManager.getItemInfoMatcher(), hiddenFromMain);
+                mAH.get(AdapterHolder.WORK).mAppsList.updateItemFilter(workMatcher);
+            }
+            for (int i = 0; i < mCustomDrawerTabs.size(); i++) {
+                DrawerTab tab = mCustomDrawerTabs.get(i);
+                AdapterHolder holder = mCustomTabHolders.get(i);
+                if (holder.mAppsList instanceof LawnchairAlphabeticalAppsList<T> lcList) {
+                    lcList.setCustomTabFolders(tab.getFolders());
+                }
+                holder.mAppsList.updateItemFilter(tab.createItemInfoMatcher());
+            }
+            return;
+        }
+
+        DrawerTab previousActiveTab = getActiveCustomDrawerTab();
+        int previousPage = mViewPager != null ? mViewPager.getNextPage() : AdapterHolder.MAIN;
+        rebindAdapters(true);
+        if (mUsingTabs && mViewPager != null) {
+            int targetPage = AdapterHolder.MAIN;
+            if (previousActiveTab != null) {
+                int baseTabs = mHasWorkApps ? 2 : 1;
+                for (int i = 0; i < mCustomDrawerTabs.size(); i++) {
+                    if (mCustomDrawerTabs.get(i).getId().equals(previousActiveTab.getId())) {
+                        targetPage = baseTabs + i;
+                        break;
+                    }
+                }
+            } else if (previousPage >= 0 && previousPage < mViewPager.getChildCount()) {
+                targetPage = previousPage;
+            }
+            if (targetPage != AdapterHolder.MAIN) {
+                mViewPager.setCurrentPage(targetPage);
+                mViewPager.getPageIndicator().setActiveMarker(targetPage);
+            }
+        }
+    }
+
+    private static boolean sameCustomTabStructure(
+            List<DrawerTab> previous, List<DrawerTab> current) {
+        if (previous.size() != current.size()) return false;
+        for (int i = 0; i < previous.size(); i++) {
+            DrawerTab oldTab = previous.get(i);
+            DrawerTab newTab = current.get(i);
+            if (!oldTab.getId().equals(newTab.getId())
+                    || !oldTab.getName().equals(newTab.getName())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Nullable
     private AdapterHolder getHolderForTabPage(int pageIndex) {
         if (pageIndex == AdapterHolder.MAIN) return mAH.get(AdapterHolder.MAIN);

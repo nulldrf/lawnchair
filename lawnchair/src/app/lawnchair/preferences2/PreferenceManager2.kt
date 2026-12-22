@@ -343,7 +343,6 @@ class PreferenceManager2 @Inject constructor(
         key = stringPreferencesKey(name = "custom_drawer_tabs"),
         parse = app.lawnchair.data.tab.DrawerTab::decodeList,
         save = app.lawnchair.data.tab.DrawerTab::encodeList,
-        onSet = { reloadHelper.recreate() },
         defaultValue = emptyList(),
     )
 

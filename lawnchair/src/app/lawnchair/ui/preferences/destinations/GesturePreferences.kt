@@ -58,6 +58,30 @@ fun GesturePreferences(
                     label = stringResource(id = R.string.gesture_two_finger_swipe_down),
                 )
             }
+            ScrollAnchor(ScrollKeys.GESTURE_PINCH_IN, scrollState) {
+                GestureHandlerPreference(
+                    adapter = prefs.pinchInGestureHandler.getAdapter(),
+                    label = stringResource(id = R.string.gesture_pinch_in),
+                )
+            }
+            ScrollAnchor(ScrollKeys.GESTURE_PINCH_OUT, scrollState) {
+                GestureHandlerPreference(
+                    adapter = prefs.pinchOutGestureHandler.getAdapter(),
+                    label = stringResource(id = R.string.gesture_pinch_out),
+                )
+            }
+            ScrollAnchor(ScrollKeys.GESTURE_2F_ROTATE_CCW, scrollState) {
+                GestureHandlerPreference(
+                    adapter = prefs.twoFingerRotateCounterClockwiseGestureHandler.getAdapter(),
+                    label = stringResource(id = R.string.gesture_two_finger_rotate_ccw),
+                )
+            }
+            ScrollAnchor(ScrollKeys.GESTURE_2F_ROTATE_CW, scrollState) {
+                GestureHandlerPreference(
+                    adapter = prefs.twoFingerRotateClockwiseGestureHandler.getAdapter(),
+                    label = stringResource(id = R.string.gesture_two_finger_rotate_cw),
+                )
+            }
             ScrollAnchor(ScrollKeys.GESTURE_HOME, scrollState) {
                 GestureHandlerPreference(
                     adapter = prefs.homePressGestureHandler.getAdapter(),

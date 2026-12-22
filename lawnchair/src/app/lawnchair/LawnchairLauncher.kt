@@ -40,6 +40,7 @@ import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
 import app.lawnchair.gestures.GestureController
+import app.lawnchair.gestures.TwoFingerGestureTouchController
 import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
@@ -373,8 +374,10 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun createTouchControllers(): Array<TouchController> {
+        val twoFingerGestureController = TwoFingerGestureTouchController(this, gestureController)
         val verticalSwipeController = VerticalSwipeTouchController(this, gestureController)
-        return arrayOf<TouchController>(verticalSwipeController) + super.createTouchControllers()
+        return arrayOf<TouchController>(twoFingerGestureController, verticalSwipeController) +
+            super.createTouchControllers()
     }
 
     override fun handleHomeTap() {

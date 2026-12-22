@@ -1203,6 +1203,26 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = GestureHandlerConfig.OpenQuickSettings,
     )
 
+    val pinchInGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("pinch_in_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
+    val pinchOutGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("pinch_out_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
+    val twoFingerRotateCounterClockwiseGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("two_finger_rotate_ccw_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
+    val twoFingerRotateClockwiseGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("two_finger_rotate_cw_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
     val homePressGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("home_press_gesture_handler"),
         defaultValue = GestureHandlerConfig.NoOp,

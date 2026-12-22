@@ -28,16 +28,12 @@ class VerticalSwipeTouchController(
 
     private var overrideSwipeUp = false
     private var overrideSwipeDown = false
-    private var overrideTwoFingerSwipeUp = false
-    private var overrideTwoFingerSwipeDown = false
 
     private var noIntercept = false
     private var currentMillis = 0L
     private var currentVelocity = 0f
     private var currentDisplacement = 0f
 
-    private var pointerCount = 0
-    private var maxPointerCount = 0
     private var triggered = false
 
     // LC: a touch that starts on a paged dock belongs to the pager while it is mostly horizontal.
@@ -54,13 +50,6 @@ class VerticalSwipeTouchController(
             prefs.swipeDownGestureHandler.get()
                 .onEach { overrideSwipeDown = it != prefs.swipeDownGestureHandler.defaultValue && it !is GestureHandlerConfig.OpenNotifications }
                 .launchIn(this)
-            // Override when a custom gesture handler is configured, as launcher does not handle these by default
-            prefs.twoFingerSwipeUpGestureHandler.get()
-                .onEach { overrideTwoFingerSwipeUp = it !is GestureHandlerConfig.NoOp }
-                .launchIn(this)
-            prefs.twoFingerSwipeDownGestureHandler.get()
-                .onEach { overrideTwoFingerSwipeDown = it !is GestureHandlerConfig.NoOp }
-                .launchIn(this)
         }
     }
 
@@ -73,7 +62,15 @@ class VerticalSwipeTouchController(
             downOnPagedDock = isOnPagedDock(ev)
             downX = ev.x
             downY = ev.y
-            maxPointerCount = 1
+            triggered = false
+            currentVelocity = 0f
+            currentDisplacement = 0f
+            currentMillis = ev.eventTime
+        } else if (ev.pointerCount > 1) {
+            // Defer all multitouch streams cleanly to TwoFingerGestureTouchController.
+            noIntercept = true
+            detector.finishedScrolling()
+            return false
         } else if (downOnPagedDock && !noIntercept &&
             HorizontalSwipeFilter.isHorizontalSwipe(ev.x - downX, ev.y - downY, touchSlop / 2f)
         ) {
@@ -82,18 +79,16 @@ class VerticalSwipeTouchController(
         if (noIntercept) {
             return false
         }
-        pointerCount = ev.pointerCount
-        maxPointerCount = maxOf(maxPointerCount, pointerCount)
-        val effectivePointerCount = if (maxPointerCount >= 2) 2 else pointerCount
-        detector.setDetectableScrollConditions(getSwipeDirection(effectivePointerCount), false)
+        detector.setDetectableScrollConditions(getSwipeDirection(), false)
         onControllerTouchEvent(ev)
         return detector.isDraggingOrSettling
     }
 
     override fun onControllerTouchEvent(ev: MotionEvent): Boolean {
-        // We don't need to check when the pointer count changes during a swipe
-        pointerCount = ev.pointerCount
-        maxPointerCount = maxOf(maxPointerCount, pointerCount)
+        if (ev.pointerCount > 1) {
+            detector.finishedScrolling()
+            return false
+        }
         return detector.onTouchEvent(ev)
     }
 
@@ -124,18 +119,13 @@ class VerticalSwipeTouchController(
         val velocity = computeVelocity(displacement.y - currentDisplacement, motionEvent.eventTime)
         if (velocity.absoluteValue > TRIGGER_VELOCITY) {
             triggered = true
-            val effectivePointerCount = if (maxPointerCount >= 2) 2 else pointerCount
             if (velocity < 0) {
-                if (effectivePointerCount == 1 && overrideSwipeUp) {
+                if (overrideSwipeUp) {
                     gestureController.onSwipeUp()
-                } else if (effectivePointerCount == 2 && overrideTwoFingerSwipeUp) {
-                    gestureController.onTwoFingerSwipeUp()
                 }
             } else {
-                if (effectivePointerCount == 1 && overrideSwipeDown) {
+                if (overrideSwipeDown) {
                     gestureController.onSwipeDown()
-                } else if (effectivePointerCount == 2 && overrideTwoFingerSwipeDown) {
-                    gestureController.onTwoFingerSwipeDown()
                 }
             }
         }
@@ -144,29 +134,15 @@ class VerticalSwipeTouchController(
 
     override fun onDragEnd(velocity: PointF) {
         detector.finishedScrolling()
-        maxPointerCount = 0
     }
 
-    private fun getSwipeDirection(pointerCount: Int): Int {
+    private fun getSwipeDirection(): Int {
         var directions = 0
-        when (pointerCount) {
-            1 -> {
-                if (overrideSwipeUp) {
-                    directions = directions or BothAxesSwipeDetector.DIRECTION_UP
-                }
-                if (overrideSwipeDown) {
-                    directions = directions or BothAxesSwipeDetector.DIRECTION_DOWN
-                }
-            }
-
-            2 -> {
-                if (overrideTwoFingerSwipeUp) {
-                    directions = directions or BothAxesSwipeDetector.DIRECTION_UP
-                }
-                if (overrideTwoFingerSwipeDown) {
-                    directions = directions or BothAxesSwipeDetector.DIRECTION_DOWN
-                }
-            }
+        if (overrideSwipeUp) {
+            directions = directions or BothAxesSwipeDetector.DIRECTION_UP
+        }
+        if (overrideSwipeDown) {
+            directions = directions or BothAxesSwipeDetector.DIRECTION_DOWN
         }
         return directions
     }

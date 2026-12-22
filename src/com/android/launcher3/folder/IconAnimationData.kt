@@ -16,8 +16,10 @@
 
 package com.android.launcher3.folder
 
+import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
+import app.lawnchair.folder.FolderCoverAnimation
 import com.android.launcher3.Utilities
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
@@ -40,6 +42,12 @@ data class IconAnimationData(
     val initialIconScale: Float,
     /** if folder is opening or closing */
     val isOpening: Boolean,
+    /** if set, icon is counter-scaled against this container to keep a constant on-screen size */
+    val counterScaleContainer: View? = null,
+    /** LC-Note: if the icon is a cover icon */
+    val isCoverIcon: Boolean = false,
+    /** LC-Note: to hide other preview icons */
+    val isSecondaryCoverItem: Boolean = false,
 ) {
 
     companion object Factory {
@@ -51,7 +59,7 @@ data class IconAnimationData(
          * delayed one by one from top left to bottom right.
          */
         fun Folder.getIconAnimationDataList(
-            folderAnimationData: FolderAnimationData
+            folderAnimationData: FolderAnimationData,
         ): List<IconAnimationData> {
             val isOpening = folderAnimationData.isOpening
             // current page data
@@ -81,6 +89,10 @@ data class IconAnimationData(
             val safeFolderScale =
                 folderAnimationData.folderScale.takeIf { it.isFinite() && it > 0f } ?: 1f
 
+            val coverItem = FolderCoverAnimation.getCoverItem(folderIcon)
+            val isCoverMode = coverItem != null
+            val coverMorphData = folderAnimationData.coverMorphData
+
             // We delay the animation of each icon from top left to bottom right for 1x1 folders.
             // Enlarged 2x2 folders keep zero delay so icons stay in exact lockstep with content
             // scaling during open and close.
@@ -98,6 +110,15 @@ data class IconAnimationData(
                 val iconLayoutParams = currentIcon.layoutParams as CellLayoutLayoutParams
                 iconLayoutParams.isLockedToGrid = true
                 shortcutsAndWidgets?.setupLp(currentIcon)
+
+                val baseIconSize =
+                    getBubbleTextView(currentIcon)
+                        .iconSize
+                        .toFloat()
+                        .takeIf { it.isFinite() && it > 0f } ?: 1f
+
+                val isCoverIcon = isCoverMode && page == 0 && currentIcon.tag === coverItem
+                val coverMorph = coverMorphData?.takeIf { it.coverItem === currentIcon.tag }
 
                 val initialIconScale: Float
                 val xDistance: Float
@@ -126,11 +147,6 @@ data class IconAnimationData(
                     // Normal enlarged 2x2 grid: track each icon's exact closed slot size & center
                     // (full quadrant size for primary apps, mini-cluster size for overflow apps).
                     val previewIconSize = tmpSlotRect.width()
-                    val baseIconSize =
-                        getBubbleTextView(currentIcon)
-                            .iconSize
-                            .toFloat()
-                            .takeIf { it.isFinite() && it > 0f } ?: 1f
                     val iconScale =
                         (previewIconSize / baseIconSize).takeIf { it.isFinite() && it > 0f } ?: 1f
                     initialIconScale =
@@ -154,15 +170,36 @@ data class IconAnimationData(
                             iconLayoutParams.y -
                             h / 2f -
                             (drawableCenterY - h / 2f) * initialIconScale
+                } else if (isCoverIcon) {
+                    val btv = getBubbleTextView(currentIcon)
+                    val iconBounds = Rect().apply {
+                        if (isOpening) {
+                            set(0, 0, baseIconSize.toInt(), baseIconSize.toInt())
+                            offset((iconLayoutParams.width - baseIconSize.toInt()) / 2, btv.paddingTop)
+                        } else {
+                            btv.getIconBounds(this)
+                        }
+                    }
+                    val coverParams = FolderCoverAnimation.getDefaultCoverOpenAnimationParams(
+                        scaledRadius = folderIcon.mBackground.scaledRadius,
+                        pivotX = btv.pivotX,
+                        pivotY = btv.pivotY,
+                        iconBounds = iconBounds,
+                        scale = coverMorph?.endScale ?: 1f,
+                        folderScale = safeFolderScale,
+                        previewOffsetX = folderAnimationData.scaledPreviewOffsetX,
+                        previewOffsetY = folderAnimationData.folderRadiusDifference,
+                    )
+                    initialIconScale = coverParams.initialScale
+                    xDistance = coverMorph?.endTranslationX ?: (coverParams.posX - iconLayoutParams.x).toFloat()
+                    yDistance = coverMorph?.endTranslationY ?: (coverParams.posY - iconLayoutParams.y).toFloat()
+                    val startScale = if (isOpening) initialIconScale else 1f
+                    currentIcon.scaleX = startScale
+                    currentIcon.scaleY = startScale
                 } else {
                     // Match scale of icons in the preview of the items on the first page.
                     val previewIconScale = layoutRule.scaleForItem(numItemsOnPage, page)
                     val previewIconSize = layoutRule.iconSize * previewIconScale
-                    val baseIconSize =
-                        getBubbleTextView(currentIcon)
-                            .iconSize
-                            .toFloat()
-                            .takeIf { it.isFinite() && it > 0f } ?: 1f
                     val iconScale =
                         (previewIconSize / baseIconSize).takeIf { it.isFinite() && it > 0f } ?: 1f
 
@@ -214,16 +251,22 @@ data class IconAnimationData(
                     yDistance = (iconPositionY - iconLayoutParams.y).toFloat()
                 }
 
+                val effectiveInitialScale = if (isOpening) initialIconScale else coverMorph?.endScale ?: initialIconScale
+                val effectiveIconDelay = if (coverMorph != null) 0 else iconDelay
+
                 iconDataList.add(
                     IconAnimationData(
                         icon = currentIcon,
-                        iconDelay = iconDelay,
+                        iconDelay = effectiveIconDelay,
                         itemsInPreview = itemsInPreview,
                         xDistance = xDistance,
                         yDistance = yDistance,
-                        initialIconScale = initialIconScale,
+                        initialIconScale = effectiveInitialScale,
                         isOpening = isOpening,
-                    )
+                        counterScaleContainer = if (isCoverIcon) content else null,
+                        isCoverIcon = isCoverIcon,
+                        isSecondaryCoverItem = isCoverMode && page == 0 && currentIcon.tag !== coverItem && !folderAnimationData.isOpening,
+                    ),
                 )
                 if (!isEnlarged) {
                     if (isOpening) {

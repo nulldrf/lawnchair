@@ -1136,6 +1136,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mActivityContext.getDragController().removeDropTarget(this);
         clearFocus();
         if (mFolderIcon != null) {
+            // LC-Note: update cover mode immediately on drop
+            mFolderIcon.updateCoverMode();
             // Settle first-page preview before revealing the icon to avoid a rearrange flash.
             if (wasAnimated) {
                 mFolderIcon.onFolderClose(mContent.getCurrentPage());

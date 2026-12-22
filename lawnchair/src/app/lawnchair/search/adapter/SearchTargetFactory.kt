@@ -16,12 +16,10 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import androidx.exifinterface.media.ExifInterface
 import app.lawnchair.allapps.views.SearchResultView
-import app.lawnchair.qsb.setThemedIconResource
 import app.lawnchair.search.algorithms.data.Calculation
 import app.lawnchair.search.algorithms.data.ContactInfo
 import app.lawnchair.search.algorithms.data.FileInfo
@@ -281,15 +279,9 @@ class SearchTargetFactory(
         val browserIntent = Intent(Intent.ACTION_VIEW, searchUrl.toUri())
         val title = context.getString(R.string.all_apps_search_on_web_message, providerName)
 
-        val icon = if (providerIconRes == R.drawable.ic_super_g_color && !tintIcon) {
-            val drawable = setThemedIconResource(context, providerIconRes, themed = false)
-            val sizePx = (24 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-            Icon.createWithBitmap(drawable.toBitmap(width = sizePx, height = sizePx))
-        } else {
-            Icon.createWithResource(context, providerIconRes).apply {
-                if (tintIcon) {
-                    setTint(ColorTokens.TextColorSecondary.resolveColor(context))
-                }
+        val icon = Icon.createWithResource(context, providerIconRes).apply {
+            if (tintIcon) {
+                setTint(ColorTokens.TextColorSecondary.resolveColor(context))
             }
         }
 

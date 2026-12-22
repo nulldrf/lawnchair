@@ -16,7 +16,7 @@ import android.view.ViewGroup
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import app.lawnchair.launcher
-import app.lawnchair.qsb.SweepGradientDrawable
+import app.lawnchair.qsb.createSuperGBrandSweepDrawable
 import app.lawnchair.search.adapter.SearchTargetCompat
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.util.runOnMainThread
@@ -371,7 +371,7 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
         // For simple vector icons (file, APK, document…), apply TextColorSecondary tint
         // so they adapt to light/dark theme instead of staying baked-in gray.
         val finalDrawable: Drawable = if (drawable is LayerDrawable) {
-            buildGoogleSweepDrawable(drawable)
+            createSuperGBrandSweepDrawable(drawable.mutate())
         } else {
             drawable.mutate().also {
                 it.setTint(ColorTokens.TextColorSecondary.resolveColor(context))
@@ -384,35 +384,6 @@ class SearchResultIcon(context: Context, attrs: AttributeSet?) :
         finalDrawable.draw(canvas)
 
         return bitmap
-    }
-
-    /**
-     * Wraps [layerDrawable] in a [SweepGradientDrawable] using Google's original brand
-     * colors and the same junction angles and bar-exclusion rectangle defined in
-     * [app.lawnchair.qsb.setThemedIconResource] (unthemed path).
-     */
-    private fun buildGoogleSweepDrawable(layerDrawable: LayerDrawable): SweepGradientDrawable {
-        val blue = 0xFF4285F4.toInt()
-        val green = 0xFF34A853.toInt()
-        val yellow = 0xFFFBBC05.toInt()
-        val red = 0xFFEA4335.toInt()
-        val d = 0.05f
-        return SweepGradientDrawable(
-            layerDrawable,
-            intArrayOf(blue, blue, green, green, yellow, yellow, red, red, blue, blue),
-            floatArrayOf(
-                0.000f,
-                0.1358f - d, 0.1358f + d,
-                0.4259f - d, 0.4259f + d,
-                0.5741f - d, 0.5741f + d,
-                0.9000f - d, 0.9000f + d,
-                1.000f,
-            ),
-            barExcludeLeft = 0.500f,
-            barExcludeTop = 0.417f,
-            barExcludeRight = 1.000f,
-            barExcludeBottom = 0.605f,
-        )
     }
 
     private fun getPackageIcon(packageName: String, user: UserHandle): BitmapInfo {

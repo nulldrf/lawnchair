@@ -145,7 +145,7 @@ private fun buildSmoothSweep(
     return colors.toIntArray() to positions.toFloatArray()
 }
 
-private fun createSuperGBrandSweepDrawable(drawable: Drawable): SweepGradientDrawable {
+fun createSuperGBrandSweepDrawable(drawable: Drawable): SweepGradientDrawable {
     val blue = 0xFF3086FF.toInt()
     val green = 0xFF0CBA65.toInt()
     val greenLime = 0xFF28BF3C.toInt()

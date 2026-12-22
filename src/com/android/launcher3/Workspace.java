@@ -1865,9 +1865,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             final int[] visibleScreens = getVisibleChildrenRange();
             int leftScreen = visibleScreens[0];
             int rightScreen = visibleScreens[1];
-            if (mForceDrawAdjacentPages || mLauncher.isInState(EDIT_MODE)) {
-                // In overview/edit mode, make sure that the two side pages are always visible.
-                int centerPage = mLauncher.isInState(EDIT_MODE)
+            boolean isMultiPage = mLauncher.isInState(EDIT_MODE)
+                    || mLauncher.isInState(SPRING_LOADED);
+            if (mForceDrawAdjacentPages || isMultiPage) {
+                // In overview/edit/spring-loaded mode, make sure that the two side pages are always visible.
+                int centerPage = isMultiPage
                         ? getPageNearestToCenterOfScreen()
                         : getCurrentPage();
                 int minLeft = leftScreen >= 0 ? Math.min(leftScreen, centerPage) : centerPage;
@@ -1932,8 +1934,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public void setState(LauncherState toState) {
         onStartStateTransition();
         mAllowOverScroll = toState != EDIT_MODE;
-        setClipChildren(toState != EDIT_MODE);
-        setClipToPadding(toState != EDIT_MODE);
+        setClipChildren(!toState.hasFlag(FLAG_MULTI_PAGE));
+        setClipToPadding(false);
         mLauncher.getStateManager().getState().onLeavingState(mLauncher, toState);
         mStateTransitionAnimation.setState(toState);
         onEndStateTransition();
@@ -1947,8 +1949,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             LauncherState toState, StateAnimationConfig config, PendingAnimation animation) {
         StateTransitionListener listener = new StateTransitionListener();
         mAllowOverScroll = toState != EDIT_MODE;
-        setClipChildren(toState != EDIT_MODE);
-        setClipToPadding(toState != EDIT_MODE);
+        setClipChildren(!toState.hasFlag(FLAG_MULTI_PAGE));
+        setClipToPadding(false);
         mLauncher.getStateManager().getState().onLeavingState(mLauncher, toState);
         mStateTransitionAnimation.setStateWithAnimation(toState, config, animation);
 

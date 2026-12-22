@@ -18,32 +18,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.ui.ModalBottomSheetContent
 import com.android.app.animation.Interpolators
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Insettable
@@ -725,76 +708,35 @@ class EditModeOverlayView @JvmOverloads constructor(
             resources.getString(R.string.edit_mode_remove_page_confirm_empty)
         }
 
-        // Uses the exact same ComposeBottomSheet(allowPartialExpand = true) and M3 Expressive
-        // layout structure as CustomizeAppDialog when editing an individual icon.
-        ComposeBottomSheet.show(
-            context = launcher,
-            allowPartialExpand = true,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 8.dp, bottom = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.errorContainer),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_symbol_delete),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(id = R.string.edit_mode_remove_page),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+        ComposeBottomSheet.show(launcher) {
+            ModalBottomSheetContent(
+                title = { Text(text = stringResource(id = R.string.edit_mode_remove_page)) },
+                text = { Text(text = message) },
+                dismissButton = {
                     OutlinedButton(
                         onClick = { close(true) },
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(text = stringResource(id = android.R.string.cancel))
                     }
+                },
+                confirmButton = {
                     Button(
                         onClick = {
                             close(true)
                             ws.removePageGroup(groupIndex)
                             updateDefaultHomeIcon()
                         },
-                        shape = MaterialTheme.shapes.large,
+                        shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = MaterialTheme.colorScheme.onError,
                         ),
-                        modifier = Modifier.weight(1f),
                     ) {
                         Text(text = stringResource(id = R.string.action_delete))
                     }
-                }
-            }
+                },
+            )
         }
     }
 

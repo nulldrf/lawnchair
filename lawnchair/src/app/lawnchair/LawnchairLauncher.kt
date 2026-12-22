@@ -266,9 +266,9 @@ class LawnchairLauncher : QuickstepLauncher() {
             val multiPage = stateManager.state.hasFlag(LauncherState.FLAG_MULTI_PAGE)
             workspace.pageIndicator?.setShouldAutoHide(!alwaysShow && !multiPage)
         }
-        preferenceManager2.customDrawerTabs.onEach(launchIn = lifecycleScope) { tabs ->
+        preferenceManager2.customDrawerTabs.get().distinctUntilChanged().drop(1).onEach { tabs ->
             appsView?.updateCustomDrawerTabs(tabs)
-        }
+        }.launchIn(scope = lifecycleScope)
 
         lifecycleScope.launch {
             LauncherOptionsPopup.restoreMissingPopupOptions(launcher)

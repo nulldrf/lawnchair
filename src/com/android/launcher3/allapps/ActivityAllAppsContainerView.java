@@ -923,26 +923,37 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 && !updatedTabs.isEmpty()
                 && mCustomTabHolders.size() == updatedTabs.size()
                 && sameCustomTabStructure(mLastBoundCustomTabs, updatedTabs)) {
+            List<DrawerTab> oldTabs = new ArrayList<>(mLastBoundCustomTabs);
+            Set<ComponentKey> oldHiddenFromMain = DrawerTab.hiddenFromMainKeys(oldTabs);
+            Set<ComponentKey> newHiddenFromMain = DrawerTab.hiddenFromMainKeys(updatedTabs);
+
             mCustomDrawerTabs.clear();
             mCustomDrawerTabs.addAll(updatedTabs);
             mLastBoundCustomTabs = new ArrayList<>(updatedTabs);
 
-            Set<ComponentKey> hiddenFromMain = DrawerTab.hiddenFromMainKeys(mCustomDrawerTabs);
-            Predicate<ItemInfo> mainMatcher = withHiddenExcluded(
-                    mHasWorkApps ? mPersonalMatcher : (info -> true), hiddenFromMain);
-            mAH.get(AdapterHolder.MAIN).mAppsList.updateItemFilter(mainMatcher);
-            if (mHasWorkApps) {
-                Predicate<ItemInfo> workMatcher = withHiddenExcluded(
-                        mWorkManager.getItemInfoMatcher(), hiddenFromMain);
-                mAH.get(AdapterHolder.WORK).mAppsList.updateItemFilter(workMatcher);
+            if (!newHiddenFromMain.equals(oldHiddenFromMain)) {
+                Predicate<ItemInfo> mainMatcher = withHiddenExcluded(
+                        mHasWorkApps ? mPersonalMatcher : (info -> true), newHiddenFromMain);
+                mAH.get(AdapterHolder.MAIN).mAppsList.updateItemFilter(mainMatcher);
+                if (mHasWorkApps) {
+                    Predicate<ItemInfo> workMatcher = withHiddenExcluded(
+                            mWorkManager.getItemInfoMatcher(), newHiddenFromMain);
+                    mAH.get(AdapterHolder.WORK).mAppsList.updateItemFilter(workMatcher);
+                }
             }
             for (int i = 0; i < mCustomDrawerTabs.size(); i++) {
-                DrawerTab tab = mCustomDrawerTabs.get(i);
+                DrawerTab oldTab = oldTabs.get(i);
+                DrawerTab newTab = mCustomDrawerTabs.get(i);
+                if (oldTab.equals(newTab)) continue;
+
                 AdapterHolder holder = mCustomTabHolders.get(i);
-                if (holder.mAppsList instanceof LawnchairAlphabeticalAppsList<T> lcList) {
-                    lcList.setCustomTabFolders(tab.getFolders());
+                if (holder.mAppsList instanceof LawnchairAlphabeticalAppsList<T> lcList
+                        && !oldTab.getFolders().equals(newTab.getFolders())) {
+                    lcList.setCustomTabFolders(newTab.getFolders());
                 }
-                holder.mAppsList.updateItemFilter(tab.createItemInfoMatcher());
+                if (!oldTab.componentKeys().equals(newTab.componentKeys())) {
+                    holder.mAppsList.updateItemFilter(newTab.createItemInfoMatcher());
+                }
             }
             return;
         }

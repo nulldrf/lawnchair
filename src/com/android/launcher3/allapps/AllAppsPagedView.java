@@ -86,6 +86,15 @@ public class AllAppsPagedView extends PersonalWorkPagedView {
     }
 
     @Override
+    public boolean requestChildRectangleOnScreen(
+            View child, android.graphics.Rect rectangle, boolean immediate) {
+        if (indexOfChild(child) != getNextPage()) {
+            return false;
+        }
+        return super.requestChildRectangleOnScreen(child, rectangle, immediate);
+    }
+
+    @Override
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
         super.onScrollChanged(l, t, oldl, oldt);
         int pageCount = getChildCount();

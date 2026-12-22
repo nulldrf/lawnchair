@@ -44,6 +44,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.reorderable.ReorderableDragHandle
 import app.lawnchair.ui.preferences.components.reorderable.ReorderablePreferenceGroup
 import app.lawnchair.ui.preferences.navigation.AppDrawerAppListToTab
+import app.lawnchair.ui.preferences.navigation.AppDrawerTabFolders
 import app.lawnchair.ui.util.bottomSheetHandler
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -93,6 +94,7 @@ fun AppDrawerTabsPreference(
                             initialName = "",
                             initialHideFromMain = true,
                             appCount = 0,
+                            folderCount = 0,
                             showManageApps = false,
                             onSave = { name, hideFromMain ->
                                 val trimmed = name.trim()
@@ -105,6 +107,7 @@ fun AppDrawerTabsPreference(
                                 }
                             },
                             onManageApps = {},
+                            onManageFolders = {},
                             onDismiss = { bottomSheetHandler.hide() },
                         )
                     }
@@ -150,6 +153,7 @@ fun AppDrawerTabsPreference(
                                 initialName = clicked.name,
                                 initialHideFromMain = clicked.hideFromAllApps,
                                 appCount = clicked.apps.size,
+                                folderCount = clicked.folders.size,
                                 showManageApps = true,
                                 onSave = { name, hideFromMain ->
                                     val trimmed = name.trim()
@@ -170,6 +174,10 @@ fun AppDrawerTabsPreference(
                                 },
                                 onManageApps = {
                                     navController.navigate(AppDrawerAppListToTab(clicked.id))
+                                    bottomSheetHandler.hide()
+                                },
+                                onManageFolders = {
+                                    navController.navigate(AppDrawerTabFolders(clicked.id))
                                     bottomSheetHandler.hide()
                                 },
                                 onDismiss = { bottomSheetHandler.hide() },
@@ -236,9 +244,11 @@ private fun DrawerTabEditSheet(
     initialName: String,
     initialHideFromMain: Boolean,
     appCount: Int,
+    folderCount: Int,
     showManageApps: Boolean,
     onSave: (name: String, hideFromMain: Boolean) -> Unit,
     onManageApps: () -> Unit,
+    onManageFolders: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -300,6 +310,15 @@ private fun DrawerTabEditSheet(
                             appCount,
                         ),
                         onClick = onManageApps,
+                    )
+                    ClickablePreference(
+                        label = stringResource(id = R.string.app_drawer_tabs_manage_folders),
+                        subtitle = resources.getQuantityString(
+                            R.plurals.app_drawer_tab_folders_count,
+                            folderCount,
+                            folderCount,
+                        ),
+                        onClick = onManageFolders,
                     )
                 }
             }

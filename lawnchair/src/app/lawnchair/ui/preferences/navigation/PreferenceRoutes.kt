@@ -195,7 +195,10 @@ data object AppDrawerTabs : PreferenceRoute, PreferenceDeepLink {
 }
 
 @Serializable
-data class AppDrawerAppListToTab(val id: String) : PreferenceRoute
+data class AppDrawerTabFolders(val id: String) : PreferenceRoute
+
+@Serializable
+data class AppDrawerAppListToTab(val id: String, val folderId: String? = null) : PreferenceRoute
 
 // Search section routes
 @Serializable

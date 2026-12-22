@@ -102,12 +102,12 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         mScrollView.setHorizontalScrollBarEnabled(false);
         mScrollView.setOverScrollMode(OVER_SCROLL_NEVER);
-        mScrollView.setFillViewport(true);
+        mScrollView.setFillViewport(false);
         mScrollView.setClipToPadding(false);
 
         mTabContainer = new LinearLayout(getContext());
         mTabContainer.setOrientation(HORIZONTAL);
-        mTabContainer.setGravity(Gravity.CENTER);
+        mTabContainer.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         mTabContainer.setLayoutParams(new HorizontalScrollView.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -115,7 +115,7 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     }
 
     /**
-     * Rebuilds the tab strip with natural-width scrollable tabs when custom drawer tabs are active.
+     * Rebuilds the tab strip with scrollable tabs sized identically to a 2-tab layout.
      */
     public void setCustomTabs(List<CharSequence> titles) {
         mIsScrollableCustomTabs = true;
@@ -128,8 +128,6 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
         LayoutInflater inflater = LayoutInflater.from(getContext());
         int horizontalGap = getResources().getDimensionPixelSize(
                 R.dimen.all_apps_tabs_button_horizontal_padding);
-        int minTabWidth = Math.round(76f * getResources().getDisplayMetrics().density);
-        int maxTabWidth = Math.round(200f * getResources().getDisplayMetrics().density);
         int count = titles.size();
 
         for (int i = 0; i < count; i++) {
@@ -140,9 +138,6 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
             lp.setMarginStart(i == 0 ? 0 : horizontalGap);
             lp.setMarginEnd(i == count - 1 ? 0 : horizontalGap);
             tab.setLayoutParams(lp);
-            tab.setMinWidth(minTabWidth);
-            tab.setMinimumWidth(minTabWidth);
-            tab.setMaxWidth(maxTabWidth);
             tab.setText(titles.get(i));
             tab.setContentDescription(titles.get(i));
             if (i == 0) {
@@ -156,11 +151,35 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
             mTabContainer.addView(tab);
         }
 
+        if (getMeasuredWidth() > 0) {
+            updateScrollableTabWidths(getMeasuredWidth());
+        }
         setAlpha(1f);
         setVisibility(VISIBLE);
         requestLayout();
         invalidate();
         post(() -> scrollToTab(mLastActivePage, false));
+    }
+
+    /**
+     * Sizes every tab in the scrollable strip to match the width of a single tab in the standard
+     * 2-tab layout so tabs never squish and overflow scrolls smoothly left-to-right.
+     */
+    private void updateScrollableTabWidths(int stripWidth) {
+        if (!mIsScrollableCustomTabs || mTabContainer == null || stripWidth <= 0) return;
+        int horizontalGap = getResources().getDimensionPixelSize(
+                R.dimen.all_apps_tabs_button_horizontal_padding);
+        // Same width as each tab in a 2-tab strip (2 * tabWidth + 2 * horizontalGap = stripWidth).
+        int twoTabWidth = Math.max(1, (stripWidth - 2 * horizontalGap) / 2);
+        int count = mTabContainer.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = mTabContainer.getChildAt(i);
+            ViewGroup.LayoutParams lp = child.getLayoutParams();
+            if (lp != null && lp.width != twoTabWidth) {
+                lp.width = twoTabWidth;
+                child.setLayoutParams(lp);
+            }
+        }
     }
 
     /**
@@ -276,18 +295,13 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int measuredWidth = MeasureSpec.getSize(widthMeasureSpec);
         if (mIsAlignOnIcon) {
-            int size = MeasureSpec.getSize(widthMeasureSpec);
-            DeviceProfile grid = ActivityContext.lookupContext(getContext()).getDeviceProfile();
-            boolean isLandscape = grid.getDeviceProperties().isLandscape();
-            if (!mIsScrollableCustomTabs || !isLandscape) {
-                size = getTabWidth(getContext(), size);
-            } else {
-                int horizontalPadding = getResources().getDimensionPixelSize(
-                        R.dimen.all_apps_tabs_button_horizontal_padding) * 2;
-                size = Math.max(0, size - horizontalPadding);
-            }
-            widthMeasureSpec = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY);
+            measuredWidth = getTabWidth(getContext(), measuredWidth);
+            widthMeasureSpec = MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY);
+        }
+        if (mIsScrollableCustomTabs && measuredWidth > 0) {
+            updateScrollableTabWidths(measuredWidth);
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }

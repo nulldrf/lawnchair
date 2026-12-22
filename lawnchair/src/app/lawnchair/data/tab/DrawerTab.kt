@@ -17,10 +17,26 @@ private val drawerTabJson = Json {
 }
 
 /**
+ * A folder owned exclusively by a single [DrawerTab].
+ */
+@Serializable
+data class DrawerTabFolder(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val apps: Set<String> = emptySet(),
+) {
+    fun componentKeys(): Set<ComponentKey> = apps.mapNotNullTo(HashSet()) { key ->
+        ComponentKey.fromString(key)
+    }
+
+    /** Stable negative ID so custom-tab folders never collide with Room drawer folder IDs. */
+    fun stableFolderId(): Int = -(id.hashCode() and 0x7FFFFFFF) - 1000
+}
+
+/**
  * A user-defined tab inside the app drawer (inspired by Lawnchair 9's custom drawer tabs).
  *
- * Apps are stored as [ComponentKey.toString] values so both personal and work-profile apps
- * can be organized freely without touching Android's work profile configuration.
+ * Apps are stored as [ComponentKey.toString] values and each tab owns its own [folders].
  */
 @Serializable
 data class DrawerTab(
@@ -28,12 +44,19 @@ data class DrawerTab(
     val name: String,
     val apps: Set<String> = emptySet(),
     val hideFromAllApps: Boolean = true,
+    val folders: List<DrawerTabFolder> = emptyList(),
 ) {
     /**
-     * Parses [apps] into [ComponentKey] objects.
+     * Parses all [ComponentKey]s belonging to this tab (direct apps + apps inside its folders).
      */
-    fun componentKeys(): Set<ComponentKey> = apps.mapNotNullTo(HashSet()) { key ->
-        ComponentKey.fromString(key)
+    fun componentKeys(): Set<ComponentKey> {
+        val keys = apps.mapNotNullTo(HashSet()) { key ->
+            ComponentKey.fromString(key)
+        }
+        for (folder in folders) {
+            keys.addAll(folder.componentKeys())
+        }
+        return keys
     }
 
     /**

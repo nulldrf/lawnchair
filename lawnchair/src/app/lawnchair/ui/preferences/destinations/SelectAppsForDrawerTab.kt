@@ -36,7 +36,6 @@ import app.lawnchair.ui.preferences.components.controls.withoutTopPadding
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
-import app.lawnchair.util.App
 import app.lawnchair.util.appsState
 import com.android.launcher3.R
 
@@ -44,27 +43,31 @@ import com.android.launcher3.R
 fun SelectAppsForDrawerTab(
     tabId: String,
     modifier: Modifier = Modifier,
+    folderId: String? = null,
 ) {
     val prefs2 = preferenceManager2()
     val tabsAdapter = prefs2.customDrawerTabs.getAdapter()
     val tabs = tabsAdapter.state.value
     val tab = remember(tabs, tabId) { tabs.find { it.id == tabId } }
+    val folder = remember(tab, folderId) {
+        if (folderId == null) null else tab?.folders?.find { it.id == folderId }
+    }
     val apps by appsState()
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
-    val selectedKeys = tab?.apps ?: emptySet()
-    val filteredApps = remember(apps, searchQuery) {
+    val selectedKeys = if (folderId != null) {
+        folder?.apps ?: emptySet()
+    } else {
+        tab?.apps ?: emptySet()
+    }
+
+    // Keep stable alphabetical order without re-sorting when items are checked/unchecked.
+    val visibleApps = remember(apps, searchQuery) {
         if (searchQuery.isBlank()) {
             apps
         } else {
             filterAppsByQuery(apps, searchQuery)
         }
-    }
-    val sortedApps = remember(filteredApps, selectedKeys) {
-        filteredApps.sortedWith(
-            compareByDescending<App> { selectedKeys.contains(it.key.toString()) }
-                .thenBy { it.label.lowercase() },
-        )
     }
 
     val listState = rememberLazyListState()
@@ -74,37 +77,58 @@ fun SelectAppsForDrawerTab(
         }
     }
 
-    fun updateTabApps(newApps: Set<String>) {
+    fun updateSelectedApps(newApps: Set<String>) {
         if (tab == null) return
-        tabsAdapter.onChange(
-            tabs.map { if (it.id == tab.id) it.copy(apps = newApps) else it },
-        )
+        if (folderId != null) {
+            if (folder == null) return
+            tabsAdapter.onChange(
+                tabs.map { currentTab ->
+                    if (currentTab.id == tab.id) {
+                        currentTab.copy(
+                            folders = currentTab.folders.map { currentFolder ->
+                                if (currentFolder.id == folder.id) {
+                                    currentFolder.copy(apps = newApps)
+                                } else {
+                                    currentFolder
+                                }
+                            },
+                        )
+                    } else {
+                        currentTab
+                    }
+                },
+            )
+        } else {
+            tabsAdapter.onChange(
+                tabs.map { if (it.id == tab.id) it.copy(apps = newApps) else it },
+            )
+        }
     }
 
     fun toggleApp(appKey: String) {
-        if (tab == null) return
-        val newApps = if (tab.apps.contains(appKey)) {
-            tab.apps - appKey
+        val newApps = if (selectedKeys.contains(appKey)) {
+            selectedKeys - appKey
         } else {
-            tab.apps + appKey
+            selectedKeys + appKey
         }
-        updateTabApps(newApps)
+        updateSelectedApps(newApps)
     }
 
-    val loading = tab == null || apps.isEmpty()
+    val targetTitle = if (folderId != null) folder?.name else tab?.name
+    val loading = targetTitle == null || apps.isEmpty()
 
     PreferenceScaffold(
         label = if (loading) {
             stringResource(R.string.loading)
-        } else if (tab.apps.isEmpty()) {
-            tab.name
+        } else if (selectedKeys.isEmpty()) {
+            targetTitle
         } else {
-            stringResource(R.string.x_with_y_count, tab.name, tab.apps.size)
+            stringResource(R.string.x_with_y_count, targetTitle, selectedKeys.size)
         },
         actions = {
-            if (!loading && tab.apps.isNotEmpty()) {
+            if (!loading && selectedKeys.isNotEmpty()) {
                 ResetActionButton(
-                    onClick = { updateTabApps(emptySet()) },
+                    onClick = { updateSelectedApps(emptySet()) },
                 )
             }
         },
@@ -133,13 +157,13 @@ fun SelectAppsForDrawerTab(
                         contentPadding = listPadding,
                         state = listState,
                     ) {
-                        if (sortedApps.isEmpty() && searchQuery.isNotBlank()) {
+                        if (visibleApps.isEmpty() && searchQuery.isNotBlank()) {
                             item(key = "empty_search") {
                                 AppSearchEmptyState()
                             }
                         } else {
                             preferenceGroupItems(
-                                items = sortedApps,
+                                items = visibleApps,
                                 isFirstChild = true,
                                 key = { _, app -> app.key.toString() },
                             ) { _, app ->

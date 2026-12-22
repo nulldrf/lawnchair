@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
+import app.lawnchair.data.tab.DrawerTabFolder
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.util.categorizeAppsWithSystemAndGoogle
@@ -27,11 +28,12 @@ import com.patrykmichalik.opto.core.onEach
 import java.util.function.Predicate
 
 @Suppress("SYNTHETIC_PROPERTY_WITHOUT_JAVA_ORIGIN")
-class LawnchairAlphabeticalAppsList<T>(
+class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
     private val context: T,
     private val appsStore: AllAppsStore<T>,
     workProfileManager: WorkProfileManager?,
     privateProfileManager: PrivateProfileManager?,
+    private val isCustomTab: Boolean = false,
 ) : AlphabeticalAppsList<T>(context, appsStore, workProfileManager, privateProfileManager),
     OnIDPChangeListener,
     DefaultLifecycleObserver
@@ -40,8 +42,10 @@ class LawnchairAlphabeticalAppsList<T>(
     private var hiddenApps: Set<String> = setOf()
     private val prefs2 = PreferenceManager2.getInstance(context)
 
-    private val viewModel = FolderViewModel(context.applicationContext as Application)
+    private val viewModel: FolderViewModel? =
+        if (isCustomTab) null else FolderViewModel(context.applicationContext as Application)
     private val folderList = mutableListOf<FolderEntry>()
+    private val customTabFolders = mutableListOf<DrawerTabFolder>()
     private val filteredList = mutableListOf<AppInfo>()
 
     init {
@@ -55,7 +59,15 @@ class LawnchairAlphabeticalAppsList<T>(
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to initialize hidden apps", t)
         }
-        observeFolders()
+        if (!isCustomTab) {
+            observeFolders()
+        }
+    }
+
+    fun setCustomTabFolders(folders: List<DrawerTabFolder>) {
+        customTabFolders.clear()
+        customTabFolders.addAll(folders)
+        updateAdapterItems()
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
@@ -63,7 +75,7 @@ class LawnchairAlphabeticalAppsList<T>(
     }
 
     private fun observeFolders() {
-        viewModel.folders.observeOnce(context) { folders ->
+        viewModel?.folders?.observeOnce(context) { folders ->
             if (folders != null) {
                 folderList.clear()
                 folderList.addAll(folders)
@@ -83,9 +95,36 @@ class LawnchairAlphabeticalAppsList<T>(
 
     override fun addAppsWithSections(appList: List<AppInfo?>?, startPosition: Int): Int {
         if (appList.isNullOrEmpty()) return startPosition
-        val drawerListDefault = prefs2.drawerList.firstCached()
         filteredList.clear()
         var position = startPosition
+
+        if (isCustomTab) {
+            val minFolderSize = if (prefs2.hideSingleAppFolders.firstCached()) 2 else 1
+            val hideFolderApps = prefs2.folderApps.firstCached()
+            customTabFolders.forEach { folder ->
+                val resolvedApps = folder.apps.mapNotNull { keyString ->
+                    val componentKey = ComponentKey.fromString(keyString) ?: return@mapNotNull null
+                    appsStore.getApp(componentKey) as? AppInfo
+                }
+                if (resolvedApps.size >= minFolderSize) {
+                    val folderInfo = FolderInfo().apply {
+                        id = folder.stableFolderId()
+                        title = folder.name
+                        resolvedApps.forEach { add(it) }
+                    }
+                    mAdapterItems.add(AdapterItem.asFolder(folderInfo))
+                    position++
+
+                    if (hideFolderApps) {
+                        filteredList.addAll(resolvedApps)
+                    }
+                }
+            }
+            val remainingApps = appList.filterNot { app -> hideFolderApps && filteredList.contains(app) }
+            return super.addAppsWithSections(remainingApps, position)
+        }
+
+        val drawerListDefault = prefs2.drawerList.firstCached()
 
         // Show app drawer folders only on main profile, to prevent state complexity
         if (isWorkOrPrivateSpace(appList)) return super.addAppsWithSections(appList, position)

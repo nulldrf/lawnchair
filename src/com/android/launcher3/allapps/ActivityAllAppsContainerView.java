@@ -682,34 +682,42 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             // Will be called at the end of the animation.
             return;
         }
-        if (currentActivePage != SEARCH && !keepSearchFocus) {
+        boolean searching = isSearching();
+        if (!searching && !keepSearchFocus) {
             mActivityContext.hideKeyboard();
         }
-        AdapterHolder activeHolder = currentActivePage == SEARCH
+        AdapterHolder activeHolder = searching
                 ? mAH.get(SEARCH)
                 : getHolderForTabPage(currentActivePage);
         if (activeHolder != null && activeHolder.mRecyclerView != null) {
             activeHolder.mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
         }
-        if (currentActivePage == SEARCH) {
-            mHeader.setActiveRV(SEARCH);
+        updateHeaderActiveRV(searching, currentActivePage);
+        reset(true /* animate */, !searching && !keepSearchFocus /* exitSearch */);
+        if (searching) {
+            mWorkManager.onActivePageChanged(SEARCH);
         } else if (mHasWorkApps && currentActivePage == AdapterHolder.WORK) {
-            mHeader.setActiveRV(AdapterHolder.WORK);
-        } else if (currentActivePage == AdapterHolder.MAIN) {
-            mHeader.setActiveRV(AdapterHolder.MAIN);
-        } else if (activeHolder != null) {
-            mHeader.setActiveCustomRV(activeHolder.mRecyclerView);
-        }
-        reset(true /* animate */, !isSearching() && !keepSearchFocus /* exitSearch */);
-        if (mHasWorkApps) {
-            mWorkManager.onActivePageChanged(
-                    currentActivePage == AdapterHolder.WORK || currentActivePage == SEARCH
-                            ? currentActivePage : AdapterHolder.MAIN);
+            mWorkManager.onActivePageChanged(AdapterHolder.WORK);
         } else {
             mWorkManager.onActivePageChanged(AdapterHolder.MAIN);
         }
         updateHorizontalPageIndicatorBottomMargin();
         updateHorizontalPageIndicatorForActiveTab();
+    }
+
+    private void updateHeaderActiveRV(boolean searching, int activePage) {
+        if (searching) {
+            mHeader.setActiveRV(SEARCH);
+            return;
+        }
+        if (activePage == AdapterHolder.MAIN) {
+            mHeader.setActiveRV(AdapterHolder.MAIN);
+        } else if (mHasWorkApps && activePage == AdapterHolder.WORK) {
+            mHeader.setActiveRV(AdapterHolder.WORK);
+        } else {
+            AdapterHolder activeHolder = getHolderForTabPage(activePage);
+            mHeader.setActiveCustomRV(activeHolder != null ? activeHolder.mRecyclerView : null);
+        }
     }
 
     protected void rebindAdapters() { rebindAdapters(false); }
@@ -788,7 +796,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 int idx = mCustomTabHolders.size();
                 mCustomTabHolders.add(new AdapterHolder(
                         AdapterHolder.CUSTOM_BASE + idx,
-                        new LawnchairAlphabeticalAppsList<>(mActivityContext, mAllAppsStore, null, null)));
+                        new LawnchairAlphabeticalAppsList<>(
+                                mActivityContext, mAllAppsStore, null, null, true)));
             }
             while (mCustomTabHolders.size() > mCustomDrawerTabs.size()) {
                 AdapterHolder removed = mCustomTabHolders.remove(mCustomTabHolders.size() - 1);
@@ -799,6 +808,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 DrawerTab tab = mCustomDrawerTabs.get(i);
                 AllAppsRecyclerView customRv = (AllAppsRecyclerView) mViewPager.getChildAt(baseTabs + i);
                 AdapterHolder holder = mCustomTabHolders.get(i);
+                if (holder.mAppsList instanceof LawnchairAlphabeticalAppsList<T> lcList) {
+                    lcList.setCustomTabFolders(tab.getFolders());
+                }
                 holder.setup(customRv, tab.createItemInfoMatcher());
                 customRv.setRecycledViewPool(mAllAppsStore.getRecyclerViewPool());
             }
@@ -986,7 +998,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mAH.get(AdapterHolder.MAIN).mRecyclerView,
                 mAH.get(AdapterHolder.WORK).mRecyclerView,
                 (SearchRecyclerView) mAH.get(SEARCH).mRecyclerView,
-                getCurrentPage(), tabsHidden);
+                isSearching() ? SEARCH : AdapterHolder.MAIN, tabsHidden);
+        updateHeaderActiveRV(isSearching(), getCurrentPage());
 
         // Keep personal/work tabs or visible rows active; hide the empty header shell.
         boolean hasHeaderContent = mUsingTabs || (!hideSearchBar && mHeader.hasVisibleContent());
@@ -1610,7 +1623,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mHeader.setVisibility(hasHeaderContent ? View.VISIBLE : View.GONE);
         }
         if (mHeader.isSetUp()) {
-            mHeader.setActiveRV(getCurrentPage());
+            updateHeaderActiveRV(isSearching(), getCurrentPage());
             mHeader.applyVerticalMove();
         } else {
             updateRecyclerViewClipBounds();

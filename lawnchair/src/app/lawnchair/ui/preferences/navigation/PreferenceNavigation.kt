@@ -27,6 +27,7 @@ import app.lawnchair.ui.preferences.components.search.SearchProviderPreferenceSc
 import app.lawnchair.ui.preferences.destinations.AppDrawerFoldersPreference
 import app.lawnchair.ui.preferences.destinations.AppDrawerGridPreferences
 import app.lawnchair.ui.preferences.destinations.AppDrawerPreferences
+import app.lawnchair.ui.preferences.destinations.AppDrawerTabFoldersPreference
 import app.lawnchair.ui.preferences.destinations.AppDrawerTabsPreference
 import app.lawnchair.ui.preferences.destinations.BackupAndRestorePreference
 import app.lawnchair.ui.preferences.destinations.ColorStyleScreen
@@ -207,9 +208,13 @@ fun PreferenceNavigation(
         composable<AppDrawerTabs>(
             deepLinks = getDeepLink(AppDrawerTabs),
         ) { AppDrawerTabsPreference() }
+        composable<AppDrawerTabFolders> { backStackEntry ->
+            val route: AppDrawerTabFolders = backStackEntry.toRoute()
+            AppDrawerTabFoldersPreference(route.id)
+        }
         composable<AppDrawerAppListToTab> { backStackEntry ->
             val route: AppDrawerAppListToTab = backStackEntry.toRoute()
-            SelectAppsForDrawerTab(route.id)
+            SelectAppsForDrawerTab(tabId = route.id, folderId = route.folderId)
         }
 
         composable<Search>(

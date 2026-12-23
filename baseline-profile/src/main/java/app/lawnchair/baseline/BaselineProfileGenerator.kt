@@ -32,9 +32,11 @@ class BaselineProfileGenerator {
             maxIterations = 6,
             stableIterations = 2,
         ) {
-            // Profile LawnchairLauncher cold start, home screen, and app drawer.
+            // Profile LawnchairLauncher cold start, home screen long-press popup,
+            // app drawer, app long-press popup, Customize bottom sheet, and SelectIcon.
             pressHome()
             startActivityAndWait()
+            exerciseHomeLongPressPopup()
             swipeUpAppDrawer()
 
             // Launch PreferenceActivity directly so settings profiling does not depend on
@@ -51,7 +53,11 @@ class BaselineProfileGenerator {
                 openSubScreen("Color style")
                 scrollCurrentScreen()
             }
-            openDashboardCategory("Home screen")
+            openDashboardCategory("Home screen") {
+                // Warm Material3 ModalBottomSheet, scrim, and blur animation via ListPreference.
+                exerciseSettingsBottomSheet("Text color")
+                scrollCurrentScreen()
+            }
             openDashboardCategory("At a Glance")
             openDashboardCategory("Dock")
             openDashboardCategory("App drawer")
@@ -87,11 +93,82 @@ class BaselineProfileGenerator {
         }
     }
 
+    private fun MacrobenchmarkScope.exerciseHomeLongPressPopup() {
+        val centerX = device.displayWidth / 2
+        val emptySpaceY = device.displayHeight / 3
+        // Hold touch to trigger OptionsPopupView / LauncherOptionsPopup.
+        device.swipe(centerX, emptySpaceY, centerX, emptySpaceY, 45)
+        settleTransition()
+        if (device.wait(Until.hasObject(By.text("Home settings")), 1_500)) {
+            device.pressBack()
+            settleTransition()
+        }
+    }
+
     private fun MacrobenchmarkScope.swipeUpAppDrawer() {
         swipeDownContent()
+        exerciseAppLongPressCustomize()
         scrollCurrentScreen()
         device.pressBack()
         settleTransition()
+    }
+
+    private fun MacrobenchmarkScope.exerciseAppLongPressCustomize() {
+        val appLabel = APP_DRAWER_LONG_PRESS_CANDIDATES.firstOrNull { label ->
+            device.wait(Until.hasObject(By.text(label)), 800)
+        } ?: return
+
+        val appIcon = device.findObject(By.text(appLabel)) ?: return
+        try {
+            appIcon.longClick()
+        } catch (_: StaleObjectException) {
+            return
+        }
+        settleTransition()
+
+        // Tap "Customize" in PopupContainerWithArrow (LawnchairShortcut) to warm
+        // ComposeBottomSheet + CustomizeAppDialog inside LawnchairLauncher.
+        if (!clickTextIfPresent("Customize", timeoutMs = 2_000)) {
+            device.pressBack()
+            settleTransition()
+            return
+        }
+        settleTransition()
+
+        // Optional path: tap the editable app icon ("Change icon") to warm SelectIconPreference.
+        val changeIcon = device.wait(Until.findObject(By.desc("Change icon")), 2_000)
+        if (changeIcon != null) {
+            try {
+                changeIcon.click()
+                settleTransition()
+                if (device.wait(Until.hasObject(By.text("Hide from app drawer")), 300) == false) {
+                    scrollCurrentScreen()
+                    device.pressBack()
+                    settleTransition()
+                }
+            } catch (_: StaleObjectException) {
+                // Ignore if CustomizeDialog recomposed while clicking the icon.
+            }
+        }
+
+        // Dismiss CustomizeDialog (and IME if opened).
+        repeat(2) {
+            if (!device.hasObject(By.text("Hide from app drawer"))) return
+            device.pressBack()
+            settleTransition()
+        }
+    }
+
+    private fun MacrobenchmarkScope.exerciseSettingsBottomSheet(label: String) {
+        if (!clickTextScrollingDown(label)) return
+        settleTransition()
+        if (device.wait(Until.hasObject(By.text("Cancel")), 1_500)) {
+            clickTextIfPresent("Cancel", timeoutMs = 1_000)
+            settleTransition()
+        } else {
+            device.pressBack()
+            settleTransition()
+        }
     }
 
     private fun MacrobenchmarkScope.openSettingsDashboard() {
@@ -195,6 +272,13 @@ class BaselineProfileGenerator {
     }
 
     private companion object {
+        val APP_DRAWER_LONG_PRESS_CANDIDATES = listOf(
+            "Settings",
+            "Clock",
+            "Files",
+            "Phone",
+        )
+
         val SETTINGS_SUBPAGE_DEEP_LINKS = listOf(
             "quickstep",
             "general-iconpack",

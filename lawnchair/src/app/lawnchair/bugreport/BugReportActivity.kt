@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -382,11 +380,7 @@ private fun BugReportScreen(
 
     // Keep the screen active until the user explicitly taps Dismiss or Clear all.
     BackHandler {
-        scope.launch {
-            snackbarHostState.showSnackbar(
-                context.getString(R.string.crash_report_screen_subtitle),
-            )
-        }
+        // Consume back press silently until the report is dismissed.
     }
 
     Scaffold(
@@ -534,68 +528,63 @@ private fun BugReportScreen(
             }
 
             // Detached M3 Expressive Floating Toolbar + Share FAB
-            Row(
+            HorizontalFloatingToolbar(
+                expanded = true,
+                floatingActionButton = {
+                    FloatingToolbarDefaults.VibrantFloatingActionButton(
+                        onClick = { onShare(report) },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.action_share),
+                        )
+                    }
+                },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
+                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+                contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                ) {
-                    if (report.link != null) {
-                        IconButton(onClick = { onOpenLink(report.link) }) {
+                if (report.link != null) {
+                    IconButton(onClick = { onOpenLink(report.link) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.OpenInBrowser,
+                            contentDescription = stringResource(R.string.crash_report_open_link),
+                        )
+                    }
+                } else if (UploaderUtils.IS_ALIVE_AVAILABLE) {
+                    IconButton(
+                        enabled = !isUploading,
+                        onClick = { triggerUpload() },
+                    ) {
+                        if (isUploading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
                             Icon(
-                                imageVector = Icons.Rounded.OpenInBrowser,
-                                contentDescription = stringResource(R.string.crash_report_open_link),
+                                imageVector = Icons.Rounded.CloudUpload,
+                                contentDescription = stringResource(R.string.action_upload_crash_report),
                             )
                         }
-                    } else if (UploaderUtils.IS_ALIVE_AVAILABLE) {
-                        IconButton(
-                            enabled = !isUploading,
-                            onClick = { triggerUpload() },
-                        ) {
-                            if (isUploading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.CloudUpload,
-                                    contentDescription = stringResource(R.string.action_upload_crash_report),
-                                )
-                            }
-                        }
-                    }
-
-                    IconButton(onClick = { onCopyText(report.link ?: report.contents) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(
-                                if (report.link != null) R.string.action_copy_link else R.string.action_copy,
-                            ),
-                        )
-                    }
-
-                    IconButton(onClick = { onDismissReport(report) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = stringResource(R.string.crash_report_dismiss),
-                        )
                     }
                 }
 
-                FloatingToolbarDefaults.VibrantFloatingActionButton(
-                    onClick = { onShare(report) },
-                ) {
+                IconButton(onClick = { onCopyText(report.link ?: report.contents) }) {
                     Icon(
-                        imageVector = Icons.Rounded.Share,
-                        contentDescription = stringResource(R.string.action_share),
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(
+                            if (report.link != null) R.string.action_copy_link else R.string.action_copy,
+                        ),
+                    )
+                }
+
+                IconButton(onClick = { onDismissReport(report) }) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.crash_report_dismiss),
                     )
                 }
             }

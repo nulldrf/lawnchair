@@ -84,6 +84,11 @@ fun DebugMenuPreferences(
                     label = "Crash launcher",
                     onClick = { throw RuntimeException("User triggered crash") },
                 )
+                ClickablePreference(
+                    label = "Crash application",
+                    subtitle = "Crash-O-Matic 3000",
+                    onClick = { throw IllegalAccessException("I crashed your app >:)") },
+                )
                 SwitchPreference(
                     adapter = liveInfoManager.enabled.getAdapter(),
                     label = "Enable live information",

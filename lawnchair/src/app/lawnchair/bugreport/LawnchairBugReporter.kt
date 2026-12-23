@@ -1,5 +1,7 @@
 package app.lawnchair.bugreport
 
+import android.app.ActivityManager
+import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -37,18 +39,29 @@ class LawnchairBugReporter(private val context: Context) {
             ),
         )
 
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            try {
-                sendNotification(throwable)
-            } finally {
-                // Always hand off to the default handler so the process gets killed,
-                // even if generating the report fails. Otherwise the app would hang.
-                defaultHandler?.uncaughtException(thread, throwable)
+        if (!isBugReportProcess()) {
+            val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                try {
+                    handleCrash(throwable)
+                } finally {
+                    // Always hand off to the default handler so the process gets killed,
+                    // even if generating the report fails. Otherwise the app would hang.
+                    defaultHandler?.uncaughtException(thread, throwable)
+                }
             }
         }
 
         removeDismissedLogs()
+    }
+
+    private fun isBugReportProcess(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        Application.getProcessName().endsWith(":bugReport")
+
+    private fun isAppInForeground(): Boolean {
+        val processInfo = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(processInfo)
+        return processInfo.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     private fun removeDismissedLogs() {
@@ -60,16 +73,36 @@ class LawnchairBugReporter(private val context: Context) {
             .forEach { it.deleteRecursively() }
     }
 
-    private fun sendNotification(throwable: Throwable) {
-        val bugReport = Report(BugReport.TYPE_UNCAUGHT_EXCEPTION, throwable)
+    private fun handleCrash(throwable: Throwable) {
+        val rawReport = Report(BugReport.TYPE_UNCAUGHT_EXCEPTION, throwable)
             .generateBugReport() ?: return
+        val savedReport = BugReportStore.save(context, rawReport)
 
+        if (isAppInForeground()) {
+            val launched = runCatching {
+                context.startActivity(BugReportActivity.createIntent(context, savedReport.id))
+            }.isSuccess
+            if (launched) return
+        }
+
+        sendNotification(savedReport)
+    }
+
+    private fun sendNotification(bugReport: BugReport) {
         val notifications = notificationManager.activeNotifications
         val hasNotification = notifications.any { it.id == bugReport.id }
         if (hasNotification || notifications.size > 3) {
             return
         }
         BugReportReceiver.notify(context, bugReport)
+    }
+
+    fun openPendingReportIfNeeded(caller: Context) {
+        if (!BugReportStore.hasPending(caller)) return
+        val latest = BugReportStore.list(caller).firstOrNull() ?: return
+        runCatching {
+            caller.startActivity(BugReportActivity.createIntent(caller, latest.id))
+        }
     }
 
     inner class Report(val error: String, val throwable: Throwable? = null) {

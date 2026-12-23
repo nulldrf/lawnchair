@@ -559,6 +559,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
+        app.lawnchair.bugreport.LawnchairBugReporter.INSTANCE.get(this).openPendingReportIfNeeded(this)
         refreshPredictionContainersFromModel()
 
         // Re-check system accent on every resume. On OEM devices (e.g. Samsung) the

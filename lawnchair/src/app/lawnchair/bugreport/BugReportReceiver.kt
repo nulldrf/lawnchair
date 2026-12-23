@@ -24,8 +24,13 @@ class BugReportReceiver : BroadcastReceiver() {
         val report = intent.getParcelableExtra<BugReport>("report")!!
         when (intent.action) {
             COPY_ACTION -> copyReport(context, report)
+
             UPLOAD_ACTION -> startUpload(context, report)
-            UPLOAD_COMPLETE_ACTION -> notify(context, report)
+
+            UPLOAD_COMPLETE_ACTION -> {
+                report.link?.let { BugReportStore.updateLink(context, report.id, it) }
+                notify(context, report)
+            }
         }
     }
 
@@ -87,7 +92,15 @@ class BugReportReceiver : BroadcastReceiver() {
                 .setGroup(GROUP_KEY)
 
             val fileUri = report.getFileUri(context)
-            if (report.link != null) {
+            if (BugReportStore.get(context, report.id) != null) {
+                val pendingOpenIntent = PendingIntent.getActivity(
+                    context,
+                    notificationId,
+                    BugReportActivity.createIntent(context, report.id),
+                    FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE,
+                )
+                builder.setContentIntent(pendingOpenIntent)
+            } else if (report.link != null) {
                 val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(report.link))
                 val pendingOpenIntent = PendingIntent.getActivity(
                     context,

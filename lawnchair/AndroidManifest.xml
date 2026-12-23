@@ -211,6 +211,14 @@
             android:process=":bugReport"
             android:foregroundServiceType="dataSync" />
 
+        <activity
+            android:name="app.lawnchair.bugreport.BugReportActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":bugReport"
+            android:taskAffinity="${applicationId}.bugreport"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <receiver
             android:name="app.lawnchair.smartspace.SmartspaceAppWidgetProvider"
             android:exported="false">

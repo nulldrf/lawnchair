@@ -932,6 +932,15 @@
 
     <string name="bugreport_group_summary">%d new reports</string>
     <string name="bugreport_group_summary_multiple">Multiple new reports</string>
+    <string name="crash_report_screen_subtitle">Handle or share this report before dismissing it.</string>
+    <string name="crash_report_dismiss">Dismiss</string>
+    <string name="crash_report_clear_all">Clear all</string>
+    <string name="crash_report_open_link">Open link</string>
+    <string name="crash_report_upload_failed">Failed to upload crash log</string>
+    <string name="crash_report_uploaded">Uploaded to %1$s</string>
+    <string name="crash_report_dismiss_dialog_title">Dismiss crash report?</string>
+    <string name="crash_report_dismiss_dialog_body">Dismissing removes this saved crash log. Share or copy it first if you need to report the issue.</string>
+    <string name="crash_report_keep_reading">Keep open</string>
 
     <!--
 

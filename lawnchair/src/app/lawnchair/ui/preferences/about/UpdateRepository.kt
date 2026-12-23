@@ -81,7 +81,10 @@ class UpdateRepository(
                 val currentParsed = applicationContext.getApkVersionComparison().first
                 val currentMajor = currentParsed.getOrNull(0) ?: 0
                 val currentMinor = currentParsed.getOrNull(1) ?: 0
+                val currentStage = currentParsed.getOrNull(2) ?: 0
+                val currentRelease = currentParsed.getOrNull(3) ?: 0
                 val currentPatch = currentParsed.getOrNull(4) ?: 0
+                val currentCalVerDate = currentMinor * 10_000 + currentStage * 100 + currentRelease
 
                 currentBuildNumber = BuildConfig.VERSION_DISPLAY_NAME
                     .substringAfterLast("#", "")
@@ -95,6 +98,7 @@ class UpdateRepository(
                     releaseVersion = releaseVersion,
                     currentMajor = currentMajor,
                     currentMinor = currentMinor,
+                    currentCalVerDate = currentCalVerDate,
                     currentBuild = currentBuildNumber,
                 )
 
@@ -157,32 +161,40 @@ class UpdateRepository(
             ?: apkAssets.first()
     }
 
-    private data class ParsedVersion(val major: Int, val minor: Int, val patch: Int)
+    private data class ParsedVersion(
+        val major: Int,
+        val minor: Int,
+        val patch: Int,
+        val isCalVer: Boolean = false,
+    )
 
     private fun parseReleaseVersion(tagName: String, assetName: String): ParsedVersion {
         val cleanedTag = tagName.trim().removePrefix("v").removePrefix("V")
         val tagNumbers = Regex("\\d+").findAll(cleanedTag).map { it.value.toIntOrNull() ?: 0 }.toList()
         val major = tagNumbers.getOrNull(0) ?: 0
         val minor = tagNumbers.getOrNull(1) ?: 0
+        val isCalVer = minor >= 100_000
         val patchFromTag = tagNumbers.getOrNull(2)
         val patchFromAsset = assetName.substringAfter("_", "")
             .substringBefore("-")
             .toIntOrNull()
         val patch = patchFromTag ?: patchFromAsset ?: 0
-        return ParsedVersion(major, minor, patch)
+        return ParsedVersion(major, minor, patch, isCalVer)
     }
 
     private fun isReleaseNewer(
         releaseVersion: ParsedVersion,
         currentMajor: Int,
         currentMinor: Int,
+        currentCalVerDate: Int,
         currentBuild: Int,
     ): Boolean {
         if (releaseVersion.major != currentMajor) {
             return releaseVersion.major > currentMajor
         }
-        if (releaseVersion.minor != currentMinor) {
-            return releaseVersion.minor > currentMinor
+        val comparableCurrentMinor = if (releaseVersion.isCalVer) currentCalVerDate else currentMinor
+        if (releaseVersion.minor != comparableCurrentMinor) {
+            return releaseVersion.minor > comparableCurrentMinor
         }
         return releaseVersion.patch > currentBuild
     }
@@ -310,7 +322,11 @@ class UpdateRepository(
 
 private fun Context.hasInstallPermission(): Boolean {
     return if (Utilities.ATLEAST_O) {
-        packageManager.canRequestPackageInstalls()
+        try {
+            packageManager.canRequestPackageInstalls()
+        } catch (_: SecurityException) {
+            false
+        }
     } else {
         true
     }

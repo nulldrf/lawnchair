@@ -470,6 +470,10 @@ fun PreferencesDashboard(
     val colorizeIconPackBackgroundAdapter = prefs2.colorizeIconPackBackground.getAdapter()
 
     // Home screen state
+    val hasAccelerometer = remember {
+        context.getSystemService(SensorManager::class.java)
+            ?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+    }
     val hasMotionSensor = remember {
         context.getSystemService(SensorManager::class.java)?.let { manager ->
             manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null ||
@@ -921,6 +925,10 @@ fun PreferencesDashboard(
         ge(stringResource(R.string.gesture_pinch_out), "pinch out two finger spread zoom gesture", ScrollKeys.GESTURE_PINCH_OUT)
         ge(stringResource(R.string.gesture_two_finger_rotate_ccw), "two finger rotation counterclockwise twist gesture", ScrollKeys.GESTURE_2F_ROTATE_CCW)
         ge(stringResource(R.string.gesture_two_finger_rotate_cw), "two finger rotation clockwise twist gesture", ScrollKeys.GESTURE_2F_ROTATE_CW)
+        if (hasAccelerometer) {
+            ge(stringResource(R.string.gesture_shake), "shake device accelerometer motion gesture", ScrollKeys.GESTURE_SHAKE)
+            ge(stringResource(R.string.gesture_shake_sensitivity_label), "shake sensitivity threshold accelerometer gesture", ScrollKeys.GESTURE_SHAKE_SENSITIVITY)
+        }
         ge(stringResource(R.string.gesture_home_tap), "home button tap gesture action", ScrollKeys.GESTURE_HOME)
         ge(stringResource(R.string.gesture_back_tap), "back button tap gesture action", ScrollKeys.GESTURE_BACK)
         ge(stringResource(R.string.sleep_mode_label), "sleep mode lock screen accessibility root admin", ScrollKeys.GESTURE_SLEEP_MODE)

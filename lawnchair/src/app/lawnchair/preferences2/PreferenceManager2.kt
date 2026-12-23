@@ -1223,6 +1223,16 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = GestureHandlerConfig.NoOp,
     )
 
+    val shakeGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("shake_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
+    val shakeGestureSensitivity = preference(
+        key = floatPreferencesKey("shake_gesture_sensitivity"),
+        defaultValue = 0.5f,
+    )
+
     val homePressGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("home_press_gesture_handler"),
         defaultValue = GestureHandlerConfig.NoOp,

@@ -48,6 +48,7 @@ class GestureController(private val launcher: LawnchairLauncher) {
     private val pinchOutHandler = handler(prefs.pinchOutGestureHandler)
     private val twoFingerRotateCcwHandler = handler(prefs.twoFingerRotateCounterClockwiseGestureHandler)
     private val twoFingerRotateCwHandler = handler(prefs.twoFingerRotateClockwiseGestureHandler)
+    private val shakeHandler = handler(prefs.shakeGestureHandler)
     private val homePressHandler = handler(prefs.homePressGestureHandler)
     private val backPressHandler = handler(prefs.backPressGestureHandler)
     private val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(launcher)
@@ -86,6 +87,10 @@ class GestureController(private val launcher: LawnchairLauncher) {
 
     fun onTwoFingerRotateClockwise() {
         triggerHandler(twoFingerRotateCwHandler)
+    }
+
+    fun onShake() {
+        triggerHandler(shakeHandler)
     }
 
     fun onHomePressed() {

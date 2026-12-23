@@ -221,6 +221,8 @@ object ScrollKeys {
     const val GESTURE_PINCH_OUT = "gesture.pinch_out"
     const val GESTURE_2F_ROTATE_CCW = "gesture.2f_rotate_ccw"
     const val GESTURE_2F_ROTATE_CW = "gesture.2f_rotate_cw"
+    const val GESTURE_SHAKE = "gesture.shake"
+    const val GESTURE_SHAKE_SENSITIVITY = "gesture.shake_sensitivity"
     const val GESTURE_HOME = "gesture.home"
     const val GESTURE_BACK = "gesture.back"
     const val GESTURE_SLEEP_MODE = "gesture.sleep_mode"

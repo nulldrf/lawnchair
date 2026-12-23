@@ -874,6 +874,8 @@
     <string name="gesture_pinch_out">Pinch out</string>
     <string name="gesture_two_finger_rotate_ccw">Two-finger rotation (counterclockwise)</string>
     <string name="gesture_two_finger_rotate_cw">Two-finger rotation (clockwise)</string>
+    <string name="gesture_shake">Shake</string>
+    <string name="gesture_shake_sensitivity_label">Shake sensitivity</string>
     <string name="gesture_home_tap">Home button</string>
     <string name="gesture_back_tap">Back button</string>
     <string name="gesture_swipe_left">Swipe left</string>

@@ -40,6 +40,7 @@ import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
 import app.lawnchair.gestures.GestureController
+import app.lawnchair.gestures.ShakeGestureController
 import app.lawnchair.gestures.TwoFingerGestureTouchController
 import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
@@ -164,6 +165,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     private var hasBackGesture = false
 
     val gestureController by unsafeLazy { GestureController(this) }
+    private val shakeGestureController by unsafeLazy { ShakeGestureController(this, gestureController) }
     val appTransitionController by unsafeLazy { LawnchairAppTransitionController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -595,10 +597,12 @@ class LawnchairLauncher : QuickstepLauncher() {
         )
 
         scheduleFrozenRendererCheck()
+        shakeGestureController.onResume()
     }
 
     override fun onPause() {
         super.onPause()
+        shakeGestureController.onPause()
         cancelFrozenRendererCheck()
     }
 

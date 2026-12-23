@@ -46,7 +46,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.data.wallpaper.Wallpaper
 import app.lawnchair.data.wallpaper.service.WallpaperService
 import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
+import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.ui.util.isPlayStoreFlavor
@@ -206,12 +206,11 @@ fun WallpaperPickerScreen(
         actions = {
             if (selectedFolder == null) {
                 Box {
-                    IconButton(onClick = { overflowExpanded = true }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_symbol_more_vert),
-                            contentDescription = stringResource(R.string.lawnchair_actions),
-                        )
-                    }
+                    ClickableIcon(
+                        painter = painterResource(R.drawable.ic_symbol_more_vert),
+                        onClick = { overflowExpanded = true },
+                        contentDescription = stringResource(R.string.lawnchair_actions),
+                    )
                     DropdownMenu(
                         expanded = overflowExpanded,
                         onDismissRequest = { overflowExpanded = false },
@@ -611,7 +610,6 @@ private fun FolderCollageItem(
     Column(
         modifier = modifier
             .width(96.dp)
-            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -677,7 +675,9 @@ private fun FolderCollageItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
         )
     }
 }

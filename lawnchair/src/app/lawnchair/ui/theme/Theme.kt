@@ -43,6 +43,7 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.theme.color.Cmf
 import app.lawnchair.theme.color.ColorOption
+import app.lawnchair.theme.color.ColorStyle
 import app.lawnchair.theme.color.LegacyKdrag
 import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.theme.color.resolveEffectiveSpec
@@ -70,8 +71,9 @@ fun LawnchairTheme(
 }
 
 @Composable
-fun ComponentActivity.EdgeToEdge() {
-    val darkTheme = isSelectedThemeDark
+fun ComponentActivity.EdgeToEdge(
+    darkTheme: Boolean = isSelectedThemeDark,
+) {
     val scrimColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f).toArgb()
     val contentColor = MaterialTheme.colorScheme.onSurface.toArgb()
 
@@ -97,14 +99,36 @@ fun ComponentActivity.EdgeToEdge() {
 fun getColorScheme(darkTheme: Boolean): ColorScheme {
     if (LocalInspectionMode.current) return getPreviewColorScheme(darkTheme)
 
-    val context = LocalContext.current
-    val themeProvider = remember(context) { ThemeProvider.INSTANCE.get(context) }
     val preferenceManager2 = preferenceManager2()
     val accentColor by preferenceManager2.accentColor.asState()
     val colorStyle by preferenceManager2.colorStyle.asState()
     val colorSpec by preferenceManager2.colorSpec.asState()
     val colorSpecFallback by preferenceManager2.colorSpecFallback.asState()
     val amoledDarkTheme by preferenceManager2.amoledDarkTheme.asState()
+
+    return rememberLawnchairColorScheme(
+        darkTheme = darkTheme,
+        accentColor = accentColor,
+        colorStyle = colorStyle,
+        colorSpec = colorSpec,
+        colorSpecFallback = colorSpecFallback,
+        amoledDarkTheme = amoledDarkTheme,
+    )
+}
+
+@Composable
+fun rememberLawnchairColorScheme(
+    darkTheme: Boolean,
+    accentColor: ColorOption,
+    colorStyle: ColorStyle,
+    colorSpec: SpecVersion,
+    colorSpecFallback: SpecVersion,
+    amoledDarkTheme: Boolean,
+): ColorScheme {
+    if (LocalInspectionMode.current) return getPreviewColorScheme(darkTheme)
+
+    val context = LocalContext.current
+    val themeProvider = remember(context) { ThemeProvider.INSTANCE.get(context) }
 
     // Track external palette updates (wallpaper color changes, system overlay changes)
     // without double-recomposing out of sync when preferences change.

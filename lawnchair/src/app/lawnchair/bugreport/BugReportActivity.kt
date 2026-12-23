@@ -43,7 +43,9 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -72,10 +74,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
+import app.lawnchair.theme.ThemeProvider
+import app.lawnchair.theme.color.ColorOption
+import app.lawnchair.theme.color.ColorStyle
+import app.lawnchair.ui.preferences.components.ThemeChoice
 import app.lawnchair.ui.theme.EdgeToEdge
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.theme.Shapes
+import app.lawnchair.ui.theme.Typography
+import app.lawnchair.ui.theme.isAutoThemeDark
+import app.lawnchair.ui.theme.rememberLawnchairColorScheme
 import app.lawnchair.util.requireSystemService
 import com.android.launcher3.R
+import com.android.systemui.monet.SpecVersion
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
@@ -85,16 +98,22 @@ import kotlinx.coroutines.withContext
 /**
  * Dedicated crash report screen running in the `:bugReport` process so it survives
  * termination of the main launcher process and keeps reports until explicitly dismissed.
+ *
+ * Theme preferences are passed via Intent from the main process so this screen always
+ * reflects Lawnchair's latest colors even when `:bugReport` stays cached across crashes
+ * (where single-process DataStore would otherwise hold a stale snapshot).
  */
 class BugReportActivity : ComponentActivity() {
 
     private var reportList by mutableStateOf<List<BugReport>>(emptyList())
     private var selectedIndex by mutableIntStateOf(0)
+    private var themeSnapshot by mutableStateOf<ThemeSnapshot?>(null)
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        reloadReports(preferredId = intent.getIntExtra(EXTRA_REPORT_ID, NO_REPORT_ID))
+        refreshFromIntent(intent)
 
         if (reportList.isEmpty()) {
             finish()
@@ -102,34 +121,35 @@ class BugReportActivity : ComponentActivity() {
         }
 
         setContent {
-            LawnchairTheme {
-                EdgeToEdge()
-                BugReportScreen(
-                    reports = reportList,
-                    selectedIndex = selectedIndex.coerceIn(0, (reportList.size - 1).coerceAtLeast(0)),
-                    onSelectIndex = { selectedIndex = it },
-                    onShare = ::shareReport,
-                    onCopyText = { text -> copyToClipboard(text) },
-                    onOpenLink = ::openLink,
-                    onSaveReportLink = { id, link ->
-                        BugReportStore.updateLink(this, id, link)
-                        reloadReports(preferredId = id)
-                        cancelNotification(id)
-                    },
-                    onDismissReport = { report ->
-                        BugReportStore.delete(this, report.id)
-                        cancelNotification(report.id)
-                        reloadReports(preferredId = NO_REPORT_ID)
-                        if (reportList.isEmpty()) {
-                            finish()
-                        }
-                    },
-                    onClearAll = {
-                        reportList.forEach { cancelNotification(it.id) }
-                        BugReportStore.deleteAll(this)
-                        finish()
-                    },
+            val snapshot = themeSnapshot
+            if (snapshot != null) {
+                val darkTheme = when (snapshot.launcherTheme) {
+                    ThemeChoice.LIGHT -> false
+                    ThemeChoice.DARK -> true
+                    else -> isAutoThemeDark
+                }
+                val colorScheme = rememberLawnchairColorScheme(
+                    darkTheme = darkTheme,
+                    accentColor = snapshot.accentColor,
+                    colorStyle = snapshot.colorStyle,
+                    colorSpec = snapshot.colorSpec,
+                    colorSpecFallback = snapshot.colorSpecFallback,
+                    amoledDarkTheme = snapshot.amoledDarkTheme,
                 )
+                MaterialExpressiveTheme(
+                    colorScheme = colorScheme,
+                    typography = Typography,
+                    shapes = Shapes,
+                    motionScheme = MotionScheme.expressive(),
+                ) {
+                    EdgeToEdge(darkTheme = darkTheme)
+                    BugReportScreenContent()
+                }
+            } else {
+                LawnchairTheme {
+                    EdgeToEdge()
+                    BugReportScreenContent()
+                }
             }
         }
     }
@@ -137,10 +157,55 @@ class BugReportActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        reloadReports(preferredId = intent.getIntExtra(EXTRA_REPORT_ID, NO_REPORT_ID))
+        refreshFromIntent(intent)
         if (reportList.isEmpty()) {
             finish()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        runCatching {
+            ThemeProvider.INSTANCE.get(this).reseedSystemAccentIfChanged()
+        }
+    }
+
+    @Composable
+    private fun BugReportScreenContent() {
+        BugReportScreen(
+            reports = reportList,
+            selectedIndex = selectedIndex.coerceIn(0, (reportList.size - 1).coerceAtLeast(0)),
+            onSelectIndex = { selectedIndex = it },
+            onShare = ::shareReport,
+            onCopyText = { text -> copyToClipboard(text) },
+            onOpenLink = ::openLink,
+            onSaveReportLink = { id, link ->
+                BugReportStore.updateLink(this, id, link)
+                reloadReports(preferredId = id)
+                cancelNotification(id)
+            },
+            onDismissReport = { report ->
+                BugReportStore.delete(this, report.id)
+                cancelNotification(report.id)
+                reloadReports(preferredId = NO_REPORT_ID)
+                if (reportList.isEmpty()) {
+                    finish()
+                }
+            },
+            onClearAll = {
+                reportList.forEach { cancelNotification(it.id) }
+                BugReportStore.deleteAll(this)
+                finish()
+            },
+        )
+    }
+
+    private fun refreshFromIntent(intent: Intent) {
+        runCatching {
+            ThemeProvider.INSTANCE.get(this).reseedSystemAccentIfChanged()
+        }
+        ThemeSnapshot.fromIntent(intent)?.let { themeSnapshot = it }
+        reloadReports(preferredId = intent.getIntExtra(EXTRA_REPORT_ID, NO_REPORT_ID))
     }
 
     private fun reloadReports(preferredId: Int) {
@@ -183,14 +248,59 @@ class BugReportActivity : ComponentActivity() {
         }
     }
 
+    private data class ThemeSnapshot(
+        val launcherTheme: String,
+        val accentColor: ColorOption,
+        val colorStyle: ColorStyle,
+        val colorSpec: SpecVersion,
+        val colorSpecFallback: SpecVersion,
+        val amoledDarkTheme: Boolean,
+    ) {
+        companion object {
+            fun fromIntent(intent: Intent): ThemeSnapshot? {
+                val launcherTheme = intent.getStringExtra(EXTRA_LAUNCHER_THEME) ?: return null
+                val accentRaw = intent.getStringExtra(EXTRA_ACCENT_COLOR) ?: return null
+                val styleRaw = intent.getStringExtra(EXTRA_COLOR_STYLE) ?: return null
+                val specRaw = intent.getStringExtra(EXTRA_COLOR_SPEC) ?: return null
+                val fallbackRaw = intent.getStringExtra(EXTRA_COLOR_SPEC_FALLBACK) ?: return null
+                val amoled = intent.getBooleanExtra(EXTRA_AMOLED_DARK, false)
+                return runCatching {
+                    ThemeSnapshot(
+                        launcherTheme = launcherTheme,
+                        accentColor = ColorOption.fromString(accentRaw),
+                        colorStyle = ColorStyle.fromString(styleRaw),
+                        colorSpec = SpecVersion.valueOf(specRaw),
+                        colorSpecFallback = SpecVersion.valueOf(fallbackRaw),
+                        amoledDarkTheme = amoled,
+                    )
+                }.getOrNull()
+            }
+        }
+    }
+
     companion object {
         private const val EXTRA_REPORT_ID = "report_id"
         private const val NO_REPORT_ID = -1
+        private const val EXTRA_LAUNCHER_THEME = "theme_launcher_theme"
+        private const val EXTRA_ACCENT_COLOR = "theme_accent_color"
+        private const val EXTRA_COLOR_STYLE = "theme_color_style"
+        private const val EXTRA_COLOR_SPEC = "theme_color_spec"
+        private const val EXTRA_COLOR_SPEC_FALLBACK = "theme_color_spec_fallback"
+        private const val EXTRA_AMOLED_DARK = "theme_amoled_dark"
 
         fun createIntent(context: Context, reportId: Int? = null): Intent = Intent(context, BugReportActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (reportId != null) {
                 putExtra(EXTRA_REPORT_ID, reportId)
+            }
+            runCatching {
+                val prefs2 = PreferenceManager2.getInstance(context)
+                putExtra(EXTRA_LAUNCHER_THEME, prefs2.launcherTheme.firstCached())
+                putExtra(EXTRA_ACCENT_COLOR, prefs2.accentColor.firstCached().toString())
+                putExtra(EXTRA_COLOR_STYLE, prefs2.colorStyle.firstCached().toString())
+                putExtra(EXTRA_COLOR_SPEC, prefs2.colorSpec.firstCached().name)
+                putExtra(EXTRA_COLOR_SPEC_FALLBACK, prefs2.colorSpecFallback.firstCached().name)
+                putExtra(EXTRA_AMOLED_DARK, prefs2.amoledDarkTheme.firstCached())
             }
         }
     }

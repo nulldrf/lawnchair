@@ -29,6 +29,7 @@ import androidx.annotation.UiThread;
 
 import com.android.launcher3.R;
 import com.android.launcher3.util.Executors;
+import com.android.launcher3.util.Themes;
 
 /**
  * Launcher AppWidgetHostView with support for rounded corners and a fallback View.
@@ -68,7 +69,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private final LocalColorExtractor mColorExtractor;
 
     public BaseLauncherAppWidgetHostView(Context context) {
-        super(context);
+        super(Themes.createWidgetThemeContext(context));
 
         setExecutor(Executors.THREAD_POOL_EXECUTOR);
         setClipToOutline(true);

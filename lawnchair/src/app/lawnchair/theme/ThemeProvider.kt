@@ -251,6 +251,13 @@ class ThemeProvider @Inject constructor(
                 notifyColorSchemeChanged()
             }
             .launchIn(coroutineScope)
+        preferenceManager2.launcherTheme.get()
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach {
+                notifyColorSchemeChanged()
+            }
+            .launchIn(coroutineScope)
         tracker.addCloseable(this)
     }
 

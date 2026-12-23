@@ -156,7 +156,9 @@ object ColorTokens {
 
     @JvmField val SearchboxHighlightBlur = SearchboxHighlight.setAlpha(.54f)
 
-    @JvmField val DotColor = Accent3_200
+    @JvmField val DotColor = Accent3_400
+
+    @JvmField val DotTextColor = Neutral1_50
 
     @JvmField val FolderBackgroundColor = DayNightColorToken(
         Neutral1_50,

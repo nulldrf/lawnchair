@@ -107,9 +107,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
     private var bgAlphaState by mutableFloatStateOf(1f)
 
-    // LC-Note: System cross-window blur replaced by HokoBlur. supportBlur is driven by
-    // the drawerBlurBackground HokoBlur preference instead of BlurUtils.supportsBlursOnWindows().
-    private val supportBlur = PreferenceManager2.getInstance(launcher).drawerBlurBackground.firstCached()
+    // LC-Note: System cross-window blur replaced by HokoBlur. supportBlur is evaluated in
+    // Compose via DrawerWallpaperBlurHelper.isDrawerBlurActive(...) so live wallpapers and
+    // preference changes fall back to the non-blur search bar styling.
     private val bgAlphaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 300
         interpolator = DecelerateInterpolator()
@@ -191,6 +191,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 // fully opaque and defeating HokoBlur. Instead, extract the token's alpha and
                 // multiply it by bgAlphaState so the bar fades in correctly AND stays at 54%
                 // transparency at rest. Non-blur path is unchanged.
+                val drawerBlurEnabled by prefs2.drawerBlurBackground.asState()
+                val supportBlur = DrawerWallpaperBlurHelper.isDrawerBlurActive(
+                    context,
+                    drawerBlurEnabled,
+                )
                 val (backgroundColor, scrollAlpha) = if (supportBlur) {
                     val resolved = ColorTokens.SearchboxHighlightBlur.resolveColor(context)
                     // Strip the pre-baked alpha byte; pass only RGB so copy(alpha=…) works cleanly.

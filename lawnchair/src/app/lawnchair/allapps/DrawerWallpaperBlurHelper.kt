@@ -58,6 +58,19 @@ object DrawerWallpaperBlurHelper {
 
     @Volatile private var cachedWallpaperId: Int = -1
 
+    /**
+     * Returns whether HokoBlur drawer background styling should be active:
+     * the preference must be enabled and the current wallpaper must be static
+     * (live wallpapers cannot be decoded to a bitmap for HokoBlur).
+     */
+    @JvmStatic
+    fun isDrawerBlurActive(context: Context, blurEnabled: Boolean): Boolean {
+        if (!blurEnabled) return false
+        return runCatching {
+            WallpaperManager.getInstance(context).wallpaperInfo == null
+        }.getOrDefault(false)
+    }
+
     @JvmStatic
     fun getCachedBitmap(blurEnabled: Boolean, blurIntensity: Int, width: Int, height: Int): Bitmap? {
         return getCachedBitmap(blurEnabled, blurIntensity, width, height, xOffset = 0.5f)

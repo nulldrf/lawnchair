@@ -20,10 +20,6 @@ import static app.lawnchair.wallpaper.WallpaperColorsCompat.HINT_SUPPORTS_DARK_T
 import static app.lawnchair.wallpaper.WallpaperColorsCompat.HINT_SUPPORTS_DARK_THEME;
 
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.res.AssetManager;
-import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
@@ -62,72 +58,11 @@ public class Themes {
         return getActivityThemeRes(context, colorHints);
     }
 
-    /**
-     * Wraps {@code base} so {@link Resources} and {@link AssetManager} reflect Lawnchair's
-     * effective Light/Dark theme ({@link Utilities#isDarkTheme(Context)}) instead of only the
-     * system night mode, while preserving the {@link ContextWrapper} chain for
-     * {@link ActivityContext#lookupContext(Context)} and Activity calls such as
-     * {@code startIntentSender}.
-     */
-    public static Context createWidgetThemeContext(Context base) {
-        if (base instanceof WidgetThemeContext) {
-            return base;
-        }
-        return new WidgetThemeContext(base);
-    }
-
-    private static final class WidgetThemeContext extends ContextWrapper {
-        private Resources mCachedResources;
-        private boolean mCachedIsDark;
-        private int mCachedBaseConfigHash;
-
-        WidgetThemeContext(Context base) {
-            super(base);
-        }
-
-        private Resources getThemedResources() {
-            Context base = getBaseContext();
-            boolean isDark = Utilities.isDarkTheme(base);
-            Configuration baseConfig = base.getResources().getConfiguration();
-            int baseConfigHash = baseConfig.hashCode();
-            if (mCachedResources == null
-                    || mCachedIsDark != isDark
-                    || mCachedBaseConfigHash != baseConfigHash) {
-                int targetNightMode = isDark
-                        ? Configuration.UI_MODE_NIGHT_YES
-                        : Configuration.UI_MODE_NIGHT_NO;
-                if ((baseConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == targetNightMode) {
-                    mCachedResources = base.getResources();
-                } else {
-                    Configuration overrideConfig = new Configuration(baseConfig);
-                    overrideConfig.uiMode = (overrideConfig.uiMode
-                            & ~Configuration.UI_MODE_NIGHT_MASK) | targetNightMode;
-                    mCachedResources = base.createConfigurationContext(overrideConfig)
-                            .getResources();
-                }
-                mCachedIsDark = isDark;
-                mCachedBaseConfigHash = baseConfigHash;
-            }
-            return mCachedResources;
-        }
-
-        @Override
-        public Resources getResources() {
-            return getThemedResources();
-        }
-
-        @Override
-        public AssetManager getAssets() {
-            return getThemedResources().getAssets();
-        }
-    }
-
     public static Context createWidgetPreviewContext(Context context) {
-        Context themedBase = createWidgetThemeContext(context);
         if (Utilities.isDarkTheme(context)) {
-            return new ContextThemeWrapper(themedBase, R.style.AppTheme_Dark);
+            return new ContextThemeWrapper(context, R.style.AppTheme_Dark);
         } else {
-            return new ContextThemeWrapper(themedBase, R.style.AppTheme_DarkText);
+            return new ContextThemeWrapper(context, R.style.AppTheme_DarkText);
         }
     }
 

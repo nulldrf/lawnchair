@@ -45,7 +45,6 @@ import app.lawnchair.font.googlefonts.GoogleFontsListing
 import app.lawnchair.icons.ThemedIconCompat
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.SettingsWallpaperBlurHelper
@@ -86,13 +85,7 @@ class LawnchairApp : LauncherApplication() {
         // Framework crash workaround on Android 15 and below, see DecorReattachGuard.
         DecorReattachGuard.install(this)
         scheduleBaselineProfileInstall()
-        if (isMainProcess) {
-            LawnchairBackup.finishPendingRestore(this)
-            ThemeProvider.syncApplicationNightMode(
-                this,
-                PreferenceManager2.getInstance(this).launcherTheme.firstCached(),
-            )
-        }
+        if (isMainProcess) LawnchairBackup.finishPendingRestore(this)
     }
 
     private fun isMainProcess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

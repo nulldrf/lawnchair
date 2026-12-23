@@ -1,11 +1,9 @@
 package app.lawnchair.theme
 
-import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PatternMatcher
@@ -250,15 +248,6 @@ class ThemeProvider @Inject constructor(
             .distinctUntilChanged()
             .drop(1)
             .onEach {
-                notifyColorSchemeChanged()
-            }
-            .launchIn(coroutineScope)
-        syncApplicationNightMode(context, preferenceManager2.launcherTheme.firstCached())
-        preferenceManager2.launcherTheme.get()
-            .distinctUntilChanged()
-            .drop(1)
-            .onEach { themeChoice ->
-                syncApplicationNightMode(context, themeChoice)
                 notifyColorSchemeChanged()
             }
             .launchIn(coroutineScope)
@@ -632,31 +621,6 @@ class ThemeProvider @Inject constructor(
 
     companion object {
         private const val MAX_CACHED_SCHEMES = 64
-
-        @Volatile
-        private var lastAppliedAppNightMode: Int? = null
-
-        /**
-         * Syncs the process-wide application night mode on Android 12+ (API 31+) with Lawnchair's
-         * Light / Dark / System theme setting so remote widget contexts (e.g. Google Search,
-         * Google Clock) resolve `values/` vs `values-night/` resources and Material You tones
-         * against Lawnchair's theme instead of only the system night mode.
-         */
-        @JvmStatic
-        fun syncApplicationNightMode(context: Context, themeChoice: String) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-            val targetMode = when (themeChoice) {
-                "light" -> UiModeManager.MODE_NIGHT_NO
-                "dark" -> UiModeManager.MODE_NIGHT_YES
-                else -> UiModeManager.MODE_NIGHT_AUTO
-            }
-            if (lastAppliedAppNightMode == targetMode) return
-            lastAppliedAppNightMode = targetMode
-            runCatching {
-                context.getSystemService(UiModeManager::class.java)
-                    ?.setApplicationNightMode(targetMode)
-            }
-        }
 
         @JvmField
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getThemeProvider)

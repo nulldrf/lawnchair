@@ -18,6 +18,7 @@ package app.lawnchair;
 
 import android.app.WallpaperColors;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.util.SparseIntArray;
 import android.widget.RemoteViews;
@@ -26,7 +27,6 @@ import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
-import com.android.launcher3.Utilities;
 import com.android.launcher3.widget.LocalColorExtractor;
 
 import java.util.Map;
@@ -87,7 +87,8 @@ public class AccentColorExtractor extends LocalColorExtractor implements ThemePr
     }
 
     private boolean isDark(Context context) {
-        return Utilities.isDarkTheme(context);
+        int uiMode = context.getResources().getConfiguration().uiMode;
+        return (uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
     /**

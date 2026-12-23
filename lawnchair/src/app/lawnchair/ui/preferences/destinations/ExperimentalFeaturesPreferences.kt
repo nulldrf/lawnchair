@@ -8,6 +8,7 @@ import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
+import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
@@ -157,6 +158,10 @@ fun ExperimentalFeaturesPreferences(
                     label = stringResource(R.string.vibration_feedback_level_label),
                 )
             }
+            ClickablePreference(
+                label = "Crash-O-Matic 3000",
+                onClick = { throw IllegalAccessException("I crashed your app >:)") },
+            )
         }
     }
 }

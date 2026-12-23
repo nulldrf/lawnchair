@@ -52,8 +52,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,6 +83,8 @@ import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.ColorStyle
 import app.lawnchair.ui.preferences.components.ThemeChoice
+import app.lawnchair.ui.preferences.components.controls.ExpressivePlainTooltip
+import app.lawnchair.ui.preferences.components.controls.rememberInsetAwareTooltipPositionProvider
 import app.lawnchair.ui.theme.EdgeToEdge
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.theme.Shapes
@@ -618,13 +623,19 @@ private fun BugReportScreen(
             HorizontalFloatingToolbar(
                 expanded = true,
                 floatingActionButton = {
-                    FloatingToolbarDefaults.VibrantFloatingActionButton(
-                        onClick = { onShare(report) },
+                    val shareLabel = stringResource(R.string.action_share)
+                    ToolbarTooltip(
+                        text = shareLabel,
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = stringResource(R.string.action_share),
-                        )
+                        FloatingToolbarDefaults.VibrantFloatingActionButton(
+                            onClick = { onShare(report) },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = shareLabel,
+                            )
+                        }
                     }
                 },
                 modifier = Modifier
@@ -634,49 +645,81 @@ private fun BugReportScreen(
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 if (report.link != null) {
-                    IconButton(onClick = { onOpenLink(report.link) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.OpenInBrowser,
-                            contentDescription = stringResource(R.string.crash_report_open_link),
-                        )
+                    val openLinkLabel = stringResource(R.string.crash_report_open_link)
+                    ToolbarTooltip(text = openLinkLabel) {
+                        IconButton(onClick = { onOpenLink(report.link) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInBrowser,
+                                contentDescription = openLinkLabel,
+                            )
+                        }
                     }
                 } else if (UploaderUtils.IS_ALIVE_AVAILABLE) {
-                    IconButton(
-                        enabled = !isUploading,
-                        onClick = { triggerUpload() },
-                    ) {
-                        if (isUploading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.CloudUpload,
-                                contentDescription = stringResource(R.string.action_upload_crash_report),
-                            )
+                    val uploadLabel = stringResource(R.string.action_upload_crash_report)
+                    ToolbarTooltip(text = uploadLabel) {
+                        IconButton(
+                            enabled = !isUploading,
+                            onClick = { triggerUpload() },
+                        ) {
+                            if (isUploading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudUpload,
+                                    contentDescription = uploadLabel,
+                                )
+                            }
                         }
                     }
                 }
 
-                IconButton(onClick = { onCopyText(report.link ?: report.contents) }) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(
-                            if (report.link != null) R.string.action_copy_link else R.string.action_copy,
-                        ),
-                    )
+                val copyLabel = stringResource(
+                    if (report.link != null) R.string.action_copy_link else R.string.action_copy,
+                )
+                ToolbarTooltip(text = copyLabel) {
+                    IconButton(onClick = { onCopyText(report.link ?: report.contents) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = copyLabel,
+                        )
+                    }
                 }
 
-                IconButton(onClick = { onDismissReport(report) }) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = stringResource(R.string.crash_report_dismiss),
-                    )
+                val dismissLabel = stringResource(R.string.crash_report_dismiss)
+                ToolbarTooltip(text = dismissLabel) {
+                    IconButton(onClick = { onDismissReport(report) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = dismissLabel,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToolbarTooltip(
+    text: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    TooltipBox(
+        positionProvider = rememberInsetAwareTooltipPositionProvider(
+            preferredPosition = TooltipAnchorPosition.Above,
+        ),
+        tooltip = {
+            ExpressivePlainTooltip(text = text)
+        },
+        state = rememberTooltipState(),
+        modifier = modifier,
+        content = content,
+    )
 }
 
 @Composable

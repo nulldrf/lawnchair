@@ -6,7 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -14,7 +13,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,9 +43,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,10 +52,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,6 +72,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.lawnchair.ui.theme.EdgeToEdge
+import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.util.requireSystemService
 import com.android.launcher3.R
 import java.text.DateFormat
@@ -91,16 +85,12 @@ import kotlinx.coroutines.withContext
 /**
  * Dedicated crash report screen running in the `:bugReport` process so it survives
  * termination of the main launcher process and keeps reports until explicitly dismissed.
- *
- * Uses a self-contained Material 3 Expressive theme instead of `LawnchairTheme` to avoid
- * reading launcher preferences (`PreferenceManager2`) across processes or after a crash.
  */
 class BugReportActivity : ComponentActivity() {
 
     private var reportList by mutableStateOf<List<BugReport>>(emptyList())
     private var selectedIndex by mutableIntStateOf(0)
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -112,21 +102,8 @@ class BugReportActivity : ComponentActivity() {
         }
 
         setContent {
-            val isDark = isSystemInDarkTheme()
-            val colorScheme = when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                    if (isDark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-                }
-
-                isDark -> darkColorScheme()
-
-                else -> expressiveLightColorScheme()
-            }
-
-            MaterialExpressiveTheme(
-                colorScheme = colorScheme,
-                motionScheme = MotionScheme.expressive(),
-            ) {
+            LawnchairTheme {
+                EdgeToEdge()
                 BugReportScreen(
                     reports = reportList,
                     selectedIndex = selectedIndex.coerceIn(0, (reportList.size - 1).coerceAtLeast(0)),

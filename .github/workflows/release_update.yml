@@ -86,6 +86,24 @@ jobs:
         with:
           name: Release APK
           path: artifacts/release-apk
+      - name: Download mapping files
+        uses: actions/download-artifact@v8
+        with:
+          name: Mapping Files
+          path: artifacts/mapping-files
+      - name: Package mapping files
+        env:
+          ARTIFACT_NAME: ${{ github.event.inputs.artifactName }}
+        run: |
+          if [[ "$ARTIFACT_NAME" == *".github.apk" ]]; then
+            MAPPING_ZIP="${ARTIFACT_NAME%.github.apk}.mapping.zip"
+          elif [[ "$ARTIFACT_NAME" == *".github."* ]]; then
+            MAPPING_ZIP="${ARTIFACT_NAME/.github./.mapping.}"
+            MAPPING_ZIP="${MAPPING_ZIP%.apk}.zip"
+          else
+            MAPPING_ZIP="${ARTIFACT_NAME%.apk}.mapping.zip"
+          fi
+          (cd artifacts/mapping-files && zip -r "../release-apk/$MAPPING_ZIP" .)
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
         with:
@@ -93,5 +111,7 @@ jobs:
           prerelease: ${{ github.event.inputs.prerelease }}
           draft: true
           body_path: ${{ github.workspace }}/GITHUB_CHANGELOG.md
-          files: artifacts/release-apk/*.apk
+          files: |
+            artifacts/release-apk/*.apk
+            artifacts/release-apk/*.zip
           name: ${{ github.event.inputs.releaseName }}

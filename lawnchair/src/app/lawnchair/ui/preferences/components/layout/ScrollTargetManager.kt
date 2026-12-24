@@ -239,6 +239,11 @@ object ScrollKeys {
     const val CREATE_BACKUP = "backup.create"
     const val RESTORE_BACKUP = "backup.restore"
     const val RESTORE_NOVA_BACKUP = "backup.restore_nova"
+    const val AUTO_BACKUP_FOLDER = "backup.auto_folder"
+    const val AUTO_BACKUP_FREQUENCY = "backup.auto_frequency"
+    const val AUTO_BACKUP_MAX_FILES = "backup.auto_max_files"
+    const val AUTO_BACKUP_CONTENTS = "backup.auto_contents"
+    const val AUTO_BACKUP_NOW = "backup.auto_now"
 
     // Extras
     const val EXPERIMENTAL = "extras.experimental"

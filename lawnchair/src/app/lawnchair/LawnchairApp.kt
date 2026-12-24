@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import androidx.profileinstaller.ProfileInstaller
+import app.lawnchair.backup.AutoBackupJobService
 import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.flowerpot.Flowerpot
 import app.lawnchair.font.FontCache
@@ -85,7 +86,10 @@ class LawnchairApp : LauncherApplication() {
         // Framework crash workaround on Android 15 and below, see DecorReattachGuard.
         DecorReattachGuard.install(this)
         scheduleBaselineProfileInstall()
-        if (isMainProcess) LawnchairBackup.finishPendingRestore(this)
+        if (isMainProcess) {
+            LawnchairBackup.finishPendingRestore(this)
+            Executors.ORDERED_BG_EXECUTOR.execute { AutoBackupJobService.ensureScheduled(this) }
+        }
     }
 
     private fun isMainProcess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

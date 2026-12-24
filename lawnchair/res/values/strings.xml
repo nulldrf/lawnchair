@@ -859,6 +859,21 @@
     <string name="create_backup_description">Export settings and launcher layout</string>
     <string name="restore_backup_description">Import a previously created backup</string>
     <string name="restore_nova_backup_description">Import layout from a Nova Launcher backup</string>
+    <string name="auto_backup_heading">Automatic backups</string>
+    <string name="auto_backup_folder">Backup folder</string>
+    <string name="auto_backup_folder_not_set">Not set</string>
+    <string name="auto_backup_frequency">Backup frequency</string>
+    <string name="auto_backup_frequency_off">Off</string>
+    <string name="auto_backup_frequency_6h">Every 6 hours</string>
+    <string name="auto_backup_frequency_12h">Every 12 hours</string>
+    <string name="auto_backup_frequency_24h">Daily</string>
+    <string name="auto_backup_frequency_48h">Every 2 days</string>
+    <string name="auto_backup_frequency_168h">Weekly</string>
+    <string name="auto_backup_max_files">Maximum backups to keep</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_last_never">Last backup: never</string>
+    <string name="auto_backup_last_time">Last backup: %1$s</string>
+    <string name="auto_backup_running">Creating backup…</string>
 
     <!--
 

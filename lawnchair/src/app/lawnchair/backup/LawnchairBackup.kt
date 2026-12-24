@@ -171,6 +171,8 @@ class LawnchairBackup(
             INCLUDE_WALLPAPER to R.string.backup_content_wallpaper,
         )
 
+        val AUTO_BACKUP_FILENAME_REGEX = Regex("""^Lawnchair_Backup_\d{8}_\d{6}.*\.lawnchairbackup$""")
+
         fun generateBackupFileName(): String {
             val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
             val fileName = "Lawnchair_Backup_${LocalDateTime.now().format(formatter)}"
@@ -591,7 +593,7 @@ class LawnchairBackup(
         private fun pendingRestoreDir(context: Context) = File(context.filesDir, PENDING_RESTORE_DIR_NAME)
 
         @SuppressLint("MissingPermission")
-        suspend fun create(context: Context, contents: Int, screenshotBitmap: Bitmap, fileUri: Uri) {
+        suspend fun create(context: Context, contents: Int, screenshotBitmap: Bitmap? = null, fileUri: Uri) {
             // Room keeps recent changes (e.g. app drawer folders, icon overrides) in its
             // write-ahead log until a checkpoint; write them into the database file it backs up.
             AppDatabase.INSTANCE.get(context).checkpoint()
@@ -606,8 +608,8 @@ class LawnchairBackup(
                 .setCreatedAt(createdAt)
                 .setContents(contents)
                 .setGridState(DeviceGridState(idp).toProtoMessage())
-                .setPreviewWidth(screenshotBitmap.width)
-                .setPreviewHeight(screenshotBitmap.height)
+                .setPreviewWidth(screenshotBitmap?.width ?: 0)
+                .setPreviewHeight(screenshotBitmap?.height ?: 0)
                 .setPreviewDarkText(wallpaperSupportsDarkText)
                 .build()
 
@@ -629,7 +631,7 @@ class LawnchairBackup(
                                 wallpaperBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
                             }
                         }
-                        if (contents.hasFlag(INCLUDE_LAYOUT_AND_SETTINGS)) {
+                        if (contents.hasFlag(INCLUDE_LAYOUT_AND_SETTINGS) && screenshotBitmap != null) {
                             out.putNextEntry(ZipEntry(SCREENSHOT_FILE_NAME))
                             screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 85, out)
                         }

@@ -953,6 +953,10 @@ fun PreferencesDashboard(
         b(stringResource(R.string.create_backup), "export backup save layout settings create", ScrollKeys.CREATE_BACKUP)
         b(stringResource(R.string.restore_backup), "import restore backup load file", ScrollKeys.RESTORE_BACKUP)
         b(stringResource(R.string.restore_nova_backup), "import restore nova launcher backup", ScrollKeys.RESTORE_NOVA_BACKUP)
+        b(stringResource(R.string.auto_backup_folder), "automatic periodic backup folder directory location", ScrollKeys.AUTO_BACKUP_FOLDER)
+        b(stringResource(R.string.auto_backup_frequency), "automatic periodic backup frequency interval schedule", ScrollKeys.AUTO_BACKUP_FREQUENCY)
+        b(stringResource(R.string.auto_backup_max_files), "automatic backup keep limit retention count", ScrollKeys.AUTO_BACKUP_MAX_FILES)
+        b(stringResource(R.string.what_to_backup), "automatic backup wallpaper layout settings contents", ScrollKeys.AUTO_BACKUP_CONTENTS)
 
         fun e(
             label: String,

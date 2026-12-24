@@ -29,11 +29,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
 import app.lawnchair.animation.FolderAnimationSpeed
+import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.data.Converters
 import app.lawnchair.font.FontCache
 import app.lawnchair.gestures.config.GestureHandlerConfig
@@ -1809,6 +1811,31 @@ class PreferenceManager2 @Inject constructor(
         key = booleanPreferencesKey(name = "colorize_icon_pack_background"),
         defaultValue = false,
         onSet = { value -> legacyPrefs.edit { putBoolean(SP_COLORIZE_ICON_PACK_BG, value) } },
+    )
+
+    val autoBackupDirectoryUri = preference(
+        key = stringPreferencesKey(name = "auto_backup_directory_uri"),
+        defaultValue = "",
+    )
+
+    val autoBackupIntervalHours = preference(
+        key = intPreferencesKey(name = "auto_backup_interval_hours"),
+        defaultValue = 0,
+    )
+
+    val autoBackupMaxFiles = preference(
+        key = intPreferencesKey(name = "auto_backup_max_files"),
+        defaultValue = 4,
+    )
+
+    val autoBackupContents = preference(
+        key = intPreferencesKey(name = "auto_backup_contents"),
+        defaultValue = LawnchairBackup.INCLUDE_LAYOUT_AND_SETTINGS,
+    )
+
+    val lastAutoBackupTimestamp = preference(
+        key = longPreferencesKey(name = "last_auto_backup_timestamp"),
+        defaultValue = 0L,
     )
 
     private fun fontPreference(

@@ -42,6 +42,7 @@ fun ClickablePreference(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     confirmationText: String? = null,
+    enabled: Boolean = true,
     colors: ListItemColors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -54,22 +55,27 @@ fun ClickablePreference(
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
+        enabled = enabled,
         description = subtitle?.let { { Text(text = it) } },
-        onClick = {
-            if (confirmationText != null) {
-                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                bottomSheetHandler.show {
-                    PreferenceClickConfirmation(
-                        title = label,
-                        text = confirmationText,
-                        onDismissRequest = { bottomSheetHandler.hide() },
-                        onConfirm = onClick,
-                    )
+        onClick = if (enabled) {
+            {
+                if (confirmationText != null) {
+                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                    bottomSheetHandler.show {
+                        PreferenceClickConfirmation(
+                            title = label,
+                            text = confirmationText,
+                            onDismissRequest = { bottomSheetHandler.hide() },
+                            onConfirm = onClick,
+                        )
+                    }
+                } else {
+                    hapticToken?.let { mMSDLPlayerWrapper.playToken(it) }
+                    onClick()
                 }
-            } else {
-                hapticToken?.let { mMSDLPlayerWrapper.playToken(it) }
-                onClick()
             }
+        } else {
+            null
         },
         colors = colors,
     )

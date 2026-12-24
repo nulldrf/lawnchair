@@ -802,7 +802,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     public void drawEnlargedDragForeground(Canvas canvas) {
         if (isEnlargedActive() && mEnlargedRenderer != null) {
-            mEnlargedRenderer.drawDragForeground(canvas, mActivity, mDotRenderer, mForceHideDot);
+            mEnlargedRenderer.drawDragForeground(
+                    canvas, mActivity, getCurrentDotRenderer(), mForceHideDot);
         }
     }
 
@@ -1184,7 +1185,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 mEnlargedRenderer.draw(
                         canvas,
                         mActivity,
-                        mDotRenderer,
+                        getCurrentDotRenderer(),
                         mDotInfo,
                         mForceHideDot,
                         mBackground.mIsAccepting);
@@ -1217,6 +1218,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         drawDot(canvas);
     }
 
+    private DotRenderer getCurrentDotRenderer() {
+        DeviceProfile dp = mActivity.getDeviceProfile();
+        DotRenderer renderer = (mInfo != null && mInfo.container == ItemInfo.NO_ID)
+                ? dp.mDotRendererAllApps
+                : dp.mDotRendererWorkSpace;
+        return renderer != null ? renderer : mDotRenderer;
+    }
+
     public void drawDot(Canvas canvas) {
         if (!mForceHideDot && ((mDotInfo != null && mDotInfo.hasDot()) || mDotScale > 0)) {
             Rect iconBounds = mDotParams.iconBounds;
@@ -1240,8 +1249,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             // If we are animating to the accepting state, animate the dot out.
             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
             mDotParams.dotColor = mBackground.getDotColor();
-            mDotRenderer.draw(canvas, mDotParams,
-                    mDotInfo == null ? -1 : mDotInfo.getNotificationCount());
+            DotRenderer dotRenderer = getCurrentDotRenderer();
+            if (dotRenderer != null) {
+                dotRenderer.draw(canvas, mDotParams,
+                        mDotInfo == null ? -1 : mDotInfo.getNotificationCount());
+            }
         }
     }
 

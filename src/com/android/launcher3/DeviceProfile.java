@@ -268,8 +268,12 @@ public class DeviceProfile {
     public final Rect widgetPadding = new Rect();
 
     // Notification dots
-    public final DotRenderer mDotRendererWorkSpace;
-    public final DotRenderer mDotRendererAllApps;
+    public DotRenderer mDotRendererWorkSpace;
+    public DotRenderer mDotRendererAllApps;
+    private final ThemeManager mThemeManager;
+    private boolean mDotShowCount;
+    private int mDotColor;
+    private int mDotCountColor;
 
     // Taskbar
     private final TaskbarProfile mTaskbarProfile;
@@ -346,6 +350,7 @@ public class DeviceProfile {
         mViewScaleProvider = null;
         mDotRendererWorkSpace = null;
         mDotRendererAllApps = null;
+        mThemeManager = null;
         mAllAppsProfile = new AllAppsProfile(new Point(0, 0), 0, 0, 0f, 0, 0, 0);
         mTextFactors = new TextFactors(0,0,0);
         preferenceManager2 = null;
@@ -746,6 +751,8 @@ public class DeviceProfile {
 
         dimensionOverrideProvider.accept(this);
 
+        mThemeManager = themeManager;
+
         // Check if notification dots should show the notification count
         boolean showNotificationCount = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getShowNotificationCount());
@@ -756,11 +763,13 @@ public class DeviceProfile {
             typeface = ResourcesCompat.getFont(context, R.font.googlesansflex_variable);
         }
 
+        boolean isDark = Utilities.isDarkTheme(context);
+
         // Load dot color
         ColorOption dotColorOption = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getNotificationDotColor());
         int dotColor = dotColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
         if (dotColor == 0) {
-            dotColor = ColorTokens.DotColor.resolveColor(context);
+            dotColor = ColorTokens.DotColor.resolveColor(context, isDark);
         }
 
         // Load counter color
@@ -768,13 +777,69 @@ public class DeviceProfile {
                 .firstCached(preferenceManager2.getNotificationDotTextColor());
         int countColor = counterColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
         if (countColor == 0) {
-            countColor = ColorTokens.DotTextColor.resolveColor(context);
+            countColor = ColorTokens.DotTextColor.resolveColor(context, isDark);
         }
+
+        mDotShowCount = showNotificationCount;
+        mDotColor = dotColor;
+        mDotCountColor = countColor;
 
         // This is done last, after iconSizePx is calculated above.
         mDotRendererWorkSpace = createDotRenderer(themeManager, iconSizePx, dotRendererCache, showNotificationCount, typeface, dotColor, countColor);
         mDotRendererAllApps = createDotRenderer(themeManager,
                 getAllAppsProfile().getIconSizePx(), dotRendererCache, showNotificationCount, typeface, dotColor, countColor);
+    }
+
+    /**
+     * Rebuilds notification dot renderers if the resolved dot/text colors or count visibility
+     * changed (for example after switching color style, color spec, accent color, or theme).
+     *
+     * @return {@code true} if the renderers were recreated.
+     */
+    public boolean refreshDotRenderers(Context context) {
+        if (preferenceManager2 == null || mThemeManager == null) {
+            return false;
+        }
+        boolean showNotificationCount = PreferenceCacheExtensionsKt
+                .firstCached(preferenceManager2.getShowNotificationCount());
+        boolean isDark = Utilities.isDarkTheme(context);
+
+        ColorOption dotColorOption = PreferenceCacheExtensionsKt
+                .firstCached(preferenceManager2.getNotificationDotColor());
+        int dotColor = dotColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
+        if (dotColor == 0) {
+            dotColor = ColorTokens.DotColor.resolveColor(context, isDark);
+        }
+
+        ColorOption counterColorOption = PreferenceCacheExtensionsKt
+                .firstCached(preferenceManager2.getNotificationDotTextColor());
+        int countColor = counterColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
+        if (countColor == 0) {
+            countColor = ColorTokens.DotTextColor.resolveColor(context, isDark);
+        }
+
+        if (mDotRendererWorkSpace != null
+                && mDotRendererAllApps != null
+                && mDotShowCount == showNotificationCount
+                && mDotColor == dotColor
+                && mDotCountColor == countColor) {
+            return false;
+        }
+
+        Typeface typeface = showNotificationCount
+                ? ResourcesCompat.getFont(context, R.font.googlesansflex_variable)
+                : null;
+        mDotShowCount = showNotificationCount;
+        mDotColor = dotColor;
+        mDotCountColor = countColor;
+
+        SparseArray<DotRenderer> freshCache = new SparseArray<>();
+        mDotRendererWorkSpace = createDotRenderer(
+                mThemeManager, iconSizePx, freshCache, showNotificationCount, typeface, dotColor, countColor);
+        mDotRendererAllApps = createDotRenderer(
+                mThemeManager, getAllAppsProfile().getIconSizePx(), freshCache,
+                showNotificationCount, typeface, dotColor, countColor);
+        return true;
     }
 
     public DeviceProperties getDeviceProperties() {
@@ -1102,6 +1167,7 @@ public class DeviceProfile {
         bounds.bounds.offsetTo(mDeviceProperties.getWindowX(), mDeviceProperties.getWindowY());
         bounds.insets.set(mInsets);
 
+        refreshDotRenderers(context);
         SparseArray<DotRenderer> dotRendererCache = new SparseArray<>();
         dotRendererCache.put(iconSizePx, mDotRendererWorkSpace);
         dotRendererCache.put(getAllAppsProfile().getIconSizePx(), mDotRendererAllApps);

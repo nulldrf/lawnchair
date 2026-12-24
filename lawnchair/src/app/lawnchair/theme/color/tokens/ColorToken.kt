@@ -16,6 +16,8 @@ import dev.kdrag0n.monet.theme.ColorScheme
 sealed interface ColorToken : ResourceToken<Color> {
     fun resolveColor(context: Context) = resolveColor(context, UiColorMode(Themes.getAttrInteger(context, R.attr.uiColorMode)))
 
+    fun resolveColor(context: Context, isDark: Boolean): Int = resolveColor(context, if (isDark) UiColorMode.Dark else UiColorMode.Light)
+
     // Scheme selection (SPEC_2025 vs legacy) now happens once, in
     // ResourceToken.resolve(context, uiColorMode). This just converts the
     // resulting Color to an Android color int and adds the WHITE fallback —

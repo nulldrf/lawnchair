@@ -1140,7 +1140,19 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             final int scrollX = getScrollX();
             final int scrollY = getScrollY();
             canvas.translate(scrollX, scrollY);
-            mDotRenderer.draw(canvas, mDotParams, mDotInfo == null ? -1 : mDotInfo.getNotificationCount());
+            DeviceProfile dp = mActivity.getDeviceProfile();
+            DotRenderer dotRenderer = (mDisplay == DISPLAY_ALL_APPS
+                    || mDisplay == DISPLAY_PREDICTION_ROW
+                    || mDisplay == DISPLAY_DRAWER_FOLDER)
+                    ? dp.mDotRendererAllApps
+                    : dp.mDotRendererWorkSpace;
+            if (dotRenderer == null) {
+                dotRenderer = mDotRenderer;
+            }
+            if (dotRenderer != null) {
+                dotRenderer.draw(
+                        canvas, mDotParams, mDotInfo == null ? -1 : mDotInfo.getNotificationCount());
+            }
             canvas.translate(-scrollX, -scrollY);
         }
     }

@@ -28,6 +28,7 @@ import android.util.Log
 import android.util.Pair
 import android.view.Display
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.window.SplashScreen
@@ -770,6 +771,25 @@ class LawnchairLauncher : QuickstepLauncher() {
         override fun onColorSchemeChanged() {
             if (!isDestroyed && !isFinishing) {
                 hotseat?.updateBackground()
+                if (deviceProfile?.refreshDotRenderers(this@LawnchairLauncher) == true) {
+                    invalidateDotViews(workspace)
+                    invalidateDotViews(hotseat)
+                    invalidateDotViews(appsView)
+                }
+            }
+        }
+    }
+
+    private fun invalidateDotViews(root: View?) {
+        when (root) {
+            is com.android.launcher3.BubbleTextView,
+            is com.android.launcher3.folder.FolderIcon,
+            -> root.invalidate()
+
+            is ViewGroup -> {
+                for (i in 0 until root.childCount) {
+                    invalidateDotViews(root.getChildAt(i))
+                }
             }
         }
     }

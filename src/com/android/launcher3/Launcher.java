@@ -747,6 +747,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         // Load configuration-specific DeviceProfile
         DeviceProfile deviceProfile = idp.getDeviceProfile(this);
         if (mDeviceProfile == deviceProfile) {
+            mDeviceProfile.refreshDotRenderers(this);
             return false;
         }
 
@@ -755,6 +756,7 @@ public class Launcher extends StatefulActivity<LauncherState>
             mDeviceProfile = mDeviceProfile.getMultiWindowProfile(
                     this, getMultiWindowDisplaySize());
         }
+        mDeviceProfile.refreshDotRenderers(this);
 
         if (FOLDABLE_SINGLE_PAGE.get() && mDeviceProfile.getDeviceProperties().isTwoPanels()) {
             mCellPosMapper = new TwoPanelCellPosMapper(mDeviceProfile.inv.numColumns);

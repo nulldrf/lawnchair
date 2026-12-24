@@ -36,7 +36,9 @@ import com.android.launcher3.R;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.views.ActivityContext;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.color.tokens.ColorStateListTokens;
@@ -47,14 +49,33 @@ import app.lawnchair.theme.drawable.DrawableTokens;
  * Personal/Work tabs in the widget picker.
  */
 public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageIndicator {
+    public static final String KEY_MAIN = "main";
+    public static final String KEY_WORK = "work";
+
     private static final float M3E_TAB_SELECT_START_SCALE = 0.94f;
     private static final long M3E_TAB_SELECT_DURATION_MS = 200L;
     private static final float M3E_TAB_SELECT_TENSION = 0.9f;
     private static final float SCROLLABLE_TAB_WIDTH_FRACTION = 0.35f;
 
+    /**
+     * Describes a single tab with a stable identity key, display title, and Android view ID.
+     */
+    public static final class TabItem {
+        @NonNull public final String key;
+        @NonNull public final CharSequence title;
+        public final int viewId;
+
+        public TabItem(@NonNull String key, @NonNull CharSequence title, int viewId) {
+            this.key = key;
+            this.title = title;
+            this.viewId = viewId;
+        }
+    }
+
     private final boolean mIsAlignOnIcon;
     private final OvershootInterpolator mTabSelectInterpolator =
             new OvershootInterpolator(M3E_TAB_SELECT_TENSION);
+    private final Map<String, Button> mTabsByKey = new HashMap<>();
 
     private OnActivePageChangedListener mOnActivePageChangedListener;
     private int mLastActivePage = 0;
@@ -152,20 +173,22 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     /**
      * Rebuilds the tab strip with scrollable tabs and stretch overscroll.
      */
-    public void setCustomTabs(List<CharSequence> titles) {
+    public void setCustomTabs(@NonNull List<TabItem> items) {
         mIsScrollableCustomTabs = true;
         ensureScrollableContainer();
 
         removeAllViews();
         addView(mScrollView);
         mTabContainer.removeAllViews();
+        mTabsByKey.clear();
 
         LayoutInflater inflater = LayoutInflater.from(getContext());
         int horizontalGap = getResources().getDimensionPixelSize(
                 R.dimen.all_apps_tabs_button_horizontal_padding);
-        int count = titles.size();
+        int count = items.size();
 
         for (int i = 0; i < count; i++) {
+            TabItem item = items.get(i);
             Button tab = (Button) inflater.inflate(
                     R.layout.all_apps_tab_button, mTabContainer, false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -173,17 +196,13 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
             lp.setMarginStart(i == 0 ? 0 : horizontalGap);
             lp.setMarginEnd(i == count - 1 ? 0 : horizontalGap);
             tab.setLayoutParams(lp);
-            tab.setText(titles.get(i));
-            tab.setContentDescription(titles.get(i));
-            if (i == 0) {
-                tab.setId(R.id.tab_personal);
-            } else if (i == 1) {
-                tab.setId(R.id.tab_work);
-            } else {
-                tab.setId(generateViewId());
-            }
+            tab.setText(item.title);
+            tab.setContentDescription(item.title);
+            tab.setId(item.viewId);
+            tab.setTag(item.key);
             styleTab(tab);
             mTabContainer.addView(tab);
+            mTabsByKey.put(item.key, tab);
         }
 
         if (getMeasuredWidth() > 0) {
@@ -194,6 +213,17 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
         requestLayout();
         invalidate();
         post(() -> scrollToTab(mLastActivePage, false));
+    }
+
+    /**
+     * Updates the displayed title and accessibility label for the tab matching {@code key}.
+     */
+    public void updateTabTitle(@NonNull String key, @NonNull CharSequence title) {
+        Button tab = mTabsByKey.get(key);
+        if (tab != null) {
+            tab.setText(title);
+            tab.setContentDescription(title);
+        }
     }
 
     /**

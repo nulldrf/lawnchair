@@ -652,15 +652,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 if (customIndex >= 0 && customIndex < mCustomDrawerTabs.size()) {
                     return mCustomDrawerTabs.get(customIndex).getName();
                 }
-                if (mHasWorkApps) {
+                if (mHasWorkApps && !isPersonalTab()) {
                     if (cache != null) {
-                        return isPersonalTab()
-                                ? cache.allAppsPersonalTabAccessibility
-                                : cache.allAppsWorkTabAccessibility;
+                        return cache.allAppsWorkTabAccessibility;
                     } else {
-                        return isPersonalTab()
-                                ? getContext().getString(R.string.all_apps_button_personal_label)
-                                : getContext().getString(R.string.all_apps_button_work_label);
+                        return getContext().getString(R.string.all_apps_button_work_label);
                     }
                 }
             }
@@ -817,16 +813,24 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
             PersonalWorkSlidingTabStrip tabStrip = mHeader.getTabLayout();
             if (hasCustomTabs) {
-                List<CharSequence> titles = new ArrayList<>(totalTabs);
-                titles.add(getContext().getString(
-                        mHasWorkApps ? R.string.all_apps_personal_tab : R.string.all_apps_label));
+                List<PersonalWorkSlidingTabStrip.TabItem> tabItems = new ArrayList<>(totalTabs);
+                tabItems.add(new PersonalWorkSlidingTabStrip.TabItem(
+                        PersonalWorkSlidingTabStrip.KEY_MAIN,
+                        getContext().getString(R.string.all_apps_label),
+                        R.id.tab_personal));
                 if (mHasWorkApps) {
-                    titles.add(getContext().getString(R.string.all_apps_work_tab));
+                    tabItems.add(new PersonalWorkSlidingTabStrip.TabItem(
+                            PersonalWorkSlidingTabStrip.KEY_WORK,
+                            getContext().getString(R.string.all_apps_work_tab),
+                            R.id.tab_work));
                 }
                 for (DrawerTab tab : mCustomDrawerTabs) {
-                    titles.add(tab.getName());
+                    tabItems.add(new PersonalWorkSlidingTabStrip.TabItem(
+                            tab.getId(),
+                            tab.getName(),
+                            View.generateViewId()));
                 }
-                tabStrip.setCustomTabs(titles);
+                tabStrip.setCustomTabs(tabItems);
             }
 
             mViewPager.getPageIndicator().setActiveMarker(AdapterHolder.MAIN);
@@ -1925,13 +1929,28 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private void setDeviceManagementResources() {
         if (mActivityContext.getStringCache() != null) {
             Button personalTab = findViewById(R.id.tab_personal);
-            personalTab.setText(R.string.all_apps_personal_tab);
-            personalTab.setAllCaps(false);
-            FontManager.INSTANCE.get(getContext()).setCustomFont(personalTab, R.id.font_button);
-            Button workTab = findViewById(R.id.tab_work);
-            workTab.setText(R.string.all_apps_work_tab);
-            workTab.setAllCaps(false);
-            FontManager.INSTANCE.get(getContext()).setCustomFont(workTab, R.id.font_button);
+            if (personalTab != null) {
+                personalTab.setText(R.string.all_apps_label);
+                personalTab.setContentDescription(getContext().getString(R.string.all_apps_label));
+                personalTab.setAllCaps(false);
+                FontManager.INSTANCE.get(getContext()).setCustomFont(personalTab, R.id.font_button);
+            }
+            if (mHasWorkApps) {
+                Button workTab = findViewById(R.id.tab_work);
+                if (workTab != null) {
+                    workTab.setText(R.string.all_apps_work_tab);
+                    workTab.setContentDescription(
+                            getContext().getString(R.string.all_apps_work_tab));
+                    workTab.setAllCaps(false);
+                    FontManager.INSTANCE.get(getContext()).setCustomFont(workTab, R.id.font_button);
+                }
+            }
+            if (mHeader != null && mHeader.getTabLayout().isScrollableCustomTabs()) {
+                PersonalWorkSlidingTabStrip tabStrip = mHeader.getTabLayout();
+                for (DrawerTab tab : mCustomDrawerTabs) {
+                    tabStrip.updateTabTitle(tab.getId(), tab.getName());
+                }
+            }
         }
     }
 

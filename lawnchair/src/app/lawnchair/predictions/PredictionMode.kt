@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.prediction.AppPredictionManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.android.launcher3.R
 
@@ -34,10 +36,17 @@ object SystemPredictor : PredictionMode(R.string.prediction_mode_system) {
     override fun toString() = "system"
 
     override fun isAvailable(context: Context): Boolean {
-        if (context.getSystemService(AppPredictionManager::class.java) == null) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        if (!AppPredictionCompat.isAvailable(context)) return false
         return context.checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) ==
             PackageManager.PERMISSION_GRANTED // Intended, it needs to be granted through ADB/System only, not through special app appops.
     }
+}
+
+@RequiresApi(Build.VERSION_CODES.Q)
+private object AppPredictionCompat {
+    fun isAvailable(context: Context): Boolean =
+        context.getSystemService(AppPredictionManager::class.java) != null
 }
 
 object LawnchairPredictor : PredictionMode(R.string.prediction_mode_lawnchair) {

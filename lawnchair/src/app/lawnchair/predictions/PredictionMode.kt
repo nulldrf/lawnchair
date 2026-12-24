@@ -45,8 +45,7 @@ object SystemPredictor : PredictionMode(R.string.prediction_mode_system) {
 
 @RequiresApi(Build.VERSION_CODES.Q)
 private object AppPredictionCompat {
-    fun isAvailable(context: Context): Boolean =
-        context.getSystemService(AppPredictionManager::class.java) != null
+    fun isAvailable(context: Context): Boolean = context.getSystemService(AppPredictionManager::class.java) != null
 }
 
 object LawnchairPredictor : PredictionMode(R.string.prediction_mode_lawnchair) {

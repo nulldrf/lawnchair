@@ -171,13 +171,11 @@ class AppCloseOverlayView(
         endCornerRadius = max(1f, targetRect.width()) / 2f
 
         val useTaskbarHotseatParams = dp.isTaskbarPresent && isInHotseat
-        val anim = RectFSpringAnim(
-            if (useTaskbarHotseatParams) {
-                TaskbarHotseatSpringConfig(launcher, startRect, targetRect)
-            } else {
-                DefaultSpringConfig(launcher, dp, startRect, targetRect)
-            },
-        )
+        val anim = if (useTaskbarHotseatParams) {
+            RectFSpringAnim(TaskbarHotseatSpringConfig(launcher, startRect, targetRect))
+        } else {
+            RectFSpringAnim(DefaultSpringConfig(launcher, dp, startRect, targetRect))
+        }
         springAnim = anim
 
         val fiv = floatingIconView

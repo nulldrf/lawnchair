@@ -505,7 +505,7 @@ public class RectFSpringAnim extends ReleaseCheck {
         default void onCancel() { }
     }
 
-    private abstract static class SpringConfig {
+    public abstract static class SpringConfig {
         protected RectF startRect;
         protected RectF targetRect;
         protected @Tracking int tracking;

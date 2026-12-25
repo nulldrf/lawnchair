@@ -38,6 +38,7 @@ import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.color.ColorMode
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
+import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.AppOpenAnimationPreference
 import app.lawnchair.ui.preferences.components.FeedPreference
 import app.lawnchair.ui.preferences.components.GestureHandlerPreference
@@ -165,11 +166,14 @@ fun HomeScreenPreferences(
             }
         }
         if (hasMotionSensor) {
+            val navController = LocalNavController.current
+            val panToMoveEnabledAdapter = prefs2.panToMoveEnabled.getAdapter()
             PreferenceGroup {
                 ScrollAnchor(ScrollKeys.HOME_PAN_TO_MOVE, scrollState) {
-                    NavigationActionPreference(
+                    SwitchPreference(
+                        adapter = panToMoveEnabledAdapter,
                         label = stringResource(id = R.string.pan_to_move_icon_label),
-                        destination = HomeScreenTiltToSwitchPages,
+                        onClick = { navController.navigate(HomeScreenTiltToSwitchPages) },
                     )
                 }
             }

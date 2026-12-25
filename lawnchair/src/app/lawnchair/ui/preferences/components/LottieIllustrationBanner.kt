@@ -48,8 +48,6 @@ fun LottieIllustrationBanner(
 
     val primaryColor = colorScheme.primary.toArgb()
     val softColor = colorScheme.primaryContainer.toArgb()
-    val midColor = colorScheme.primary.copy(alpha = 0.50f).toArgb()
-    val sceneryColor = colorScheme.primary.copy(alpha = 0.30f).toArgb()
     val bodyColor = colorScheme.surfaceContainerLowest.toArgb()
     val frameColor = colorScheme.outlineVariant.toArgb()
     val screenColor = colorScheme.surface.toArgb()
@@ -68,8 +66,6 @@ fun LottieIllustrationBanner(
         lottieView,
         primaryColor,
         softColor,
-        midColor,
-        sceneryColor,
         bodyColor,
         frameColor,
         screenColor,
@@ -84,8 +80,8 @@ fun LottieIllustrationBanner(
         }
         bindColor("AccentPrimary", primaryColor)
         bindColor("AccentSoft", softColor)
-        bindColor("AccentMid", midColor)
-        bindColor("AccentScenery", sceneryColor)
+        bindColor("AccentMid", primaryColor)
+        bindColor("AccentScenery", primaryColor)
         bindColor("PhoneBody", bodyColor)
         bindColor("PhoneFrame", frameColor)
         bindColor("PhoneScreen", screenColor)
@@ -97,8 +93,16 @@ fun LottieIllustrationBanner(
     DisposableEffect(lifecycleOwner, lottieView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> lottieView.resumeAnimation()
+                Lifecycle.Event.ON_RESUME -> {
+                    if (!lottieView.isAnimating) {
+                        lottieView.playAnimation()
+                    } else {
+                        lottieView.resumeAnimation()
+                    }
+                }
+
                 Lifecycle.Event.ON_PAUSE -> lottieView.pauseAnimation()
+
                 else -> Unit
             }
         }

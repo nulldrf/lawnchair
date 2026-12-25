@@ -18,8 +18,10 @@ package app.lawnchair.ui.preferences.destinations
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -63,6 +65,7 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.smartspace.SmartspaceViewContainer
 import app.lawnchair.smartspace.model.LawnchairSmartspace
 import app.lawnchair.smartspace.model.SmartspaceCalendar
+import app.lawnchair.smartspace.model.SmartspaceCapitalization
 import app.lawnchair.smartspace.model.SmartspaceMode
 import app.lawnchair.smartspace.model.SmartspaceTimeFormat
 import app.lawnchair.smartspace.model.Smartspacer
@@ -79,6 +82,7 @@ import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
+import app.lawnchair.ui.preferences.components.controls.TextPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
@@ -89,8 +93,11 @@ import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollSt
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
 import app.lawnchair.util.OnPermissionRefreshEffect
+import app.lawnchair.util.createCustomDateTimeFormat
+import app.lawnchair.util.resolveCustomDateTimeLocale
 import com.android.launcher3.R
 import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
+import java.util.Date
 
 private const val ICON_PACK_REPO_URL =
     "https://github.com/breezy-weather/breezy-weather-icon-packs/blob/main/README.md"
@@ -622,38 +629,126 @@ fun SmartspaceDateAndTimePreferences(
     val calendar = calendarAdapter.state.value
     val supportCustomizationFormat = calendar.formatCustomizationSupport
 
+    Column(modifier = modifier) {
+        PreferenceGroup(
+            heading = stringResource(id = R.string.smartspace_date_and_time),
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            ExpandAndShrink(visible = supportCustomizationFormat) {
+                ScrollAnchor(ScrollKeys.SS_DATE, scrollState) {
+                    SwitchPreference(
+                        adapter = showDateAdapter,
+                        label = stringResource(id = R.string.smartspace_date),
+                        enabled = if (showDateAdapter.state.value) !calendarHasMinimumContent else true,
+                    )
+                }
+            }
+            ExpandAndShrink(visible = showDateAdapter.state.value || !supportCustomizationFormat) {
+                ScrollAnchor(ScrollKeys.SS_CALENDAR, scrollState) {
+                    SmartspaceCalendarPreference()
+                }
+            }
+            ExpandAndShrink(visible = supportCustomizationFormat) {
+                ScrollAnchor(ScrollKeys.SS_TIME, scrollState) {
+                    SwitchPreference(
+                        adapter = showTimeAdapter,
+                        label = stringResource(id = R.string.smartspace_time),
+                        enabled = if (showTimeAdapter.state.value) !calendarHasMinimumContent else true,
+                    )
+                }
+            }
+            ExpandAndShrink(visible = supportCustomizationFormat && showTimeAdapter.state.value) {
+                ScrollAnchor(ScrollKeys.SS_TIME_FORMAT, scrollState) {
+                    SmartspaceTimeFormatPreference()
+                }
+            }
+        }
+
+        ExpandAndShrink(visible = calendar is SmartspaceCalendar.Custom) {
+            SmartspaceCustomDateTimePreference()
+        }
+    }
+}
+
+private fun formatCustomSkeleton(
+    context: Context,
+    pattern: String,
+    localeTag: String,
+    capitalization: SmartspaceCapitalization,
+): String {
+    if (pattern.isBlank()) {
+        return context.getString(R.string.smartspace_custom_datetime_invalid_format_warning_description)
+    }
+    return try {
+        val locale = resolveCustomDateTimeLocale(localeTag)
+        val formatter = createCustomDateTimeFormat(pattern, localeTag)
+        capitalization.applyTo(formatter.format(Date()), locale)
+    } catch (t: Throwable) {
+        Log.w("SmartspacePreferences", "Invalid custom datetime format '$pattern': ${t.message}", t)
+        context.getString(R.string.smartspace_custom_datetime_invalid_format_warning_description)
+    }
+}
+
+@Composable
+fun SmartspaceCustomDateTimePreference(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val prefs2 = preferenceManager2()
+    val customFormatAdapter = prefs2.smartspaceCustomDateTime.getAdapter()
+    val customLocaleAdapter = prefs2.smartspaceCustomDateTimeLocale.getAdapter()
+    val capitalizationAdapter = prefs2.smartspaceCustomDateTimeCapitalization.getAdapter()
+    val defaultFormat = stringResource(id = R.string.smartspace_icu_date_pattern_custom_wday_month_day_no_year)
+    val defaultLocaleLabel = stringResource(id = R.string.smartspace_capitalization_default)
+    val capitalizationEntries = remember {
+        SmartspaceCapitalization.values().map {
+            ListPreferenceEntry(it) { stringResource(id = it.nameResourceId) }
+        }
+    }
+
     PreferenceGroup(
-        heading = stringResource(id = R.string.smartspace_date_and_time),
-        modifier = modifier.padding(top = 8.dp),
+        heading = stringResource(id = R.string.smartspace_custom_date_header),
+        modifier = modifier,
     ) {
-        ExpandAndShrink(visible = supportCustomizationFormat) {
-            ScrollAnchor(ScrollKeys.SS_DATE, scrollState) {
-                SwitchPreference(
-                    adapter = showDateAdapter,
-                    label = stringResource(id = R.string.smartspace_date),
-                    enabled = if (showDateAdapter.state.value) !calendarHasMinimumContent else true,
+        TextPreference(
+            adapter = customFormatAdapter,
+            label = stringResource(id = R.string.smartspace_datetime_custom_format),
+            description = { value -> value.ifBlank { defaultFormat } },
+            fieldOverline = { pattern ->
+                val preview = formatCustomSkeleton(
+                    context = context,
+                    pattern = pattern,
+                    localeTag = customLocaleAdapter.state.value,
+                    capitalization = capitalizationAdapter.state.value,
                 )
-            }
-        }
-        ExpandAndShrink(visible = supportCustomizationFormat && showDateAdapter.state.value) {
-            ScrollAnchor(ScrollKeys.SS_CALENDAR, scrollState) {
-                SmartspaceCalendarPreference()
-            }
-        }
-        ExpandAndShrink(visible = supportCustomizationFormat) {
-            ScrollAnchor(ScrollKeys.SS_TIME, scrollState) {
-                SwitchPreference(
-                    adapter = showTimeAdapter,
-                    label = stringResource(id = R.string.smartspace_time),
-                    enabled = if (showTimeAdapter.state.value) !calendarHasMinimumContent else true,
+                Text(
+                    text = stringResource(id = R.string.smartspace_custom_datetime_preview, preview),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        }
-        ExpandAndShrink(visible = supportCustomizationFormat && showTimeAdapter.state.value) {
-            ScrollAnchor(ScrollKeys.SS_TIME_FORMAT, scrollState) {
-                SmartspaceTimeFormatPreference()
-            }
-        }
+            },
+        )
+        TextPreference(
+            adapter = customLocaleAdapter,
+            label = stringResource(id = R.string.smartspace_datetime_custom_locale),
+            description = { value -> value.ifBlank { defaultLocaleLabel } },
+            fieldOverline = { localeTag ->
+                val preview = formatCustomSkeleton(
+                    context = context,
+                    pattern = customFormatAdapter.state.value,
+                    localeTag = localeTag,
+                    capitalization = capitalizationAdapter.state.value,
+                )
+                Text(
+                    text = stringResource(id = R.string.smartspace_custom_datetime_preview, preview),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        )
+        ListPreference(
+            adapter = capitalizationAdapter,
+            entries = capitalizationEntries,
+            label = stringResource(id = R.string.smartspace_datetime_custom_capitalization),
+        )
     }
 }
 

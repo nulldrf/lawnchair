@@ -50,6 +50,7 @@ import app.lawnchair.qsb.providers.QsbSearchProvider
 import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
 import app.lawnchair.search.algorithms.engine.provider.web.WebSearchProvider
 import app.lawnchair.smartspace.model.SmartspaceCalendar
+import app.lawnchair.smartspace.model.SmartspaceCapitalization
 import app.lawnchair.smartspace.model.SmartspaceMode
 import app.lawnchair.smartspace.model.SmartspaceTimeFormat
 import app.lawnchair.smartspace.provider.weather.TemperatureUnit
@@ -93,6 +94,7 @@ import com.google.android.msdl.domain.MSDLPlayer
 import com.patrykmichalik.opto.core.PreferenceManager
 import com.patrykmichalik.opto.core.firstBlocking
 import com.patrykmichalik.opto.core.setBlocking
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1118,6 +1120,25 @@ class PreferenceManager2 @Inject constructor(
         key = stringPreferencesKey(name = "smartspace_calendar"),
         defaultValue = SmartspaceCalendar.fromString(context.getString(R.string.config_default_smart_space_calendar)),
         parse = { SmartspaceCalendar.fromString(it) },
+        save = { it.toString() },
+    )
+
+    val smartspaceCustomDateTime = preference(
+        key = stringPreferencesKey(name = "smartspace_custom_datetime"),
+        defaultValue = context.getString(R.string.smartspace_icu_date_pattern_custom_wday_month_day_no_year),
+    )
+
+    val smartspaceCustomDateTimeLocale = preference(
+        key = stringPreferencesKey(name = "smartspace_custom_datetime_locale"),
+        defaultValue = Locale.getDefault().toLanguageTag(),
+    )
+
+    val smartspaceCustomDateTimeCapitalization = preference(
+        key = stringPreferencesKey(name = "smartspace_custom_datetime_capitalization"),
+        defaultValue = SmartspaceCapitalization.fromString(
+            context.getString(R.string.config_default_smartspace_capitalization),
+        ),
+        parse = { SmartspaceCapitalization.fromString(it) },
         save = { it.toString() },
     )
 

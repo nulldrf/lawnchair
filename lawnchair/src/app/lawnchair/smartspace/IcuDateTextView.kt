@@ -8,12 +8,16 @@ import android.icu.text.DisplayContext
 import android.os.SystemClock
 import android.text.format.DateFormat.is24HourFormat
 import android.util.AttributeSet
+import android.util.Log
 import android.view.View
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.smartspace.model.SmartspaceCalendar
+import app.lawnchair.smartspace.model.SmartspaceCapitalization
 import app.lawnchair.smartspace.model.SmartspaceTimeFormat
 import app.lawnchair.util.broadcastReceiverFlow
+import app.lawnchair.util.createCustomDateTimeFormat
 import app.lawnchair.util.repeatOnAttached
+import app.lawnchair.util.resolveCustomDateTimeLocale
 import app.lawnchair.util.subscribeBlocking
 import com.android.launcher3.R
 import java.util.Locale
@@ -31,6 +35,7 @@ class IcuDateTextView @JvmOverloads constructor(
     private val prefs = PreferenceManager2.getInstance(context)
     private var calendar: SmartspaceCalendar? = null
     private lateinit var dateTimeOptions: DateTimeOptions
+    private var customDateTimeOptions = CustomDateTimeOptions()
     private var formatterFunction: FormatterFunction? = null
     private val ticker = this::onTimeTick
 
@@ -38,12 +43,15 @@ class IcuDateTextView @JvmOverloads constructor(
         repeatOnAttached {
             val calendarFlow = prefs.smartspaceCalendar.get()
             val optionsFlow = DateTimeOptions.fromPrefs(prefs)
-            combine(calendarFlow, optionsFlow) { calendar, options -> calendar to options }
-                .subscribeBlocking(this) {
-                    calendar = it.first
-                    dateTimeOptions = it.second
-                    onTimeChanged(true)
-                }
+            val customOptionsFlow = CustomDateTimeOptions.fromPrefs(prefs)
+            combine(calendarFlow, optionsFlow, customOptionsFlow) { calendar, options, customOptions ->
+                Triple(calendar, options, customOptions)
+            }.subscribeBlocking(this) { (newCalendar, newOptions, newCustomOptions) ->
+                calendar = newCalendar
+                dateTimeOptions = newOptions
+                customDateTimeOptions = newCustomOptions
+                onTimeChanged(true)
+            }
 
             val intentFilter = IntentFilter()
             intentFilter.addAction(Intent.ACTION_TIME_CHANGED)
@@ -57,7 +65,7 @@ class IcuDateTextView @JvmOverloads constructor(
     private fun onTimeChanged(updateFormatter: Boolean) {
         // When both date and time are disabled, hide entirely so the weather row
         // moves to the top of the RelativeLayout (layout_below of a GONE view = top).
-        if (!dateTimeOptions.showDate && !dateTimeOptions.showTime) {
+        if (calendar != SmartspaceCalendar.Custom && !dateTimeOptions.showDate && !dateTimeOptions.showTime) {
             visibility = View.GONE
             text = ""
             formatterFunction = null
@@ -99,10 +107,30 @@ class IcuDateTextView @JvmOverloads constructor(
             SmartspaceCalendar.Hijri -> createHijriFormatter()
             SmartspaceCalendar.Persian -> createPersianFormatter()
             SmartspaceCalendar.Lunar -> createLunarFormatter()
+            SmartspaceCalendar.Custom -> createCustomFormatter()
             else -> createGregorianFormatter()
         }
         formatterFunction = formatter
         return formatter
+    }
+
+    private fun createCustomFormatter(): FormatterFunction {
+        val (format, localeTag, capitalization) = customDateTimeOptions
+
+        if (format.isBlank()) {
+            return createGregorianFormatter()
+        }
+
+        return try {
+            val locale = resolveCustomDateTimeLocale(localeTag)
+            val formatter = createCustomDateTimeFormat(format, localeTag)
+            { timeMillis ->
+                capitalization.applyTo(formatter.format(timeMillis), locale)
+            }
+        } catch (t: Throwable) {
+            Log.w("IcuDateTextView", "Custom formatter falling back to Gregorian: ${t.message}", t)
+            createGregorianFormatter()
+        }
     }
 
     private fun createHijriFormatter(): FormatterFunction {
@@ -273,6 +301,22 @@ data class DateTimeOptions(
             prefs.smartspaceTimeFormat.get(),
         ) { showDate, showTime, timeFormat ->
             DateTimeOptions(showDate, showTime, timeFormat)
+        }
+    }
+}
+
+data class CustomDateTimeOptions(
+    val format: String = "",
+    val localeTag: String = "",
+    val capitalization: SmartspaceCapitalization = SmartspaceCapitalization.Default,
+) {
+    companion object {
+        fun fromPrefs(prefs: PreferenceManager2) = combine(
+            prefs.smartspaceCustomDateTime.get(),
+            prefs.smartspaceCustomDateTimeLocale.get(),
+            prefs.smartspaceCustomDateTimeCapitalization.get(),
+        ) { format, localeTag, capitalization ->
+            CustomDateTimeOptions(format, localeTag, capitalization)
         }
     }
 }

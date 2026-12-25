@@ -16,13 +16,14 @@ sealed class SmartspaceCalendar(@StringRes val nameResourceId: Int, val formatCu
             "persian" -> Persian
             "lunar" -> Lunar
             "hijri" -> Hijri
+            "custom" -> Custom
             else -> Gregorian
         }
 
         /**
          * @return The list of all calendars.
          */
-        fun values() = listOf(Gregorian, Hijri, Persian, Lunar)
+        fun values() = listOf(Gregorian, Hijri, Persian, Lunar, Custom)
     }
 
     object Gregorian : SmartspaceCalendar(nameResourceId = R.string.smartspace_calendar_gregorian) {
@@ -40,5 +41,12 @@ sealed class SmartspaceCalendar(@StringRes val nameResourceId: Int, val formatCu
 
     object Lunar : SmartspaceCalendar(nameResourceId = R.string.smartspace_calendar_lunar) {
         override fun toString() = "lunar"
+    }
+
+    object Custom : SmartspaceCalendar(
+        nameResourceId = R.string.smartspace_calendar_custom,
+        formatCustomizationSupport = false,
+    ) {
+        override fun toString() = "custom"
     }
 }

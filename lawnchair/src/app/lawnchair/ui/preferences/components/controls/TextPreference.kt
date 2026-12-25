@@ -1,6 +1,9 @@
 package app.lawnchair.ui.preferences.components.controls
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +37,7 @@ fun TextPreference(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     description: (String) -> String? = { it },
+    fieldOverline: (@Composable (String) -> Unit)? = null,
 ) {
     val value = adapter.state.value
     TextPreference(
@@ -43,6 +47,7 @@ fun TextPreference(
         description = description,
         enabled = enabled,
         modifier = modifier,
+        fieldOverline = fieldOverline,
     )
 }
 
@@ -54,6 +59,7 @@ fun TextPreference(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     description: (String) -> String? = { it },
+    fieldOverline: (@Composable (String) -> Unit)? = null,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
     val bottomSheetHandler = bottomSheetHandler
@@ -71,6 +77,7 @@ fun TextPreference(
                         initialValue = value,
                         onDismissRequest = { bottomSheetHandler.hide() },
                         onConfirm = onChange,
+                        fieldOverline = fieldOverline,
                     )
                 }
             }
@@ -87,21 +94,26 @@ fun TextPreferenceDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (String) -> Unit,
     modifier: Modifier = Modifier,
+    fieldOverline: (@Composable (String) -> Unit)? = null,
 ) {
     var value by remember { mutableStateOf(initialValue) }
     ModalBottomSheetContent(
         modifier = modifier,
         title = { Text(text = title) },
         content = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                shape = MaterialTheme.shapes.large,
-                singleLine = true,
-            )
+            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                if (fieldOverline != null) {
+                    fieldOverline(value)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    singleLine = true,
+                )
+            }
         },
         dismissButton = {
             OutlinedButton(

@@ -24,13 +24,19 @@ import android.animation.ObjectAnimator
 import android.app.ActivityOptions
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Process
+import android.os.UserHandle
 import android.util.Pair
 import android.view.View
 import android.view.ViewGroup
+import app.lawnchair.LawnchairApp
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
+import app.lawnchair.views.AppCloseOverlayView
 import app.lawnchair.views.overlay.AppOpenAnimationType
+import app.lawnchair.views.overlay.FullScreenOverlayMode
+import app.lawnchair.views.showFullScreenOverlay
 import com.android.app.animation.Interpolators.AGGRESSIVE_EASE
 import com.android.app.animation.Interpolators.EXAGGERATED_EASE
 import com.android.app.animation.Interpolators.LINEAR
@@ -44,6 +50,7 @@ import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.FastBitmapDrawable
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.shortcuts.DeepShortcutView
 import com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE
@@ -68,6 +75,11 @@ class LawnchairAppTransitionController(
     private var cachedTypeKey: AppOpenAnimationType? = null
     private var cachedAnimationType: AnimationType = AnimationType.DefaultAnimation()
     private var prevScrimMultiplier: Float? = null
+
+    private var pendingClosePackage: String? = null
+    private var pendingCloseUser: UserHandle = Process.myUserHandle()
+    private var pendingCloseReady = false
+    private var activeCloseOverlay: AppCloseOverlayView? = null
 
     var floatingView: View? = null
         private set
@@ -95,6 +107,65 @@ class LawnchairAppTransitionController(
     fun playLaunchAnimation(v: View?, intent: Intent?) {
         if (!isLaunchingFromRecents(v)) {
             currentAnimationType().playLaunchAnimation(launcher, v, intent, this)
+        }
+    }
+
+    fun recordAppLaunch(v: View?, intent: Intent?, item: ItemInfo?) {
+        if (LawnchairApp.isRecentsEnabled || isLaunchingFromRecents(v)) return
+        val pkg = intent?.component?.packageName
+            ?: intent?.`package`
+            ?: item?.targetPackage
+        if (pkg.isNullOrEmpty() || pkg == launcher.packageName) return
+        pendingClosePackage = pkg
+        pendingCloseUser = item?.user ?: Process.myUserHandle()
+        pendingCloseReady = false
+    }
+
+    fun onLauncherStopped() {
+        activeCloseOverlay?.cancelImmediately()
+        activeCloseOverlay = null
+        if (pendingClosePackage != null) {
+            pendingCloseReady = true
+        }
+    }
+
+    fun consumePendingAppClose() {
+        pendingClosePackage = null
+        pendingCloseReady = false
+    }
+
+    fun playCloseAnimationIfPending() {
+        if (LawnchairApp.isRecentsEnabled || !pendingCloseReady) return
+
+        val pkg = pendingClosePackage
+        val user = pendingCloseUser
+        consumePendingAppClose()
+
+        val mode = prefs2.closingAppOverlay.firstCached()
+        if (mode == FullScreenOverlayMode.NONE) return
+        if (!launcher.isInState(LauncherState.NORMAL)) return
+
+        activeCloseOverlay?.cancelImmediately()
+        activeCloseOverlay = null
+
+        val endView = pkg?.let {
+            launcher.getFirstHomeElementForAppClose(null, it, user)
+        }
+
+        when (mode) {
+            FullScreenOverlayMode.LAUNCHER3 -> {
+                activeCloseOverlay = AppCloseOverlayView.show(launcher, endView) {
+                    activeCloseOverlay = null
+                }
+            }
+
+            FullScreenOverlayMode.SUCK_IN,
+            FullScreenOverlayMode.FADE_IN,
+            -> {
+                launcher.showFullScreenOverlay(endView = endView)
+            }
+
+            FullScreenOverlayMode.NONE -> Unit
         }
     }
 

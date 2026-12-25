@@ -18,6 +18,7 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.tokens.ColorTokens
@@ -198,15 +199,24 @@ fun Activity.showFullScreenOverlay(
     durationIn: Long = 200,
     durationOut: Long = 500,
     rootView: ViewGroup? = null,
-    endView: View,
-    onOverlayReady: () -> Unit,
+    endView: View? = null,
+    onOverlayReady: () -> Unit = {},
 ) {
     val pref2 = PreferenceManager2.getInstance(this)
     val animationMode = pref2.closingAppOverlay.firstCached()
+    if (animationMode == FullScreenOverlayMode.NONE) {
+        onOverlayReady()
+        return
+    }
+    if (animationMode == FullScreenOverlayMode.LAUNCHER3 && this is LawnchairLauncher) {
+        AppCloseOverlayView.show(this, endView, onOverlayReady)
+        return
+    }
+
     val overlayView = FullScreenOverlayView(this)
     val targetRoot = rootView ?: window.decorView.findViewById(android.R.id.content)
 
-    overlayView.pointyEndView(endView)
+    endView?.let { overlayView.pointyEndView(it) }
     targetRoot?.addView(overlayView)
 
     when (animationMode) {
@@ -216,7 +226,9 @@ fun Activity.showFullScreenOverlay(
             }
         }
 
-        FullScreenOverlayMode.SUCK_IN -> {
+        FullScreenOverlayMode.SUCK_IN,
+        FullScreenOverlayMode.LAUNCHER3,
+        -> {
             overlayView.suckAnimation(durationOut) {
                 onOverlayReady()
             }

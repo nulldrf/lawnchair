@@ -398,6 +398,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         if (!LawnchairApp.isRecentsEnabled && preferenceManager2.enableGnc.firstCached()) {
             val gnc = GestureNavContract.fromIntent(intent)
             if (gnc != null) {
+                appTransitionController.consumePendingAppClose()
                 AbstractFloatingView.closeOpenViews(
                     this,
                     false,
@@ -512,6 +513,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         val wasResumed = hasBeenResumed()
         val callbacks = super.startActivitySafely(v, intent, item)
         if (callbacks != null && wasResumed) {
+            appTransitionController.recordAppLaunch(v, intent, item)
             appTransitionController.playLaunchAnimation(v, intent)
         }
         return callbacks
@@ -581,6 +583,8 @@ class LawnchairLauncher : QuickstepLauncher() {
             if (!iconPackReloadInProgress) {
                 scheduleIconPackOverlayDismiss()
             }
+        } else if (!LawnchairApp.isRecentsEnabled) {
+            appTransitionController.playCloseAnimationIfPending()
         }
 
         dragLayer.viewTreeObserver.addOnDrawListener(
@@ -623,6 +627,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onStop() {
         super.onStop()
+        appTransitionController.onLauncherStopped()
         cancelFrozenRendererCheck()
         // Cancel any pending debounced recreate — this activity is stopping, so
         // there is no point recreating it. If the theme change is still relevant,

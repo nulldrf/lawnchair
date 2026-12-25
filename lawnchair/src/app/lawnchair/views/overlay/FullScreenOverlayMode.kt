@@ -5,11 +5,12 @@ import com.android.launcher3.R
 
 /**
  * Controls the overlay/animation shown when closing an app (returning to launcher).
- * Used primarily in the Gesture Navigation Contract (GNC) path when the user
- * swipes back and the app thumbnail animates back to the launcher icon.
+ * Works standalone on Home return across all OEMs (without Quickstep or GestureNavContract)
+ * and also serves as the optional overlay when GestureNavContract is active.
  */
 enum class FullScreenOverlayMode(val value: String, @StringRes val labelRes: Int) {
     NONE("none", R.string.overlay_none),
+    LAUNCHER3("launcher3", R.string.overlay_launcher3),
     FADE_IN("fade_in", R.string.overlay_fade_in),
     SUCK_IN("suck_in", R.string.overlay_suck_in),
     ;

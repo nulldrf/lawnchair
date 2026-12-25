@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 
 val overlayOptions = listOf(
     FullScreenOverlayMode.NONE,
+    FullScreenOverlayMode.LAUNCHER3,
     FullScreenOverlayMode.SUCK_IN,
     FullScreenOverlayMode.FADE_IN,
 )

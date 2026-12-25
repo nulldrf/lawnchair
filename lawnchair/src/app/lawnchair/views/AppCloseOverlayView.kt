@@ -220,7 +220,7 @@ class AppCloseOverlayView(
             },
         )
 
-        anim.addAnimatorListener(forEndCallback { cleanup() })
+        anim.addAnimatorListener(forEndCallback(Runnable { cleanup() }))
 
         // Seed initial frame before first draw so there is no blank flash.
         currentRect.set(startRect)

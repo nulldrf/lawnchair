@@ -125,7 +125,8 @@ public class ModelUtils {
 
         String launchPackage = launchIntent.getComponent() == null
                 ? launchIntent.getPackage() : launchIntent.getComponent().getPackageName();
-        if (!TextUtils.isEmpty(launchPackage)) {
+        if (!TextUtils.isEmpty(launchPackage)
+                && !app.lawnchair.icons.ShortcutCustomizationHelper.isShortcutBadgeHidden(context)) {
             IconCache iconCache = LauncherAppState.getInstance(context).getIconCache();
             BitmapInfo baseIconInfo = iconInfo;
             try {

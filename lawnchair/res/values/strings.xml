@@ -998,6 +998,8 @@
     <string name="home_screen_icon_text_color_description">Color applied to app icon labels on the home screen</string>
 
     <string name="home_screen_two_line_label">Two-line labels</string>
+    <string name="hide_shortcut_badges_label">Hide shortcut badges</string>
+    <string name="hide_shortcut_badges_description">Remove the parent app badge from shortcut icons</string>
     <string name="dock_two_line_label">Two-line labels</string>
 
     <string name="wallpaper_scrolling_label">Scroll wallpaper</string>

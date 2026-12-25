@@ -500,6 +500,7 @@ fun PreferencesDashboard(
     val homeScreenLabelsAdapterObj = prefs2.showIconLabelsOnHomeScreen.getAdapter()
     val homeScreenLabelsAdapter = homeScreenLabelsAdapterObj.state.value
     val twoLineHomeScreenAdapter = prefs2.twoLineHomeScreen.getAdapter()
+    val hideShortcutBadgesAdapter = prefs2.hideShortcutBadges.getAdapter()
     val overrideRepo = IconOverrideRepository.INSTANCE.get(context)
     val customIconsCount by remember { overrideRepo.observeCount() }.collectAsStateBlocking()
     val roundedWidgetsAdapter = prefs2.roundedWidgets.getAdapter()
@@ -751,6 +752,7 @@ fun PreferencesDashboard(
         h(stringResource(R.string.show_labels), "show labels app name home screen", ScrollKeys.HOME_SHOW_LABELS, toggle = homeScreenLabelsAdapterObj.toToggle())
         h(stringResource(R.string.label_size), "label size text size home screen", ScrollKeys.HOME_LABEL_SIZE, visible = homeScreenLabelsAdapter)
         h(stringResource(R.string.home_screen_two_line_label), "two line labels home screen", ScrollKeys.HOME_TWO_LINE, visible = homeScreenLabelsAdapter && !isPhoneLandscape, toggle = twoLineHomeScreenAdapter.toToggle())
+        h(stringResource(R.string.hide_shortcut_badges_label), "hide shortcut badges parent app icon clean remove", ScrollKeys.HOME_HIDE_SHORTCUT_BADGES, toggle = hideShortcutBadgesAdapter.toToggle())
         h(stringResource(R.string.reset_custom_icons), "reset custom icons overrides restore default", ScrollKeys.HOME_RESET_CUSTOM_ICONS, visible = customIconsCount > 0)
         h(stringResource(R.string.force_rounded_widgets), "rounded widgets corner radius", ScrollKeys.HOME_ROUNDED_WIDGETS, toggle = roundedWidgetsAdapter.toToggle())
         h(stringResource(R.string.allow_widget_overlap), "widget overlap allow", ScrollKeys.HOME_WIDGET_OVERLAP, toggle = allowWidgetOverlapAdapter.toToggle())

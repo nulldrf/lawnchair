@@ -697,6 +697,12 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    val hideShortcutBadges = preference(
+        key = booleanPreferencesKey(name = "hide_shortcut_badges"),
+        defaultValue = false,
+        onSet = { reloadHelper.reloadIcons() },
+    )
+
     val drawerIconSizeFactor = preference(
         key = floatPreferencesKey(name = "drawer_icon_size_factor"),
         defaultValue = resourceProvider.getFloat(R.dimen.config_default_drawer_icon_size_factor),

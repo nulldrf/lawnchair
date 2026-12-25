@@ -94,6 +94,7 @@ object ScrollKeys {
     const val HOME_SHOW_LABELS = "home.show_labels"
     const val HOME_LABEL_SIZE = "home.label_size"
     const val HOME_TWO_LINE = "home.two_line"
+    const val HOME_HIDE_SHORTCUT_BADGES = "home.hide_shortcut_badges"
     const val HOME_RESET_CUSTOM_ICONS = "home.reset_custom_icons"
     const val HOME_ROUNDED_WIDGETS = "home.rounded_widgets"
     const val HOME_WIDGET_OVERLAP = "home.widget_overlap"

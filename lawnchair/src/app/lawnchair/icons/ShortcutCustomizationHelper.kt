@@ -13,6 +13,7 @@ import app.lawnchair.data.webapp.WebAppRepository
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
 import app.lawnchair.icons.iconpack.CustomImageIconHelper
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.icons.BaseIconFactory.IconOptions
@@ -131,11 +132,16 @@ object ShortcutCustomizationHelper {
     }
 
     @JvmStatic
+    fun isShortcutBadgeHidden(context: Context): Boolean =
+        PreferenceManager2.getInstance(context).hideShortcutBadges.firstCached()
+
+    @JvmStatic
     fun shouldSkipShortcutBadge(
         context: Context,
         info: ItemInfoWithIcon,
         si: ShortcutInfo,
     ): Boolean {
+        if (isShortcutBadgeHidden(context)) return true
         if (LawnchairShortcutActivity.shouldSkipShortcutBadge(context, si)) return true
         if (WebAppRepository.INSTANCE.get(context)
                 .isInstalledWebApp(si.`package`, si.id, si.userHandle)
@@ -238,7 +244,9 @@ object ShortcutCustomizationHelper {
         if (customDrawable != null) {
             info.bitmap = createBitmapInfoFromDrawable(context, customDrawable, info.user)
         } else {
-            info.originalBitmap?.let { info.bitmap = it }
+            info.originalBitmap?.let {
+                info.bitmap = if (isShortcutBadgeHidden(context)) it.withBadgeInfo(null) else it
+            }
         }
     }
 

@@ -151,7 +151,10 @@ class WorkspaceItemProcessor(
 
         // LC-Note: Show badge for legacy shortcut when possible
         val launchPackage = intent.component?.packageName ?: intent.`package`
-        if (!launchPackage.isNullOrEmpty()) {
+        if (
+            !launchPackage.isNullOrEmpty() &&
+                !app.lawnchair.icons.ShortcutCustomizationHelper.isShortcutBadgeHidden(context)
+        ) {
             info.bitmap = info.bitmap.withBadgeInfo(
                 iconCache.getShortcutInfoBadge(launchPackage, c.user)
             )

@@ -354,6 +354,13 @@ fun HomeScreenPreferences(
                     )
                 }
             }
+            ScrollAnchor(ScrollKeys.HOME_HIDE_SHORTCUT_BADGES, scrollState) {
+                SwitchPreference(
+                    adapter = prefs2.hideShortcutBadges.getAdapter(),
+                    label = stringResource(id = R.string.hide_shortcut_badges_label),
+                    description = stringResource(id = R.string.hide_shortcut_badges_description),
+                )
+            }
         }
         val overrideRepo = IconOverrideRepository.INSTANCE.get(LocalContext.current)
         val customIconsCount by remember { overrideRepo.observeCount() }.collectAsStateBlocking()

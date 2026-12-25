@@ -45,4 +45,24 @@ object GoogleSansFlexVariableFont {
             FontAxes.OPTICAL_SIZE to opticalSize,
         )
     }
+
+    /**
+     * Resolves AOSP `variable-*` family [name] to its `(category, emphasized, weight)` tuple,
+     * or null when [name] is not a recognised role.
+     */
+    fun roleFor(name: String?): VariableRole? {
+        if (!isVariableFamily(name)) return null
+        var role = name!!.removePrefix(PREFIX)
+        val emphasized = role.endsWith(EMPHASIZED_SUFFIX)
+        if (emphasized) role = role.removeSuffix(EMPHASIZED_SUFFIX)
+        if (!opticalSizes.containsKey(role)) return null
+        val category = role.substringBefore('-')
+        return VariableRole(category, emphasized, weightFor(category, emphasized))
+    }
+
+    data class VariableRole(
+        val category: String,
+        val emphasized: Boolean,
+        val weight: Int,
+    )
 }

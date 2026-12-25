@@ -82,17 +82,34 @@ class FontManager @Inject constructor(
                 }
             }
 
-            val gsfAxes = GoogleSansFlexVariableFont.axesFor(fontFamily)
-            if (gsfAxes != null) {
-                val font = variableFonts.getOrPut(fontFamily!!) {
-                    fontCache.googleSansFlexVariable(gsfAxes)
-                }
-                applyFont(textView, font)
+            if (fontType != -1) {
+                setCustomFont(textView, fontType, fontWeight)
                 return
             }
 
-            if (fontType != -1) {
-                setCustomFont(textView, fontType, fontWeight)
+            val role = GoogleSansFlexVariableFont.roleFor(fontFamily)
+            if (role != null) {
+                val prefs = PreferenceManager2.getInstance(context)
+                if (prefs.enableFontSelection.firstCached()) {
+                    val mappedType = when (role.category) {
+                        "display", "headline" -> R.id.font_heading
+                        "title" -> if (role.emphasized) R.id.font_heading_medium else R.id.font_heading
+                        "body" -> if (role.emphasized) R.id.font_body_medium else R.id.font_body
+                        "label" -> if (role.emphasized) R.id.font_heading_medium else R.id.font_body_medium
+                        else -> R.id.font_body
+                    }
+                    val targetWeight = if (fontWeight != -1) fontWeight else role.weight
+                    setCustomFont(textView, mappedType, targetWeight)
+                    return
+                }
+                val gsfAxes = GoogleSansFlexVariableFont.axesFor(fontFamily)
+                if (gsfAxes != null) {
+                    val font = variableFonts.getOrPut(fontFamily!!) {
+                        fontCache.googleSansFlexVariable(gsfAxes)
+                    }
+                    applyFont(textView, font)
+                    return
+                }
             }
         } catch (_: Exception) {
         }

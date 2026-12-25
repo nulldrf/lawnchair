@@ -19,6 +19,7 @@ import app.lawnchair.util.getDisplayName
 import app.lawnchair.util.subscribeFiles
 import app.lawnchair.util.uiHelperHandler
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -282,8 +283,13 @@ class FontCache @Inject constructor(
         }
     }
 
-    class TTFFont(context: Context, private val file: File) : TypefaceFont(createTypeface(file)) {
+    class TTFFont(
+        context: Context,
+        private val file: File,
+        private val weight: Int = -1,
+    ) : TypefaceFont(createTypeface(file, weight)) {
 
+        private val appContext = context.applicationContext
         private val actualName: String = Uri.decode(file.name)
         override val isAvailable = typeface != null
         override val fullDisplayName: String = if (typeface == null) {
@@ -296,20 +302,36 @@ class FontCache @Inject constructor(
 
         fun delete() = file.delete()
 
+        override fun createWithWeight(weight: Int): Font {
+            if (weight <= 0 || typeface == null || this.weight == weight) return this
+            return if (Utilities.ATLEAST_P) {
+                TTFFont(appContext, file, weight)
+            } else {
+                super.createWithWeight(weight)
+            }
+        }
+
         override fun saveToJson(obj: JSONObject) {
             super.saveToJson(obj)
             obj.put(KEY_FONT_NAME, fullDisplayName)
         }
 
         override fun equals(other: Any?): Boolean {
-            return other is TTFFont && actualName == other.actualName
+            return other is TTFFont && actualName == other.actualName && weight == other.weight
         }
 
-        override fun hashCode() = actualName.hashCode()
+        override fun hashCode() = 31 * actualName.hashCode() + weight
 
         companion object {
 
-            fun createTypeface(file: File): Typeface? = runCatching { Typeface.createFromFile(file) }.getOrNull()
+            fun createTypeface(file: File, weight: Int = -1): Typeface? = runCatching {
+                val base = Typeface.createFromFile(file)
+                if (Utilities.ATLEAST_P && weight > 0) {
+                    Typeface.create(base, weight.coerceIn(1, 1000), base.isItalic)
+                } else {
+                    base
+                }
+            }.getOrNull()
 
             fun getFontsDir(context: Context): File {
                 return File(context.filesDir, "customFonts").apply { mkdirs() }
@@ -331,9 +353,10 @@ class FontCache @Inject constructor(
     class SystemFont(
         val family: String,
         val style: Int = Typeface.NORMAL,
-    ) : TypefaceFont(Typeface.create(family, style)) {
+        val weight: Int = -1,
+    ) : TypefaceFont(createSystemTypeface(family, style, weight)) {
 
-        private val hashCode = "SystemFont|$family|$style".hashCode()
+        private val hashCode = "SystemFont|$family|$style|$weight".hashCode()
 
         override val fullDisplayName = family
         override val composeFontFamily = FontFamily(typeface!!)
@@ -345,7 +368,7 @@ class FontCache @Inject constructor(
         }
 
         override fun equals(other: Any?): Boolean {
-            return other is SystemFont && family == other.family && style == other.style
+            return other is SystemFont && family == other.family && style == other.style && weight == other.weight
         }
 
         override fun hashCode(): Int {
@@ -353,13 +376,26 @@ class FontCache @Inject constructor(
         }
 
         override fun createWithWeight(weight: Int): Font {
-            if (weight >= 700) {
-                return SystemFont(family, Typeface.BOLD)
+            if (weight <= 0 || this.weight == weight) return this
+            return if (Utilities.ATLEAST_P) {
+                SystemFont(family, style, weight)
+            } else if (weight >= 700) {
+                SystemFont(family, Typeface.BOLD)
+            } else {
+                super.createWithWeight(weight)
             }
-            return super.createWithWeight(weight)
         }
 
         companion object {
+
+            private fun createSystemTypeface(family: String, style: Int, weight: Int): Typeface {
+                val base = Typeface.create(family, style)
+                return if (Utilities.ATLEAST_P && weight > 0) {
+                    Typeface.create(base, weight.coerceIn(1, 1000), base.isItalic)
+                } else {
+                    base
+                }
+            }
 
             @Keep
             @JvmStatic

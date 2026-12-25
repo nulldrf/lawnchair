@@ -223,7 +223,7 @@ class WallpaperService @Inject constructor(
         val seenChecksums = HashSet<String>()
         val valid = mutableListOf<Wallpaper>()
         for (item in raw) {
-            val fileExists = File(item.imagePath).exists()
+            val fileExists = File(item.imagePath).canRead()
             val checksum = item.checksum
             val isDuplicate = checksum != null && !seenChecksums.add(checksum)
             if (!fileExists || isDuplicate) {

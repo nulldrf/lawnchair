@@ -223,15 +223,12 @@ class LawnchairApp : LauncherApplication() {
         }
     }
 
-    fun cleanUpDatabases(activeDbName: String? = null) {
-        val idp = InvariantDeviceProfile.INSTANCE.get(this)
-        val dbName = idp.dbFile
-        val dbFile = getDatabasePath(dbName)
+    fun cleanUpDatabases(openDbName: String?) {
+        if (openDbName.isNullOrEmpty() || openDbName != InvariantDeviceProfile.INSTANCE.get(this).dbFile) return
+        val dbFile = getDatabasePath(openDbName)
         dbFile?.parentFile?.listFiles()?.forEach { file ->
             val name = file.name
-            val isIdpDb = name.startsWith(dbName)
-            val isActiveDb = activeDbName != null && name.startsWith(activeDbName)
-            if (name.startsWith("launcher") && !isIdpDb && !isActiveDb) {
+            if (name.startsWith("launcher") && !name.startsWith(openDbName)) {
                 file.delete()
             }
         }

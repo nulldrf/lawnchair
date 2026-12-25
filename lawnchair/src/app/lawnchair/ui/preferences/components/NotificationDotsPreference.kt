@@ -38,6 +38,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
+import app.lawnchair.preferences.PreferenceAdapter
+import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.util.OnPermissionRefreshEffect
 import com.android.launcher3.R
@@ -56,7 +58,24 @@ fun NotificationDotsPreference(
     enabled: Boolean,
     serviceEnabled: Boolean,
     modifier: Modifier = Modifier,
+    showDotsAdapter: PreferenceAdapter<Boolean>? = null,
 ) {
+    if (enabled && serviceEnabled && showDotsAdapter != null) {
+        SwitchPreference(
+            adapter = showDotsAdapter,
+            label = stringResource(id = R.string.notification_dots),
+            description = stringResource(
+                id = if (showDotsAdapter.state.value) {
+                    R.string.notification_dots_desc_on
+                } else {
+                    R.string.notification_dots_desc_off
+                },
+            ),
+            modifier = modifier,
+        )
+        return
+    }
+
     var showPermissionDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val showWarning = enabled && !serviceEnabled

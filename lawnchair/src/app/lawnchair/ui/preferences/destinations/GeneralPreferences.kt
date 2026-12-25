@@ -289,6 +289,8 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
 
         val notificationEnabled by remember { notificationDotsEnabled(context) }.collectAsStateWithLifecycle(initialValue = false)
         val serviceEnabled = notificationServiceEnabled()
+        val showNotificationDotsAdapter = prefs2.showNotificationDots.getAdapter()
+        val showNotificationDots = showNotificationDotsAdapter.state.value
         val showNotificationCountAdapter = prefs2.showNotificationCount.getAdapter()
         val showNotificationCount = showNotificationCountAdapter.state.value
         val dotColor = prefs2.notificationDotColor.asState().value
@@ -296,9 +298,13 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
 
         PreferenceGroup(heading = stringResource(id = R.string.notification_dots)) {
             ScrollAnchor(ScrollKeys.NOTIFICATION_DOTS, scrollState) {
-                NotificationDotsPreference(enabled = notificationEnabled, serviceEnabled = serviceEnabled)
+                NotificationDotsPreference(
+                    enabled = notificationEnabled,
+                    serviceEnabled = serviceEnabled,
+                    showDotsAdapter = showNotificationDotsAdapter,
+                )
             }
-            val canDisplayNotificationDot = notificationEnabled && serviceEnabled
+            val canDisplayNotificationDot = notificationEnabled && serviceEnabled && showNotificationDots
             ExpandAndShrink(visible = canDisplayNotificationDot) {
                 ScrollAnchor(ScrollKeys.NOTIFICATION_DOT_COLOR, scrollState) {
                     ColorPreference(preference = prefs2.notificationDotColor)

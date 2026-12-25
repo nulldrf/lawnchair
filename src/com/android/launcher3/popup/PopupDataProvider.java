@@ -45,6 +45,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
+import app.lawnchair.preferences2.PreferenceManager2;
+import com.patrykmichalik.opto.core.PreferenceCacheExtensionsKt;
+
 /**
  * Provides data for the popup menu that appears after long-clicking on apps.
  */
@@ -174,6 +177,10 @@ public class PopupDataProvider implements NotificationListener.NotificationsChan
     }
 
     public @Nullable DotInfo getDotInfoForItem(@NonNull ItemInfo info) {
+        if (!PreferenceCacheExtensionsKt.firstCached(
+                PreferenceManager2.INSTANCE.get(mContext.asContext()).getShowNotificationDots())) {
+            return null;
+        }
         if (!ShortcutUtil.supportsShortcuts(info)) {
             return null;
         }

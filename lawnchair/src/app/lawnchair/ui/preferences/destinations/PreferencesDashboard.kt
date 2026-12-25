@@ -439,7 +439,8 @@ fun PreferencesDashboard(
 
     val notificationEnabled by remember { notificationDotsEnabled(context) }.collectAsStateWithLifecycle(initialValue = false)
     val notificationServiceOn = notificationServiceEnabled()
-    val canDisplayNotificationDot = notificationEnabled && notificationServiceOn
+    val showNotificationDotsAdapter = prefs2.showNotificationDots.getAdapter()
+    val canDisplayNotificationDot = notificationEnabled && notificationServiceOn && showNotificationDotsAdapter.state.value
     val showNotificationCountAdapter = prefs2.showNotificationCount.getAdapter()
     val showNotificationCount = showNotificationCountAdapter.state.value
 
@@ -682,7 +683,12 @@ fun PreferencesDashboard(
         g(stringResource(R.string.accent_color), "color picker tint accent custom", ScrollKeys.ACCENT_COLOR)
         g(stringResource(R.string.color_style_label), "tonal spot vibrant expressive material you dynamic", ScrollKeys.COLOR_STYLE, visible = showColorStyle)
         g(stringResource(R.string.color_spec_label), "color spec 2021 2025 2026 expressive", ScrollKeys.COLOR_SPEC, visible = showColorSpec)
-        g(stringResource(R.string.notification_dots), "badge notification count dot", ScrollKeys.NOTIFICATION_DOTS)
+        g(
+            stringResource(R.string.notification_dots),
+            "badge notification count dot",
+            ScrollKeys.NOTIFICATION_DOTS,
+            toggle = if (notificationEnabled && notificationServiceOn) showNotificationDotsAdapter.toToggle() else null,
+        )
         g(stringResource(R.string.notification_dots_color), "notification dot badge color", ScrollKeys.NOTIFICATION_DOT_COLOR, visible = canDisplayNotificationDot)
         g(stringResource(R.string.show_notification_count), "notification badge number count", ScrollKeys.NOTIFICATION_COUNT, visible = canDisplayNotificationDot, toggle = showNotificationCountAdapter.toToggle())
         g(stringResource(R.string.notification_dots_text_color), "notification dot text count color", ScrollKeys.NOTIFICATION_DOT_TEXT_COLOR, visible = canDisplayNotificationDot && showNotificationCount)

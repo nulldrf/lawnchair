@@ -132,8 +132,7 @@ object ShortcutCustomizationHelper {
     }
 
     @JvmStatic
-    fun isShortcutBadgeHidden(context: Context): Boolean =
-        PreferenceManager2.getInstance(context).hideShortcutBadges.firstCached()
+    fun isShortcutBadgeHidden(context: Context): Boolean = PreferenceManager2.getInstance(context).hideShortcutBadges.firstCached()
 
     @JvmStatic
     fun shouldSkipShortcutBadge(

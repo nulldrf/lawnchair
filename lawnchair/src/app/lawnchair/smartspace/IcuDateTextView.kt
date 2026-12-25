@@ -121,15 +121,15 @@ class IcuDateTextView @JvmOverloads constructor(
             return createGregorianFormatter()
         }
 
-        return try {
+        try {
             val locale = resolveCustomDateTimeLocale(localeTag)
             val formatter = createCustomDateTimeFormat(format, localeTag)
-            { timeMillis ->
+            return { timeMillis ->
                 capitalization.applyTo(formatter.format(timeMillis), locale)
             }
         } catch (t: Throwable) {
             Log.w("IcuDateTextView", "Custom formatter falling back to Gregorian: ${t.message}", t)
-            createGregorianFormatter()
+            return createGregorianFormatter()
         }
     }
 

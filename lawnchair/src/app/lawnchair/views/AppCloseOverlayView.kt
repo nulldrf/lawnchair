@@ -201,7 +201,7 @@ class AppCloseOverlayView(
                         windowAlphaThreshold,
                     )
                     if (fiv != null) {
-                        cardAlpha = (1f - fadeProgress) * 0.90f
+                        cardAlpha = 1f - fadeProgress
                         fiv.update(
                             fadeProgress,
                             currentRectF,
@@ -211,7 +211,7 @@ class AppCloseOverlayView(
                             false,
                         )
                     } else {
-                        cardAlpha = (1f - progress) * 0.85f
+                        cardAlpha = 1f - progress
                     }
                     invalidate()
                 }
@@ -220,10 +220,11 @@ class AppCloseOverlayView(
 
         anim.addAnimatorListener(forEndCallback(Runnable { cleanup() }))
 
-        // Seed initial frame before first draw so there is no blank flash.
+        // Seed frame 0 immediately so neither the card nor FloatingIconView flashes at targetRect.
         currentRect.set(startRect)
         currentCornerRadius = startCornerRadius
-        cardAlpha = 0.90f
+        cardAlpha = 1f
+        fiv?.update(0f, startRect, 0f, windowAlphaThreshold, startCornerRadius, false)
 
         workspaceAnimator = createWorkspaceSettleAnimator()?.also { it.start() }
 
@@ -326,7 +327,7 @@ class AppCloseOverlayView(
     }
 
     companion object {
-        private const val START_CARD_SCALE = 0.92f
+        private const val START_CARD_SCALE = 1.0f
         private const val DEFAULT_WORKSPACE_START_SCALE = 0.92f
         private const val WORKSPACE_REVEAL_DURATION_MS = 500L
 

@@ -54,6 +54,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.shortcuts.DeepShortcutView
 import com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE
+import com.android.launcher3.views.FloatingIconView
 import com.android.quickstep.views.TaskView
 import kotlin.math.abs
 import kotlin.math.max
@@ -116,9 +117,20 @@ class LawnchairAppTransitionController(
             ?: intent?.`package`
             ?: item?.targetPackage
         if (pkg.isNullOrEmpty() || pkg == launcher.packageName) return
+        val user = item?.user ?: Process.myUserHandle()
         pendingClosePackage = pkg
-        pendingCloseUser = item?.user ?: Process.myUserHandle()
+        pendingCloseUser = user
         pendingCloseReady = false
+
+        // Pre-fetch the adaptive icon on MODEL_EXECUTOR now so FloatingIconView doesn't
+        // stay invisible for 1-2 frames on the very first close of this app.
+        if (prefs2.closingAppOverlay.firstCached() == FullScreenOverlayMode.LAUNCHER3) {
+            val homeView = launcher.getFirstHomeElementForAppClose(null, pkg, user)
+            val homeInfo = homeView?.tag as? ItemInfo
+            if (homeView != null && homeInfo != null) {
+                FloatingIconView.fetchIcon(launcher, homeView, homeInfo, false)
+            }
+        }
     }
 
     fun onLauncherStopped() {
@@ -169,7 +181,15 @@ class LawnchairAppTransitionController(
         }
     }
 
+    @Suppress("DEPRECATION")
     fun overrideResumeAnimation() {
+        if (!LawnchairApp.isRecentsEnabled &&
+            pendingCloseReady &&
+            prefs2.closingAppOverlay.firstCached() != FullScreenOverlayMode.NONE
+        ) {
+            launcher.overridePendingTransition(R.anim.no_anim_short, R.anim.fade_out_short)
+            return
+        }
         currentAnimationType().overrideResumeAnimation(launcher)
     }
 

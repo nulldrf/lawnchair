@@ -39,6 +39,7 @@ import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
+import app.lawnchair.ui.preferences.components.LottieIllustrationBanner
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.PermissionDialog
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
@@ -96,6 +97,8 @@ fun PredictionsPreferences(
             )
             return@PreferenceLayout
         }
+        LottieIllustrationBanner(resId = R.raw.anim_suggestions)
+
         val prefs2 = preferenceManager2()
         val enableGlobalPredictionAdapter = prefs2.enableGlobalPrediction.getAdapter()
 

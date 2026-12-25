@@ -57,6 +57,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.navigation.HomeScreenGrid
+import app.lawnchair.ui.preferences.navigation.HomeScreenTiltToSwitchPages
 import app.lawnchair.util.collectAsStateBlocking
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings
@@ -166,22 +167,10 @@ fun HomeScreenPreferences(
         if (hasMotionSensor) {
             PreferenceGroup {
                 ScrollAnchor(ScrollKeys.HOME_PAN_TO_MOVE, scrollState) {
-                    SwitchPreference(
-                        adapter = panToMoveEnabledAdapter,
+                    NavigationActionPreference(
                         label = stringResource(id = R.string.pan_to_move_icon_label),
-                        description = stringResource(id = R.string.pan_to_move_icon_description),
+                        destination = HomeScreenTiltToSwitchPages,
                     )
-                }
-                ExpandAndShrink(visible = panToMoveEnabledAdapter.state.value) {
-                    ScrollAnchor(ScrollKeys.HOME_PAN_TO_MOVE_SENSITIVITY, scrollState) {
-                        SliderPreference(
-                            adapter = panToMoveSensitivityAdapter,
-                            label = stringResource(id = R.string.pan_to_move_sensitivity_label),
-                            valueRange = 0f..1f,
-                            step = 0.05f,
-                            showAsPercentage = true,
-                        )
-                    }
                 }
             }
         }

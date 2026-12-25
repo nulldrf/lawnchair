@@ -164,6 +164,11 @@ data object HomeScreenPopupEditor : PreferenceRoute, PreferenceDeepLink {
     override val deepLink = "$URI/home-screen-popup-editor"
 }
 
+@Serializable
+data object HomeScreenTiltToSwitchPages : PreferenceRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/home-screen-tilt-to-switch-pages"
+}
+
 // Dock section routes
 @Serializable
 data object DockSearchProvider : PreferenceRoute, PreferenceDeepLink {

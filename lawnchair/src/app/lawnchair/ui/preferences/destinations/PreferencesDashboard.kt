@@ -174,6 +174,7 @@ import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
 import app.lawnchair.ui.preferences.navigation.GeneralThemedIcons
 import app.lawnchair.ui.preferences.navigation.Gestures
 import app.lawnchair.ui.preferences.navigation.HomeScreen
+import app.lawnchair.ui.preferences.navigation.HomeScreenTiltToSwitchPages
 import app.lawnchair.ui.preferences.navigation.Predictions
 import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
 import app.lawnchair.ui.preferences.navigation.PreferenceRoute
@@ -718,8 +719,8 @@ fun PreferencesDashboard(
         h(stringResource(R.string.gesture_double_tap), "double tap home screen gesture", ScrollKeys.HOME_DOUBLE_TAP)
         h(stringResource(R.string.infinite_scrolling_label), "loop pages wrap around infinite", ScrollKeys.INFINITE_SCROLLING, toggle = infiniteScrollingAdapter.toToggle())
         h(stringResource(R.string.always_show_page_indicator_label), "dot pagination page indicator dots always visible", ScrollKeys.HOME_ALWAYS_SHOW_PAGE_INDICATOR, toggle = alwaysShowPageIndicatorAdapter.toToggle())
-        h(stringResource(R.string.pan_to_move_icon_label), "tilt pan move icon across pages motion sensor", ScrollKeys.HOME_PAN_TO_MOVE, visible = hasMotionSensor, toggle = panToMoveEnabledAdapter.toToggle())
-        h(stringResource(R.string.pan_to_move_sensitivity_label), "tilt pan sensitivity motion sensor", ScrollKeys.HOME_PAN_TO_MOVE_SENSITIVITY, visible = hasMotionSensor && panToMoveEnabledAdapter.state.value)
+        h(stringResource(R.string.pan_to_move_icon_label), "tilt pan move icon across pages motion sensor", ScrollKeys.HOME_PAN_TO_MOVE, visible = hasMotionSensor, route = HomeScreenTiltToSwitchPages, toggle = panToMoveEnabledAdapter.toToggle())
+        h(stringResource(R.string.pan_to_move_sensitivity_label), "tilt pan sensitivity motion sensor", ScrollKeys.HOME_PAN_TO_MOVE_SENSITIVITY, visible = hasMotionSensor && panToMoveEnabledAdapter.state.value, route = HomeScreenTiltToSwitchPages, breadcrumb = "$labelHomeScreen › ${stringResource(R.string.pan_to_move_icon_label)}")
         h(stringResource(R.string.remove_all_views_from_home_screen), "clear home screen remove all views", ScrollKeys.HOME_CLEAR)
         h(stringResource(R.string.minus_one_enable), "feed google discover news enable show", ScrollKeys.HOME_FEED, toggle = if (feedAvailableState) enableFeedAdapter.toToggle() else null)
         h(stringResource(R.string.feed_provider), "feed provider google discover news source", ScrollKeys.HOME_FEED_PROVIDER, visible = feedAvailableState && enableFeedState)

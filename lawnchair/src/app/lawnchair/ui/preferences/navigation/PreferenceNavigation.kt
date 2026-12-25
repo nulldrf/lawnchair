@@ -60,6 +60,7 @@ import app.lawnchair.ui.preferences.destinations.SelectAppsForDrawerTab
 import app.lawnchair.ui.preferences.destinations.SelectIconPreference
 import app.lawnchair.ui.preferences.destinations.ShapePreference
 import app.lawnchair.ui.preferences.destinations.SmartspacePreferences
+import app.lawnchair.ui.preferences.destinations.TiltToSwitchPagesPreferences
 import app.lawnchair.ui.preferences.destinations.WallpaperPickerScreen
 import app.lawnchair.ui.preferences.destinations.icons.AdvancedIconPreferences
 import app.lawnchair.ui.preferences.destinations.icons.IconPackPreferences
@@ -175,6 +176,9 @@ fun PreferenceNavigation(
         composable<HomeScreenPopupEditor>(
             deepLinks = getDeepLink(HomeScreenPopupEditor),
         ) { LauncherPopupPreference() }
+        composable<HomeScreenTiltToSwitchPages>(
+            deepLinks = getDeepLink(HomeScreenTiltToSwitchPages),
+        ) { TiltToSwitchPagesPreferences() }
 
         composable<Dock>(
             deepLinks = getDeepLink(Dock),

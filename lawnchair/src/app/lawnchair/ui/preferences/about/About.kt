@@ -17,6 +17,7 @@
 package app.lawnchair.ui.preferences.about
 
 import android.content.Intent
+import android.os.SystemClock
 import android.widget.ImageView
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -327,6 +328,18 @@ fun About(
     }
 }
 
+private var logoAnimStartElapsedMs: Long = -1L
+
+private fun LottieAnimationView.syncContinuousProgress() {
+    val comp = composition ?: return
+    val durationMs = comp.duration.toLong().coerceAtLeast(1L)
+    val now = SystemClock.elapsedRealtime()
+    if (logoAnimStartElapsedMs < 0L) {
+        logoAnimStartElapsedMs = now
+    }
+    progress = ((now - logoAnimStartElapsedMs) % durationMs).toFloat() / durationMs.toFloat()
+}
+
 @Composable
 private fun LawnchairAnimatedLogo(
     modifier: Modifier = Modifier,
@@ -338,6 +351,10 @@ private fun LawnchairAnimatedLogo(
             setAnimation(R.raw.lawnchair_logo_anim)
             repeatCount = LottieDrawable.INFINITE
             scaleType = ImageView.ScaleType.CENTER_CROP
+            addLottieOnCompositionLoadedListener {
+                syncContinuousProgress()
+                resumeAnimation()
+            }
         }
     }
 
@@ -345,14 +362,12 @@ private fun LawnchairAnimatedLogo(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    lottieView.cancelAnimation()
-                    lottieView.progress = 0f
-                    lottieView.playAnimation()
+                    lottieView.syncContinuousProgress()
+                    lottieView.resumeAnimation()
                 }
 
                 Lifecycle.Event.ON_PAUSE -> {
-                    lottieView.cancelAnimation()
-                    lottieView.progress = 0f
+                    lottieView.pauseAnimation()
                 }
 
                 else -> Unit
@@ -361,8 +376,7 @@ private fun LawnchairAnimatedLogo(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            lottieView.cancelAnimation()
-            lottieView.progress = 0f
+            lottieView.pauseAnimation()
         }
     }
 

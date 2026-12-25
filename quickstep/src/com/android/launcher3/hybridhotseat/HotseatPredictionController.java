@@ -304,7 +304,9 @@ public class HotseatPredictionController implements DragController.DragListener,
 
     private void finishBinding(View view) {
         view.setOnLongClickListener(mPredictionLongClickListener);
-        ((CellLayoutLayoutParams) view.getLayoutParams()).canReorder = false;
+        if (view.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
+            lp.canReorder = false;
+        }
     }
 
     private void removeOutlineDrawings() {

@@ -21,13 +21,10 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Rect
+import android.graphics.PointF
 import android.graphics.RectF
-import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -35,26 +32,37 @@ import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.app.animation.Interpolators
-import com.android.launcher3.BubbleTextView
 import com.android.launcher3.CellLayout
+import com.android.launcher3.Flags.enableScalingRevealHomeAnimation
 import com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY
-import com.android.launcher3.QuickstepTransitionManager.CONTENT_SCALE_DURATION
-import com.android.launcher3.icons.BitmapInfo
+import com.android.launcher3.R
+import com.android.launcher3.Utilities
+import com.android.launcher3.anim.AnimatorListeners.forEndCallback
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
-import com.android.launcher3.views.FloatingIconView.getLocationBoundsForView
-import com.android.launcher3.views.FloatingIconViewCompanion.setPropertiesVisible
+import com.android.launcher3.util.DynamicResource
+import com.android.launcher3.views.FloatingIconView
+import com.android.launcher3.views.FloatingIconView.SHAPE_PROGRESS_DURATION
+import com.android.quickstep.util.RectFSpringAnim
+import com.android.quickstep.util.RectFSpringAnim.DefaultSpringConfig
+import com.android.quickstep.util.RectFSpringAnim.TaskbarHotseatSpringConfig
+import com.android.quickstep.util.ScalingWorkspaceRevealAnim
+import com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Hardware-accelerated, OEM-independent app-closing overlay that mimics Launcher3 Android 16's
- * morph-to-icon and workspace zoom-in settle when returning Home without Quickstep or
- * GestureNavContract.
+ * OEM-independent app-closing overlay that runs Launcher3 Android 16's actual
+ * [RectFSpringAnim] (decoupled 2D X/Y/scale physics springs), [FloatingIconView]
+ * (adaptive icon shape morphing), and [ScalingWorkspaceRevealAnim.SCALE_INTERPOLATOR]
+ * workspace reveal—using a soft tinted window card in place of Quickstep's
+ * `RemoteAnimationTarget.leash`.
  *
  * Guarantees:
- * - Never blocks touch input: any touch cancels immediately and passes through to the home screen.
- * - Never leaves a target icon stuck invisible or workspace scaled down: [cleanup] is idempotent
- *   and runs on end, cancel, touch, and detach.
- * - Zero per-frame outline/bitmap allocations: draws directly on a hardware-accelerated Canvas.
+ * - Works on any OEM (Samsung, Xiaomi, Oppo, OnePlus, etc.) without Quickstep or extra permissions.
+ * - Never blocks touch input: any touch fast-finishes immediately and passes through to Home.
+ * - Never leaves icons stuck invisible or workspace scaled down: [cleanup] is idempotent across
+ *   animation end, cancel, touch, and detach.
  */
 class AppCloseOverlayView(
     private val launcher: LawnchairLauncher,
@@ -65,25 +73,20 @@ class AppCloseOverlayView(
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
-    private val clipPath = Path()
     private val startRect = RectF()
-    private val endRect = RectF()
+    private val targetRect = RectF()
     private val currentRect = RectF()
-    private val iconBounds = Rect()
 
-    private var iconDrawable: Drawable? = null
-    private var hasTargetIcon = false
-    private var iconHidden = false
-    private var cleanedUp = false
+    private var floatingIconView: FloatingIconView? = null
+    private var springAnim: RectFSpringAnim? = null
+    private var workspaceAnimator: AnimatorSet? = null
+    private var scaledWorkspaceViews: List<View> = emptyList()
 
     private var startCornerRadius = 0f
     private var endCornerRadius = 0f
     private var currentCornerRadius = 0f
     private var cardAlpha = 0f
-    private var iconAlpha = 0f
-
-    private var activeAnimator: AnimatorSet? = null
-    private var scaledWorkspaceViews: List<View> = emptyList()
+    private var cleanedUp = false
 
     init {
         layoutParams = ViewGroup.LayoutParams(
@@ -93,7 +96,6 @@ class AppCloseOverlayView(
         isClickable = false
         isFocusable = false
         cardPaint.color = resolveCardColor()
-        startCornerRadius = WINDOW_CORNER_RADIUS_DP * resources.displayMetrics.density
     }
 
     private fun resolveCardColor(): Int {
@@ -107,20 +109,17 @@ class AppCloseOverlayView(
         }
     }
 
-    private fun resolveIconDrawable(view: View): Drawable? {
-        if (view is BubbleTextView && view.tag is ItemInfoWithIcon) {
-            val info = view.tag as ItemInfoWithIcon
-            val shouldTheme = view.shouldUseTheme()
-            val flags = if (shouldTheme) BitmapInfo.FLAG_THEMED else 0
-            return info.newIcon(launcher, flags, shouldTheme)
-        }
-        if (view is BubbleTextView) {
-            return view.icon?.constantState?.newDrawable()?.mutate()
-        }
-        if (view.tag is ItemInfoWithIcon) {
-            return (view.tag as ItemInfoWithIcon).newIcon(launcher)
-        }
-        return null
+    private fun getDefaultWindowTargetRect(w: Float, h: Float): RectF {
+        val dp = launcher.deviceProfile
+        val halfIconSize = dp.iconSizePx / 2f
+        val targetX = w / 2f
+        val targetY = h - dp.hotseatBarSizePx
+        return RectF(
+            targetX - halfIconSize,
+            targetY - halfIconSize,
+            targetX + halfIconSize,
+            targetY + halfIconSize,
+        )
     }
 
     fun start() {
@@ -128,90 +127,116 @@ class AppCloseOverlayView(
         val w = dragLayer.width.toFloat()
         val h = dragLayer.height.toFloat()
         if (w <= 0f || h <= 0f) {
-            cleanup(playSettle = false)
+            cleanup()
             return
         }
 
-        // Start slightly inset so the card feels already in motion from the Home gesture release.
+        val dp = launcher.deviceProfile
+        startCornerRadius = if (dp.deviceProperties.isMultiWindowMode) {
+            0f
+        } else {
+            getWindowCornerRadius(launcher)
+        }
+
+        // Start slightly inset so the closing card feels already in motion on Home return.
         val insetX = w * (1f - START_CARD_SCALE) / 2f
         val insetY = h * (1f - START_CARD_SCALE) / 2f
         startRect.set(insetX, insetY, w - insetX, h - insetY)
 
+        var isInHotseat = false
         val view = targetView
         if (view != null && view.isAttachedToWindow && view.width > 0 && view.height > 0) {
-            getLocationBoundsForView(launcher, view, false, endRect, iconBounds)
-            if (endRect.width() > 0f && endRect.height() > 0f) {
-                iconDrawable = resolveIconDrawable(view)
-                hasTargetIcon = iconDrawable != null
+            floatingIconView = FloatingIconView.getFloatingIconView(
+                launcher,
+                view,
+                null,
+                null,
+                true,
+                targetRect,
+                false,
+            )
+            val info = view.tag as? ItemInfo
+            if (info != null && info.isInHotseat) {
+                isInHotseat = true
+                targetRect.offset(launcher.getHotseatItemTranslationX(info).toFloat(), 0f)
             }
-        }
-
-        if (hasTargetIcon && view != null) {
-            endCornerRadius = minOf(endRect.width(), endRect.height()) * 0.5f
-            setPropertiesVisible(view, false)
-            iconHidden = true
         } else {
-            // Center-collapse fallback when the app has no visible icon on the current home page.
-            val fallbackInsetX = w * (1f - FALLBACK_END_SCALE) / 2f
-            val fallbackInsetY = h * (1f - FALLBACK_END_SCALE) / 2f
-            endRect.set(fallbackInsetX, fallbackInsetY, w - fallbackInsetX, h - fallbackInsetY)
-            endCornerRadius = startCornerRadius * 1.4f
+            targetRect.set(getDefaultWindowTargetRect(w, h))
         }
 
-        val morphAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (hasTargetIcon) MORPH_DURATION_MS else FALLBACK_DURATION_MS
-            interpolator = Interpolators.EMPHASIZED_DECELERATE
-            addUpdateListener { anim ->
-                updateMorph(anim.animatedValue as Float)
-                invalidate()
-            }
+        if (targetRect.width() <= 0f || targetRect.height() <= 0f) {
+            targetRect.set(getDefaultWindowTargetRect(w, h))
         }
 
-        val workspaceAnimator = createWorkspaceSettleAnimator()
+        endCornerRadius = max(1f, targetRect.width()) / 2f
 
-        // Seed frame 0 before the first draw so there is no blank frame.
-        updateMorph(0f)
-
-        activeAnimator = AnimatorSet().apply {
-            if (workspaceAnimator != null) {
-                playTogether(morphAnimator, workspaceAnimator)
+        val useTaskbarHotseatParams = dp.isTaskbarPresent && isInHotseat
+        val anim = RectFSpringAnim(
+            if (useTaskbarHotseatParams) {
+                TaskbarHotseatSpringConfig(launcher, startRect, targetRect)
             } else {
-                play(morphAnimator)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-
-                override fun onAnimationCancel(animation: Animator) {
-                    cancelled = true
-                }
-
-                override fun onAnimationEnd(animation: Animator) {
-                    cleanup(playSettle = !cancelled && hasTargetIcon)
-                }
-            })
-            start()
-        }
-    }
-
-    private fun updateMorph(t: Float) {
-        currentRect.set(
-            lerp(startRect.left, endRect.left, t),
-            lerp(startRect.top, endRect.top, t),
-            lerp(startRect.right, endRect.right, t),
-            lerp(startRect.bottom, endRect.bottom, t),
+                DefaultSpringConfig(launcher, dp, startRect, targetRect)
+            },
         )
-        currentCornerRadius = lerp(startCornerRadius, endCornerRadius, t)
+        springAnim = anim
 
-        if (hasTargetIcon) {
-            // Soft tinted window card fades away as the crisp app icon fades in cleanly.
-            val cardFade = ((t - 0.15f) / 0.48f).coerceIn(0f, 1f)
-            cardAlpha = (1f - cardFade) * 0.92f
-            val iconFade = ((t - 0.08f) / 0.36f).coerceIn(0f, 1f)
-            iconAlpha = iconFade
-        } else {
-            cardAlpha = (1f - t) * 0.85f
-            iconAlpha = 0f
+        val fiv = floatingIconView
+        val windowAlphaThreshold = 1f - SHAPE_PROGRESS_DURATION
+        if (fiv != null) {
+            anim.addAnimatorListener(fiv)
+            fiv.setOnTargetChangeListener(anim::onTargetPositionChanged)
+            fiv.setFastFinishRunnable(anim::end)
         }
+
+        anim.addOnUpdateListener(
+            object : RectFSpringAnim.OnUpdateListener {
+                override fun onUpdate(currentRectF: RectF, progress: Float) {
+                    currentRect.set(currentRectF)
+                    currentCornerRadius = Utilities.mapRange(
+                        progress,
+                        startCornerRadius,
+                        endCornerRadius,
+                    )
+                    val fadeProgress = Interpolators.clampToProgress(
+                        progress,
+                        0f,
+                        windowAlphaThreshold,
+                    )
+                    if (fiv != null) {
+                        cardAlpha = (1f - fadeProgress) * 0.90f
+                        fiv.update(
+                            fadeProgress,
+                            currentRectF,
+                            progress,
+                            windowAlphaThreshold,
+                            currentCornerRadius,
+                            false,
+                        )
+                    } else {
+                        cardAlpha = (1f - progress) * 0.85f
+                    }
+                    invalidate()
+                }
+            },
+        )
+
+        anim.addAnimatorListener(forEndCallback { cleanup() })
+
+        // Seed initial frame before first draw so there is no blank flash.
+        currentRect.set(startRect)
+        currentCornerRadius = startCornerRadius
+        cardAlpha = 0.90f
+
+        workspaceAnimator = createWorkspaceSettleAnimator()?.also { it.start() }
+
+        val velocity = if (enableScalingRevealHomeAnimation()) {
+            PointF(0f, 0f)
+        } else {
+            val velocityPxPerS = DynamicResource.provider(launcher)
+                .getDimension(R.dimen.unlock_staggered_velocity_dp_per_s)
+            PointF(0f, -velocityPxPerS)
+        }
+        anim.start(launcher, dp, velocity)
     }
 
     private fun createWorkspaceSettleAnimator(): AnimatorSet? {
@@ -232,40 +257,34 @@ class AppCloseOverlayView(
             views.forEach { view ->
                 SCALE_PROPERTY.set(view, startScale)
                 val scaleAnim = ObjectAnimator.ofFloat(view, SCALE_PROPERTY, startScale, 1f).apply {
-                    duration = CONTENT_SCALE_DURATION.toLong()
-                    interpolator = Interpolators.EMPHASIZED_DECELERATE
+                    duration = WORKSPACE_REVEAL_DURATION_MS
+                    interpolator = ScalingWorkspaceRevealAnim.SCALE_INTERPOLATOR
                 }
                 play(scaleAnim)
             }
+            addListener(
+                object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        restoreWorkspaceScale()
+                    }
+
+                    override fun onAnimationCancel(animation: Animator) {
+                        restoreWorkspaceScale()
+                    }
+                },
+            )
         }
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (currentRect.isEmpty) return
-
-        val saveCount = canvas.save()
-        clipPath.reset()
-        clipPath.addRoundRect(currentRect, currentCornerRadius, currentCornerRadius, Path.Direction.CW)
-        canvas.clipPath(clipPath)
-
-        if (cardAlpha > 0.005f) {
-            cardPaint.alpha = (cardAlpha * 255f).roundToInt().coerceIn(0, 255)
-            canvas.drawRect(currentRect, cardPaint)
-        }
-
-        val drawable = iconDrawable
-        if (drawable != null && iconAlpha > 0.005f) {
-            drawable.setBounds(
-                currentRect.left.roundToInt(),
-                currentRect.top.roundToInt(),
-                currentRect.right.roundToInt(),
-                currentRect.bottom.roundToInt(),
-            )
-            drawable.alpha = (iconAlpha * 255f).roundToInt().coerceIn(0, 255)
-            drawable.draw(canvas)
-        }
-
-        canvas.restoreToCount(saveCount)
+        if (currentRect.isEmpty || cardAlpha <= 0.005f) return
+        cardPaint.alpha = (cardAlpha * 255f).roundToInt().coerceIn(0, 255)
+        canvas.drawRoundRect(
+            currentRect,
+            currentCornerRadius,
+            currentCornerRadius,
+            cardPaint,
+        )
     }
 
     override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
@@ -275,28 +294,17 @@ class AppCloseOverlayView(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        cleanup(playSettle = false)
+        cleanup()
     }
 
     fun cancelImmediately() {
-        activeAnimator?.cancel()
-        cleanup(playSettle = false)
+        springAnim?.end()
+        floatingIconView?.fastFinish()
+        workspaceAnimator?.cancel()
+        cleanup()
     }
 
-    private fun cleanup(playSettle: Boolean) {
-        if (cleanedUp) return
-        cleanedUp = true
-
-        activeAnimator = null
-
-        if (iconHidden && targetView != null) {
-            setPropertiesVisible(targetView, true)
-            iconHidden = false
-            if (playSettle && targetView.isAttachedToWindow) {
-                playIconLandingSettle(targetView)
-            }
-        }
-
+    private fun restoreWorkspaceScale() {
         if (scaledWorkspaceViews.isNotEmpty()) {
             scaledWorkspaceViews.forEach { view ->
                 SCALE_PROPERTY.set(view, 1f)
@@ -304,33 +312,25 @@ class AppCloseOverlayView(
             scaledWorkspaceViews = emptyList()
             launcher.resumeExpensiveViewUpdates()
         }
+    }
 
+    private fun cleanup() {
+        if (cleanedUp) return
+        cleanedUp = true
+
+        springAnim = null
+        floatingIconView = null
+        workspaceAnimator = null
+
+        restoreWorkspaceScale()
         (parent as? ViewGroup)?.removeView(this)
         onFinished()
     }
 
-    private fun playIconLandingSettle(view: View) {
-        view.scaleX = ICON_SETTLE_START_SCALE
-        view.scaleY = ICON_SETTLE_START_SCALE
-        view.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(ICON_SETTLE_DURATION_MS)
-            .setInterpolator(Interpolators.DECELERATE_1_5)
-            .start()
-    }
-
-    private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
-
     companion object {
-        private const val MORPH_DURATION_MS = 320L
-        private const val FALLBACK_DURATION_MS = 260L
-        private const val ICON_SETTLE_DURATION_MS = 120L
         private const val START_CARD_SCALE = 0.92f
-        private const val FALLBACK_END_SCALE = 0.74f
         private const val DEFAULT_WORKSPACE_START_SCALE = 0.92f
-        private const val ICON_SETTLE_START_SCALE = 0.94f
-        private const val WINDOW_CORNER_RADIUS_DP = 28f
+        private const val WORKSPACE_REVEAL_DURATION_MS = 500L
 
         fun show(
             launcher: LawnchairLauncher,

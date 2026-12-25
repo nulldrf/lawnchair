@@ -710,8 +710,16 @@ fun PreferencesDashboard(
         g(stringResource(R.string.treat_white_adaptive_icons_label), "colorize foreground only adaptive icons white", ScrollKeys.TREAT_WHITE_ADAPTIVE, visible = wrapAdaptiveIcons && colorizedBackgrounds, route = GeneralAdvancedIcons, breadcrumb = breadcrumbAdvancedIcons, toggle = treatWhiteAdaptiveIconsAdapter.toToggle())
         g(stringResource(R.string.colorize_icon_pack_background_label), "apply smart backgrounds to icon pack", ScrollKeys.COLORIZE_ICON_PACK_BG, visible = colorizedBackgrounds, route = GeneralAdvancedIcons, breadcrumb = breadcrumbAdvancedIcons, toggle = colorizeIconPackBackgroundAdapter.toToggle())
 
-        fun h(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
-            if (visible) add(SearchableEntry(label, kw, labelHomeScreen, R.drawable.ic_home_screen, HomeScreen, sk, toggle))
+        fun h(
+            label: String,
+            kw: String = "",
+            sk: String? = null,
+            visible: Boolean = true,
+            route: PreferenceRoute = HomeScreen,
+            breadcrumb: String = labelHomeScreen,
+            toggle: ToggleAction? = null,
+        ) {
+            if (visible) add(SearchableEntry(label, kw, breadcrumb, R.drawable.ic_home_screen, route, sk, toggle))
         }
         h(stringResource(R.string.layout), "home layout lawndeck default deck drawerless no app drawer all apps home", ScrollKeys.HOME_LAYOUT)
         h(stringResource(R.string.deck_auto_categorize_label), "deck group apps folders flat categorize", ScrollKeys.HOME_LAYOUT, visible = deckLayout.state.value)

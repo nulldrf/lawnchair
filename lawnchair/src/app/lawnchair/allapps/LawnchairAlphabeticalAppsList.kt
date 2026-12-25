@@ -152,8 +152,9 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
                 val resolvedApps = folderEntry.itemComponentKeys.mapNotNull { keyString ->
                     val componentKey = ComponentKey.fromString(keyString) ?: return@mapNotNull null
                     appsStore.getApp(componentKey) ?: findReplacement(componentKey)?.also { app ->
-                        if (pendingKeyUpdates.add("${folderEntry.id}/$keyString")) {
-                            viewModel.replaceStaleKey(folderEntry.id, keyString, app.toComponentKey().toString())
+                        val vm = viewModel
+                        if (vm != null && pendingKeyUpdates.add("${folderEntry.id}/$keyString")) {
+                            vm.replaceStaleKey(folderEntry.id, keyString, app.toComponentKey().toString())
                         }
                     }
                 }.distinct()

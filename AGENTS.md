@@ -54,3 +54,14 @@ When fixing bugs or porting features, always check whether **Lawnchair overrides
   1. Check `docs/map/features.md` to locate both the AOSP hook and the Lawnchair override.
   2. Check `compatLib/` + `flags/` if the feature touches platform APIs or Android 16 (`Baklava`) behavior.
   3. Keep edits minimal in AOSP `src/` / `quickstep/` and prefer wiring customization through `lawnchair/src/app/lawnchair/` when possible so future AOSP rebases stay clean.
+
+---
+
+## 5. Pre-Push Verification
+
+- **Before pushing code changes to `16-dev`**, run:
+  - `./gradlew spotlessCheck`
+  - `./gradlew assembleLawnWithQuickstepGithubDebug` (or at minimum `compileLawnWithQuickstepGithubDebugKotlin compileLawnWithQuickstepGithubDebugJavaWithJavac`)
+- **Submodule check:** `platform_frameworks_libs_systemui` may be cloned as a sibling repo instead of initialized inside `lawnchair/`. Ensure it is populated/synced before building. When modifying both repos, push `platform_frameworks_libs_systemui` first, then update the submodule pointer in `lawnchair`.
+- **Skip Gradle only when appropriate:** Doc-only or `[skip ci]` commits don't need a full Gradle build (still validate JSON/YAML syntax when editing workflows or Lottie assets).
+- **Be explicit if blocked:** If a local build cannot run, clearly state why before pushing (or wait for the user's confirmation).

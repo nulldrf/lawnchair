@@ -2023,13 +2023,16 @@ public class DeviceProfile {
         }
         var allAppLeftRightMarginMultiplier = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getDrawerLeftRightMarginFactor());
-        var marginMultiplier = allAppLeftRightMarginMultiplier
-                * (!getDeviceProperties().isTablet() && !mIsResponsiveGrid ? 100 : 10);
+        var marginMultiplier = allAppLeftRightMarginMultiplier * 10f;
+        var zeroFallbackPx = allAppLeftRightMarginMultiplier
+                * (!getDeviceProperties().isTablet() && !mIsResponsiveGrid ? 100f : 10f);
         allAppsLeftRightMargin = (int) (allAppsLeftRightMargin * marginMultiplier);
 
-        int leftPadding = (int) (allAppsPadding.left != 0 ? allAppsPadding.left * marginMultiplier : marginMultiplier);
-        int rightPadding = (int) (allAppsPadding.right != 0 ? allAppsPadding.right * marginMultiplier
-                : marginMultiplier);
+        int maxPadding = mDeviceProperties.getAvailableWidthPx() / 3;
+        int leftPadding = Math.min(maxPadding, (int) (allAppsPadding.left != 0
+                ? allAppsPadding.left * marginMultiplier : zeroFallbackPx));
+        int rightPadding = Math.min(maxPadding, (int) (allAppsPadding.right != 0
+                ? allAppsPadding.right * marginMultiplier : zeroFallbackPx));
 
         allAppsPadding.left = leftPadding;
         allAppsPadding.right = rightPadding;

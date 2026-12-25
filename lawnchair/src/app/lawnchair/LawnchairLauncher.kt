@@ -522,6 +522,9 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onStart() {
         super.onStart()
         appTransitionController.overrideResumeAnimation()
+        if (!LawnchairApp.isRecentsEnabled && !iconPackSwitchPending) {
+            appTransitionController.playCloseAnimationIfPending()
+        }
     }
 
     private fun getActivityLaunchOptionsDefault(v: View?): ActivityOptionsWrapper {

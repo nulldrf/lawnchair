@@ -1,20 +1,3 @@
-/*
- *     This file is part of Lawnchair Launcher.
- *
- *     Lawnchair Launcher is free software: you can redistribute it and/or modify
- *     it under the terms of the GNU General Public License as published by
- *     the Free Software Foundation, either version 3 of the License, or
- *     (at your option) any later version.
- *
- *     Lawnchair Launcher is distributed in the hope that it will be useful,
- *     but WITHOUT ANY WARRANTY; without even the implied warranty of
- *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *     GNU General Public License for more details.
- *
- *     You should have received a copy of the GNU General Public License
- *     along with Lawnchair Launcher.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package app.lawnchair.views
 
 import android.animation.Animator
@@ -282,14 +265,14 @@ class AppCloseOverlayView(
     }
 
     companion object {
-        private const val MIDFLIGHT_ICON_SCALE = 2.1f
-        private const val MIDFLIGHT_WIDTH_FRACTION = 0.28f
-        private const val MIDFLIGHT_ASPECT_RATIO = 1.12f
-        private const val MIDFLIGHT_OFFSET_RATIO = 0.42f
-        private const val MIDFLIGHT_START_ALPHA = 0.55f
-        private const val SHAPE_PROGRESS_START = 0.12f
-        private const val WORKSPACE_START_SCALE = 0.95f
-        private const val WORKSPACE_SETTLE_DURATION_MS = 320L
+        private const val MIDFLIGHT_ICON_SCALE = 1.65f
+        private const val MIDFLIGHT_WIDTH_FRACTION = 0.20f
+        private const val MIDFLIGHT_ASPECT_RATIO = 1.08f
+        private const val MIDFLIGHT_OFFSET_RATIO = 0.26f
+        private const val MIDFLIGHT_START_ALPHA = 0.72f
+        private const val SHAPE_PROGRESS_START = 0.08f
+        private const val WORKSPACE_START_SCALE = 0.96f
+        private const val WORKSPACE_SETTLE_DURATION_MS = 240L
 
         fun show(
             launcher: LawnchairLauncher,

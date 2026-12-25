@@ -136,14 +136,14 @@ class LawnchairAppTransitionController(
     fun onLauncherStopped() {
         activeCloseOverlay?.cancelImmediately()
         activeCloseOverlay = null
-        if (pendingClosePackage != null) {
-            pendingCloseReady = true
-        }
+        pendingCloseReady = true
     }
 
     fun consumePendingAppClose() {
         pendingClosePackage = null
         pendingCloseReady = false
+        activeCloseOverlay?.cancelImmediately()
+        activeCloseOverlay = null
     }
 
     fun playCloseAnimationIfPending() {
@@ -155,7 +155,11 @@ class LawnchairAppTransitionController(
 
         val mode = prefs2.closingAppOverlay.firstCached()
         if (mode == FullScreenOverlayMode.NONE) return
-        if (!launcher.isInState(LauncherState.NORMAL)) return
+        if (launcher.isInState(LauncherState.ALL_APPS) ||
+            launcher.isInState(LauncherState.OVERVIEW)
+        ) {
+            return
+        }
 
         activeCloseOverlay?.cancelImmediately()
         activeCloseOverlay = null

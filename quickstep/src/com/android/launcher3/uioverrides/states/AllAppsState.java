@@ -25,7 +25,6 @@ import android.graphics.Color;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
@@ -168,8 +167,7 @@ public class AllAppsState extends LauncherState {
     }
 
     private static boolean isWorkspaceVisible(DeviceProfile deviceProfile) {
-        return deviceProfile.getDeviceProperties().isTablet()
-                || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur());
+        return deviceProfile.getDeviceProperties().isTablet();
     }
 
     @Override

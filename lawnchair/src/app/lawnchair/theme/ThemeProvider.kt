@@ -23,6 +23,8 @@ import app.lawnchair.theme.color.Spec2025CompatColorScheme
 import app.lawnchair.theme.color.SystemColorScheme
 import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.theme.color.resolveEffectiveSpec
+import app.lawnchair.ui.preferences.components.colorpreference.pickers.MAX_SWATCHES
+import app.lawnchair.ui.preferences.components.colorpreference.pickers.extractWallpaperColors
 import app.lawnchair.ui.theme.getSystemAccent
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.Utilities
@@ -134,31 +136,22 @@ class ThemeProvider @Inject constructor(
     private val wallpaperColorsChangedListener =
         object : WallpaperManagerCompat.OnColorsChangedListener {
             override fun onColorsChanged() {
-                when (val current = accentColor) {
+                val newPrimary = wallpaperManager.wallpaperColors?.primaryColor
+                when (accentColor) {
                     is ColorOption.WallpaperPrimary -> {
                         colorSchemeMap2025.clear()
                         notifyExternalThemeChanged()
                     }
 
                     is ColorOption.WallpaperDerived -> {
-                        val newPrimary = wallpaperManager.wallpaperColors?.primaryColor
-                            ?: return
-                        // Clear 2025/2026 cache so the new seed is always computed fresh —
-                        // avoids stale MonetColorSchemeCompat2025 being served if the
-                        // cache was hit before freshWallpaperPrimary was read.
-                        colorSchemeMap2025.clear()
-                        freshWallpaperPrimary = newPrimary
-                        freshWallpaperSecondary = wallpaperManager.wallpaperColors?.secondaryColor
-                        notifyExternalThemeChanged()
-                        if (newPrimary != current.wallpaperPrimary) {
-                            coroutineScope.launch {
-                                preferenceManager2.accentColor.set(
-                                    ColorOption.WallpaperDerived(
-                                        color = newPrimary,
-                                        wallpaperPrimary = newPrimary,
-                                    ),
-                                )
-                            }
+                        if (newPrimary != null) {
+                            // Clear 2025/2026 cache so the new seed is always computed fresh —
+                            // avoids stale MonetColorSchemeCompat2025 being served if the
+                            // cache was hit before freshWallpaperPrimary was read.
+                            colorSchemeMap2025.clear()
+                            freshWallpaperPrimary = newPrimary
+                            freshWallpaperSecondary = wallpaperManager.wallpaperColors?.secondaryColor
+                            notifyExternalThemeChanged()
                         }
                     }
 
@@ -172,6 +165,9 @@ class ThemeProvider @Inject constructor(
 
                     else -> Unit
                 }
+                if (newPrimary != null) {
+                    updateWallpaperDerivedPreferences(newPrimary)
+                }
             }
         }
 
@@ -184,20 +180,53 @@ class ThemeProvider @Inject constructor(
     @Volatile
     private var freshWallpaperSecondary: Int? = null
 
-    init {
-        val storedAccent = accentColor
-        if (storedAccent is ColorOption.WallpaperDerived) {
-            val currentPrimary = wallpaperManager.wallpaperColors?.primaryColor
-            if (currentPrimary != null && currentPrimary != storedAccent.wallpaperPrimary) {
-                coroutineScope.launch {
-                    preferenceManager2.accentColor.set(
-                        ColorOption.WallpaperDerived(
-                            color = currentPrimary,
-                            wallpaperPrimary = currentPrimary,
-                        ),
-                    )
-                }
+    private fun updateWallpaperDerivedPreferences(newPrimary: Int) {
+        val colorPrefs = listOf(
+            preferenceManager2.accentColor to false,
+            preferenceManager2.workspaceIconTextColor to true,
+            preferenceManager2.appDrawerBackgroundColor to true,
+            preferenceManager2.drawerIconTextColor to true,
+            preferenceManager2.workProfileTabBackgroundColor to true,
+            preferenceManager2.strokeColorStyle to false,
+            preferenceManager2.hotseatBackgroundColor to true,
+            preferenceManager2.notificationDotColor to true,
+            preferenceManager2.notificationDotTextColor to true,
+            preferenceManager2.folderColor to true,
+        )
+        val stalePrefs = colorPrefs.mapNotNull { (pref, includeDefault) ->
+            val current = pref.firstCached()
+            if (current is ColorOption.WallpaperDerived && current.wallpaperPrimary != newPrimary) {
+                Triple(pref, current, includeDefault)
+            } else {
+                null
             }
+        }
+        if (stalePrefs.isEmpty()) return
+
+        coroutineScope.launch(Dispatchers.IO) {
+            val allSeeds = extractWallpaperColors(context, MAX_SWATCHES - 1)
+            val resolvedPrimary = allSeeds.firstOrNull() ?: newPrimary
+            stalePrefs.forEach { (pref, current, includeDefault) ->
+                val maxSlots = MAX_SWATCHES - 1 - (if (includeDefault) 1 else 0)
+                val seeds = allSeeds.take(maxSlots)
+                val keepSlot = current.seedIndex in seeds.indices
+                val targetIndex = if (keepSlot) current.seedIndex else 0
+                val pickedColor = seeds.getOrElse(targetIndex) { resolvedPrimary }
+                pref.set(
+                    ColorOption.WallpaperDerived(
+                        color = pickedColor,
+                        wallpaperPrimary = resolvedPrimary,
+                        seedIndex = targetIndex,
+                    ),
+                )
+            }
+        }
+    }
+
+    init {
+        val currentPrimary = wallpaperManager.wallpaperColors?.primaryColor
+        if (currentPrimary != null) {
+            updateWallpaperDerivedPreferences(currentPrimary)
         }
 
         if (Utilities.ATLEAST_S) {

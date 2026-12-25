@@ -4,10 +4,13 @@ import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -200,6 +203,17 @@ fun <T> SimpleColorSwatch(
         if (isSelected) 3.dp else 0.dp
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.90f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "simpleSwatchPressScale",
+    )
+
     val swatchLabel = entry.label()
     Box(
         contentAlignment = Alignment.Center,
@@ -212,8 +226,14 @@ fun <T> SimpleColorSwatch(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .selectable(
                     selected = selected,
+                    interactionSource = interactionSource,
+                    indication = null,
                     role = Role.RadioButton,
                     onClick = {
                         msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)

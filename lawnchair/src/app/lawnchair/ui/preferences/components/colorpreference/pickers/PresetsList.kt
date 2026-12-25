@@ -164,10 +164,11 @@ private fun buildPresetEntries(
     // detect a wallpaper change by comparing against this value.
     val wallpaperPrimary = wallpaperColors.firstOrNull() ?: 0
 
-    wallpaperColors.forEach { colorInt ->
+    wallpaperColors.forEachIndexed { index, colorInt ->
         val option = ColorOption.WallpaperDerived(
             color = colorInt,
             wallpaperPrimary = wallpaperPrimary,
+            seedIndex = index,
         )
         entries += ColorPreferenceEntry<ColorOption>(
             value = option,
@@ -189,7 +190,7 @@ private fun buildPresetEntries(
 // Extraction
 // ---------------------------------------------------------------------------
 
-private fun extractWallpaperColors(context: Context, maxCount: Int): List<Int> {
+internal fun extractWallpaperColors(context: Context, maxCount: Int): List<Int> {
     val wm = android.app.WallpaperManager.getInstance(context)
     val colorInts = mutableListOf<Int>()
 

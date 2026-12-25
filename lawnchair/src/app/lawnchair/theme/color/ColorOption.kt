@@ -47,12 +47,15 @@ sealed class ColorOption {
      *  - [color]            the specific swatch the user tapped (used as accent)
      *  - [wallpaperPrimary] the wallpaper's primary colour at selection time,
      *                       used as a fingerprint to detect wallpaper changes.
-     *
-     * On startup / wallpaper change, if [wallpaperPrimary] differs from the
-     * current wallpaper primary, the wallpaper has changed and the accent is
-     * reset to the new primary automatically.
+     *  - [seedIndex]        the index of the extracted wallpaper seed swatch so
+     *                       subsequent wallpaper changes keep the same slot when
+     *                       available, or fall back to index 0 (primary).
      */
-    class WallpaperDerived(val color: Int, val wallpaperPrimary: Int = color) : ColorOption() {
+    class WallpaperDerived(
+        val color: Int,
+        val wallpaperPrimary: Int = color,
+        val seedIndex: Int = 0,
+    ) : ColorOption() {
         override val isSupported = Utilities.ATLEAST_O_MR1
 
         override val colorPreferenceEntry = ColorPreferenceEntry<ColorOption>(
@@ -61,16 +64,17 @@ sealed class ColorOption {
             { color },
         )
 
-        constructor(color: Long, wallpaperPrimary: Long = color) :
-            this(color.toInt(), wallpaperPrimary.toInt())
+        constructor(color: Long, wallpaperPrimary: Long = color, seedIndex: Int = 0) :
+            this(color.toInt(), wallpaperPrimary.toInt(), seedIndex)
 
         override fun equals(other: Any?) = other is WallpaperDerived &&
             other.color == color &&
-            other.wallpaperPrimary == wallpaperPrimary
+            other.wallpaperPrimary == wallpaperPrimary &&
+            other.seedIndex == seedIndex
 
-        override fun hashCode() = 31 * color + wallpaperPrimary
+        override fun hashCode() = 31 * (31 * color + wallpaperPrimary) + seedIndex
 
-        override fun toString() = "wallpaper_derived|#${String.format("%08x", color)}|#${String.format("%08x", wallpaperPrimary)}"
+        override fun toString() = "wallpaper_derived|#${String.format("%08x", color)}|#${String.format("%08x", wallpaperPrimary)}|$seedIndex"
     }
 
     class CustomColor(val color: Int) : ColorOption() {
@@ -118,10 +122,12 @@ sealed class ColorOption {
                 if (stringValue.startsWith("wallpaper_derived")) {
                     // Format: "wallpaper_derived|#AARRGGBB" (legacy)
                     //      or "wallpaper_derived|#AARRGGBB|#AARRGGBB" (chosen|primary)
+                    //      or "wallpaper_derived|#AARRGGBB|#AARRGGBB|seedIndex"
                     val parts = stringValue.removePrefix("wallpaper_derived|").split("|")
                     val chosen = Color.parseColor(parts[0])
                     val primary = if (parts.size >= 2) Color.parseColor(parts[1]) else chosen
-                    return WallpaperDerived(chosen, primary)
+                    val seedIndex = parts.getOrNull(2)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    return WallpaperDerived(chosen, primary, seedIndex)
                 }
                 if (stringValue.startsWith("custom")) {
                     val color = Color.parseColor(stringValue.substring(7))

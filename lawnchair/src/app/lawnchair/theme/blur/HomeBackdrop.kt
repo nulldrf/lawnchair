@@ -18,7 +18,10 @@ package app.lawnchair.theme.blur
 
 import android.annotation.SuppressLint
 import android.app.WallpaperManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -30,6 +33,7 @@ import android.graphics.RenderNode
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
@@ -42,6 +46,7 @@ import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.THREAD_POOL_EXECUTOR
+import com.android.systemui.shared.system.BlurUtils
 import com.hoko.blur.HokoBlur
 import dev.blurengine.mrsluffy.core.BlurBackend
 import dev.blurengine.mrsluffy.core.BlurConfig
@@ -140,9 +145,28 @@ private constructor(
         if (which and WallpaperManager.FLAG_SYSTEM != 0) load()
     }
 
+    private var powerSaveReceiverRegistered = false
+    private val powerSaveReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            onWindowBlurChanged()
+            GlassDrawable.invalidateGlassHosts()
+        }
+    }
+
     private fun start() {
         WallpaperManager.getInstance(context)
             .addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
+        if (!BlurUtils.supportsBlursOnWindows()) {
+            try {
+                context.registerReceiver(
+                    powerSaveReceiver,
+                    IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                )
+                powerSaveReceiverRegistered = true
+            } catch (t: Throwable) {
+                Log.w(TAG, "Unable to observe battery saver changes", t)
+            }
+        }
         load()
     }
 
@@ -189,7 +213,7 @@ private constructor(
     private fun hasWallpaperAccess(): Boolean {
         val files = FileAccessManager.getInstance(context)
         files.refresh()
-        return files.wallpaperAccessState.value == FileAccessState.Full
+        return files.wallpaperAccessState.value != FileAccessState.Denied
     }
 
     private fun load() {
@@ -497,6 +521,13 @@ private constructor(
         destroyed = true
         generation++
         WallpaperManager.getInstance(context).removeOnColorsChangedListener(colorsListener)
+        if (powerSaveReceiverRegistered) {
+            powerSaveReceiverRegistered = false
+            try {
+                context.unregisterReceiver(powerSaveReceiver)
+            } catch (_: Throwable) {
+            }
+        }
         observedRoot?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDraw)
         observedRoot = null
         hosts.clear()
@@ -516,11 +547,45 @@ private constructor(
             GlassSurface.FOLDERS,
         )
 
+        /**
+         * On devices without SurfaceFlinger cross-window blur, floating surfaces (popups, widgets,
+         * drawer) also composite the wallpaper slice underneath their in-app RenderEffect blur.
+         */
+        private val FALLBACK_SURFACES = listOf(
+            GlassSurface.WALLPAPER,
+            GlassSurface.DOCK,
+            GlassSurface.SEARCH,
+            GlassSurface.FOLDERS,
+            GlassSurface.POPUPS,
+            GlassSurface.WIDGETS,
+            GlassSurface.DRAWER,
+        )
+
         private var current: HomeBackdrop? = null
 
         /** The backdrop of the running launcher, or null when none is in use. */
         @JvmStatic
         fun current(): HomeBackdrop? = current
+
+        /**
+         * Whether in-app backdrop / RenderEffect glass is allowed to draw.
+         *
+         * On devices with SurfaceFlinger cross-window blur support, this follows
+         * [WindowManager.isCrossWindowBlurEnabled] (so Battery Saver and Developer Options behave
+         * identically to system blur). On devices where the ROM disables cross-window blurs
+         * ([BlurUtils.supportsBlursOnWindows] == false), in-app blur stays enabled unless Battery
+         * Saver is active.
+         */
+        @JvmStatic
+        fun isBackdropAllowed(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+            if (BlurUtils.supportsBlursOnWindows()) {
+                val wm = context.getSystemService(WindowManager::class.java)
+                return wm != null && wm.isCrossWindowBlurEnabled
+            }
+            val pm = context.getSystemService(PowerManager::class.java)
+            return pm?.isPowerSaveMode != true
+        }
 
         /**
          * Starts a backdrop for [launcher], replacing any previous one, when something uses it:
@@ -534,7 +599,8 @@ private constructor(
             current = null
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
             val prefs = PreferenceManager2.getInstance(launcher)
-            val homeGlass = HOME_SURFACES.firstNotNullOfOrNull { prefs.glassConfigFor(it) }
+            val surfaces = if (BlurUtils.supportsBlursOnWindows()) HOME_SURFACES else FALLBACK_SURFACES
+            val homeGlass = surfaces.firstNotNullOfOrNull { prefs.glassConfigFor(it) }
             // With Glass & blur on, its radius drives the depth blur too, so they match.
             val radius = homeGlass?.let { it.radiusDp * launcher.resources.displayMetrics.density }
                 ?: depthRadiusPx.takeIf { it > 0 }?.toFloat()
@@ -575,6 +641,14 @@ private constructor(
         /** The last zoom applied to the system wallpaper, for a backdrop that starts later. */
         private var lastWallpaperZoom = 0f
 
+        /** Current wallpaper horizontal offset (0..1) applied to WallpaperManager. */
+        @JvmStatic
+        fun lastWallpaperOffset(): Float = lastWallpaperOffset
+
+        /** Current wallpaper zoom (0 = home, 1 = zoomed out) applied to WallpaperManager. */
+        @JvmStatic
+        fun lastWallpaperZoom(): Float = lastWallpaperZoom
+
         /**
          * The system wallpaper's scale at zoom 0 (config_wallpaperMaxScale, 1.1 on AOSP). 1 when
          * the platform doesn't say, which means no zoom.
@@ -588,6 +662,10 @@ private constructor(
                 1f
             }
         }
+
+        /** System wallpaper max zoom scale (config_wallpaperMaxScale, e.g. 1.1f). */
+        @JvmStatic
+        fun maxWallpaperScale(): Float = maxWallpaperScale
 
         /** The zoom the launcher just applied to the system wallpaper, 0 to 1. Main thread. */
         @JvmStatic

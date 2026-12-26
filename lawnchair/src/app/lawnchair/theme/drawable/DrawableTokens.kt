@@ -310,7 +310,7 @@ object DrawableTokens {
                 normalState(selectedColor, selectedRipple),
             )
         }
-    }
+    }.asGlassLayer(GlassSurface.DRAWER)
 
     @JvmField
     val AllAppsTabsMaskDrawable = NewDrawable { context, scheme, uiColorMode ->

@@ -56,6 +56,7 @@ import java.util.ArrayList;
 
 import app.lawnchair.blur.GlassBlurConfig;
 import app.lawnchair.blur.GlassNoise;
+import app.lawnchair.views.HomeBackdropView;
 
 /**
  * A {@link GradientDrawable} that is frosted glass: it blurs whatever is behind the launcher
@@ -125,6 +126,9 @@ public class GlassDrawable extends GradientDrawable {
     private boolean mUseHomeBackdrop;
     @Nullable private RenderNode mBackdrop;
     @Nullable private RenderEffect mBackdropEffect;
+    @Nullable private RenderNode mLiquidNode;
+    /** Holds a LiquidGlassShader instance on API 33+ when Liquid Glass is enabled. */
+    @Nullable private Object mLiquidShader;
     private boolean mBackdropFailed;
     private final Matrix mSourceMatrix = new Matrix();
     private final ArrayList<View> mSources = new ArrayList<>();
@@ -382,6 +386,7 @@ public class GlassDrawable extends GradientDrawable {
         for (int i = 0; i < mBlurs.size(); i++) hide(mBlurs.get(i));
         mBlurs.clear();
         if (mBackdrop != null) mBackdrop.discardDisplayList();
+        if (mLiquidNode != null) mLiquidNode.discardDisplayList();
         if (mBlurHost != null) {
             sGlassHosts.computeIfPresent(mBlurHost, (v, n) -> n > 1 ? n - 1 : null);
             mBlurHost.removeOnAttachStateChangeListener(mAttachListener);
@@ -454,20 +459,22 @@ public class GlassDrawable extends GradientDrawable {
     private static final int HOME_NONE = 0;
     private static final int HOME_DRAWN = 1;
     private static final int HOME_WAITING = 2;
+    private static final int HOME_DRAWN_AGSL = 3;
 
     /**
-     * Draws the backdrop slice. Returns {@link #HOME_DRAWN} when it drew, {@link #HOME_WAITING}
-     * when the surface should show its plain tint until the backdrop loads, or
-     * {@link #HOME_NONE} when the compositor blur should be used instead.
+     * Draws the backdrop slice. Returns {@link #HOME_DRAWN} / {@link #HOME_DRAWN_AGSL} when it
+     * drew, {@link #HOME_WAITING} when the surface should show its plain tint until the backdrop
+     * loads, or {@link #HOME_NONE} when the compositor blur should be used instead.
      */
-    private int drawHomeBackdrop(@NonNull Canvas canvas, @NonNull Path shape) {
+    private int drawHomeBackdrop(@NonNull Canvas canvas, @NonNull Path shape,
+            @NonNull Rect bounds, float[] radii) {
         if (!mUseHomeBackdrop || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !isVisible()) {
             return HOME_NONE;
         }
         HomeBackdrop backdrop = HomeBackdrop.current();
         View host = findHost();
         if (backdrop == null || host == null) return HOME_NONE;
-        if (!isWindowBlurEnabled(host)) {
+        if (!HomeBackdrop.isBackdropAllowed(host.getContext())) {
             // Battery saver: the plain tint, like the compositor path. Redrawn when it returns.
             backdrop.awaitLoad(host);
             return HOME_NONE;
@@ -480,6 +487,13 @@ public class GlassDrawable extends GradientDrawable {
             // Regions from before (a delegated folder preview, say) would blur under the tint.
             if (mBlurHost != null || !mBlurs.isEmpty()) releaseBlur();
             return HOME_WAITING;
+        }
+        if (mConfig.getLiquidGlass() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && backdrop.isReady() && canvas instanceof RecordingCanvas) {
+            if (drawAgslLiquid(canvas, host, shape, bounds, radii, backdrop, false)) {
+                if (mBlurHost != null || !mBlurs.isEmpty()) releaseBlur();
+                return HOME_DRAWN_AGSL;
+            }
         }
         if (!backdrop.drawSlice(canvas, host, shape, mFade, mHostOffsetX, mHostOffsetY)) {
             return HOME_NONE;
@@ -541,18 +555,14 @@ public class GlassDrawable extends GradientDrawable {
     }
 
     /**
-     * Draws a blurred copy of the launcher views that are drawn before this surface. The blur
-     * region above cut a hole in the window, so without this those views would vanish behind
-     * the glass and only the wallpaper would show. The views' display lists are referenced, not
-     * re-recorded, like {@code GhostView} does, so the copy stays live and cheap to record.
+     * Records a blurred copy of the launcher views drawn before {@code host} into {@link #mBackdrop}.
+     * Returns {@code true} when at least one source view was recorded.
      */
-    private void drawBackdrop(@NonNull Canvas canvas, @NonNull Path shape) {
-        if (mBackdropFailed || !(canvas instanceof RecordingCanvas)) return;
-        View host = mBlurHost;
-        if (host == null) return;
+    private boolean recordBackdrop(@NonNull View host, boolean skipHomeBackdropView) {
+        if (mBackdropFailed || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
         try {
-            collectSources(host);
-            if (mSources.isEmpty()) return;
+            collectSources(host, skipHomeBackdropView);
+            if (mSources.isEmpty()) return false;
             if (mBackdrop == null) {
                 mBackdrop = new RenderNode("GlassBackdrop");
                 mBackdropEffect = RenderEffect.createBlurEffect(
@@ -574,15 +584,89 @@ public class GlassDrawable extends GradientDrawable {
             } finally {
                 mBackdrop.endRecording();
             }
-            int save = canvas.save();
-            canvas.clipPath(shape);
-            ((RecordingCanvas) canvas).drawRenderNode(mBackdrop);
-            canvas.restoreToCount(save);
+            return true;
         } catch (Throwable t) {
             // Hidden API missing on this ROM: keep the wallpaper blur only.
             Log.w(TAG, "Window content blur unavailable", t);
             mBackdropFailed = true;
+            return false;
         }
+    }
+
+    /**
+     * Draws a blurred copy of the launcher views that are drawn before this surface. The blur
+     * region above cut a hole in the window, so without this those views would vanish behind
+     * the glass and only the wallpaper would show. The views' display lists are referenced, not
+     * re-recorded, like {@code GhostView} does, so the copy stays live and cheap to record.
+     */
+    private void drawBackdrop(@NonNull Canvas canvas, @NonNull Path shape, @NonNull View host,
+            boolean skipHomeBackdropView) {
+        if (!(canvas instanceof RecordingCanvas)) return;
+        if (!recordBackdrop(host, skipHomeBackdropView) || mBackdrop == null) return;
+        mBackdrop.setAlpha(mFade);
+        int save = canvas.save();
+        canvas.clipPath(shape);
+        ((RecordingCanvas) canvas).drawRenderNode(mBackdrop);
+        canvas.restoreToCount(save);
+    }
+
+    /**
+     * Composites the in-app blurred wallpaper slice and/or blurred launcher siblings into
+     * {@link #mLiquidNode} and applies the API 33+ AGSL Liquid Glass refraction shader.
+     */
+    private boolean drawAgslLiquid(
+            @NonNull Canvas canvas,
+            @NonNull View host,
+            @NonNull Path shape,
+            @NonNull Rect bounds,
+            float[] radii,
+            @Nullable HomeBackdrop backdrop,
+            boolean hasBackdropContent) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || !(canvas instanceof RecordingCanvas)) {
+            return false;
+        }
+        if (backdrop == null && !hasBackdropContent) return false;
+        if (mLiquidShader == null) {
+            mLiquidShader = new LiquidGlassShader();
+        }
+        RenderEffect effect = ((LiquidGlassShader) mLiquidShader).getEffect(
+                bounds.width(), bounds.height(), radii, mDensity);
+        if (effect == null) return false;
+        if (mLiquidNode == null) {
+            mLiquidNode = new RenderNode("GlassLiquid");
+        }
+        mLiquidNode.setPosition(bounds.left, bounds.top, bounds.right, bounds.bottom);
+        mLiquidNode.setRenderEffect(effect);
+        mLiquidNode.setAlpha(mFade);
+
+        boolean drewAnything = false;
+        RecordingCanvas lrc = mLiquidNode.beginRecording();
+        try {
+            if (backdrop != null && backdrop.isReady() && backdrop.isShown()) {
+                drewAnything = backdrop.drawSlice(
+                        lrc, host, null, 1f,
+                        mHostOffsetX + bounds.left,
+                        mHostOffsetY + bounds.top);
+            }
+            if (hasBackdropContent && mBackdrop != null) {
+                mBackdrop.setAlpha(1f);
+                lrc.save();
+                lrc.translate(-bounds.left, -bounds.top);
+                lrc.drawRenderNode(mBackdrop);
+                lrc.restore();
+                drewAnything = true;
+            }
+        } finally {
+            mLiquidNode.endRecording();
+        }
+        if (!drewAnything) return false;
+
+        int save = canvas.save();
+        canvas.clipPath(shape);
+        ((RecordingCanvas) canvas).drawRenderNode(mLiquidNode);
+        canvas.restoreToCount(save);
+        return true;
     }
 
     /** Every glass host and its ancestors, so drawing can step around them. */
@@ -645,7 +729,7 @@ public class GlassDrawable extends GradientDrawable {
      * is where popups, folders and sheets live. Never includes an ancestor of the host, so a
      * surface can't draw itself.
      */
-    private void collectSources(@NonNull View host) {
+    private void collectSources(@NonNull View host, boolean skipHomeBackdropView) {
         mSources.clear();
         View top = host;
         ViewParent parent = host.getParent();
@@ -658,6 +742,7 @@ public class GlassDrawable extends GradientDrawable {
         int index = layer.indexOfChild(top);
         for (int i = 0; i < index; i++) {
             View child = layer.getChildAt(i);
+            if (skipHomeBackdropView && child instanceof HomeBackdropView) continue;
             if (child.getVisibility() == View.VISIBLE && child.getAlpha() > 0f
                     && child.getWidth() > 0 && child.getHeight() > 0) {
                 mSources.add(child);
@@ -701,14 +786,89 @@ public class GlassDrawable extends GradientDrawable {
 
         mRectF.set(mRegion);
         Path shape = resolveShape(bounds, radii);
-        // The launcher's own blurred wallpaper is far cheaper than a compositor blur region.
-        // While it loads, the surface shows its plain tint and no glass layers.
-        int home = drawHomeBackdrop(canvas, shape);
-        boolean blurring = home == HOME_DRAWN
-                || (home == HOME_NONE && drawBlur(canvas, bounds, radii));
 
-        if (blurring && mBlurWindowContent) {
-            drawBackdrop(canvas, shape);
+        View host = findHost();
+        boolean blurring = false;
+        boolean usedAgslLiquid = false;
+
+        if (mUseHomeBackdrop) {
+            // Wallpaper-backed home surfaces (dock, search bars, folder icons).
+            int home = drawHomeBackdrop(canvas, shape, bounds, radii);
+            if (home == HOME_DRAWN_AGSL) {
+                blurring = true;
+                usedAgslLiquid = true;
+            } else if (home == HOME_DRAWN) {
+                blurring = true;
+            } else if (home == HOME_NONE) {
+                blurring = drawBlur(canvas, bounds, radii);
+            }
+        } else if (mBlurWindowContent) {
+            // Floating surfaces over launcher content (open folders, popups, snackbars, widgets).
+            boolean canInApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && isVisible()
+                    && host != null
+                    && canvas instanceof RecordingCanvas
+                    && HomeBackdrop.isBackdropAllowed(host.getContext());
+            HomeBackdrop backdrop = canInApp ? HomeBackdrop.current() : null;
+            boolean backdropReady = backdrop != null && backdrop.isReady() && backdrop.isShown();
+            boolean preferInApp = canInApp && (
+                    !isWindowBlurEnabled(host)
+                            || mBlurFailed
+                            || (backdropReady
+                                    && mConfig.getLiquidGlass()
+                                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU));
+            if (preferInApp) {
+                sAvailabilityHosts.add(host);
+                if (mBlurHost != null || !mBlurs.isEmpty()) releaseBlur();
+                boolean hasSiblings = recordBackdrop(host, backdropReady);
+                if (backdropReady || hasSiblings) {
+                    if (mConfig.getLiquidGlass()
+                            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                            && drawAgslLiquid(canvas, host, shape, bounds, radii,
+                                    backdropReady ? backdrop : null, hasSiblings)) {
+                        blurring = true;
+                        usedAgslLiquid = true;
+                    } else {
+                        if (backdropReady) {
+                            backdrop.drawSlice(
+                                    canvas, host, shape, mFade, mHostOffsetX, mHostOffsetY);
+                        }
+                        if (hasSiblings && mBackdrop != null) {
+                            mBackdrop.setAlpha(mFade);
+                            int save = canvas.save();
+                            canvas.clipPath(shape);
+                            ((RecordingCanvas) canvas).drawRenderNode(mBackdrop);
+                            canvas.restoreToCount(save);
+                        }
+                        blurring = true;
+                    }
+                }
+            } else {
+                blurring = drawBlur(canvas, bounds, radii);
+                if (blurring && host != null) {
+                    drawBackdrop(canvas, shape, host, false);
+                }
+            }
+        } else {
+            // Surfaces without window-content blur (dragged folder icons, recents task menu).
+            blurring = drawBlur(canvas, bounds, radii);
+            if (!blurring && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && isVisible() && host != null && canvas instanceof RecordingCanvas
+                    && HomeBackdrop.isBackdropAllowed(host.getContext())) {
+                HomeBackdrop backdrop = HomeBackdrop.current();
+                if (backdrop != null && backdrop.isReady() && backdrop.isShown()) {
+                    sAvailabilityHosts.add(host);
+                    if (mConfig.getLiquidGlass()
+                            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                            && drawAgslLiquid(canvas, host, shape, bounds, radii, backdrop, false)) {
+                        blurring = true;
+                        usedAgslLiquid = true;
+                    } else if (backdrop.drawSlice(
+                            canvas, host, shape, mFade, mHostOffsetX, mHostOffsetY)) {
+                        blurring = true;
+                    }
+                }
+            }
         }
 
         // Without blur (bitmap canvas, window blurs off) the surface looks exactly like its default.
@@ -730,18 +890,19 @@ public class GlassDrawable extends GradientDrawable {
             canvas.drawPath(shape, mGrainPaint);
         }
         if (mRimPaint != null) {
-            drawLiquid(canvas, shape, bounds);
+            drawLiquid(canvas, shape, bounds, usedAgslLiquid);
         }
         canvas.restoreToCount(save);
     }
 
     /**
-     * Liquid glass on top of the blur, like iOS and HyperOS glass tiles: a light frosted fill, a
-     * soft gloss at the top, a luminous band along the inside of the edge as if light bends
-     * through a thick lens, and a crisp rim that is brightest at the top-left and bottom-right.
-     * The compositor only blurs, so refraction and saturation are suggested by these layers.
+     * Liquid glass highlights on top of the blur/tint. When {@code agslApplied} is true, the AGSL
+     * shader already rendered refraction, chromatic dispersion, vibrancy and inner Fresnel glow,
+     * so only the crisp specular rim is overlaid above the tint so it isn't muted. Otherwise (API
+     * 31–32 or compositor-only path), all canvas layers are drawn.
      */
-    private void drawLiquid(@NonNull Canvas canvas, @NonNull Path shape, @NonNull Rect bounds) {
+    private void drawLiquid(@NonNull Canvas canvas, @NonNull Path shape, @NonNull Rect bounds,
+            boolean agslApplied) {
         if (mLumaPaint == null || mGlossPaint == null || mGlowPaint == null || mRimPaint == null
                 || mSpecPaint == null) {
             return;
@@ -759,35 +920,39 @@ public class GlassDrawable extends GradientDrawable {
             float r = mBoundsF.right;
             float b = mBoundsF.bottom;
             mGlossPaint.setShader(new LinearGradient(l, t, l, t + mBoundsF.height() * 0.4f,
-                    Color.argb(34, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                    Color.argb(38, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP));
             // The inner glow is a little brighter at the top, where light enters.
             mGlowPaint.setShader(new LinearGradient(l, t, l, b,
-                    Color.argb(64, 255, 255, 255), Color.argb(30, 255, 255, 255),
+                    Color.argb(72, 255, 255, 255), Color.argb(34, 255, 255, 255),
                     Shader.TileMode.CLAMP));
             // Speculars sit on the top-left and bottom-right corners and fade out along the edge,
             // sized by the short side so long pills don't turn into a white frame.
             float spec = min * 0.9f;
             mSpecPaint.setShader(new ComposeShader(
-                    new RadialGradient(l, t, spec, Color.argb(170, 255, 255, 255),
+                    new RadialGradient(l, t, spec, Color.argb(190, 255, 255, 255),
                             Color.TRANSPARENT, Shader.TileMode.CLAMP),
-                    new RadialGradient(r, b, spec, Color.argb(110, 255, 255, 255),
+                    new RadialGradient(r, b, spec, Color.argb(125, 255, 255, 255),
                             Color.TRANSPARENT, Shader.TileMode.CLAMP),
                     PorterDuff.Mode.ADD));
         }
 
-        canvas.drawPath(shape, mLumaPaint);
-        canvas.drawPath(shape, mGlossPaint);
+        if (!agslApplied) {
+            canvas.drawPath(shape, mLumaPaint);
+            canvas.drawPath(shape, mGlossPaint);
+        }
 
         // Strokes are centred on the outline, so clip them to the inside of the shape.
         int save = canvas.save();
         canvas.clipPath(shape);
-        // One blurred stroke: bright at the edge, fading smoothly inward.
-        if (mGlowWidth != glow) {
-            mGlowWidth = glow;
-            mGlowPaint.setStrokeWidth(glow * 1.2f);
-            mGlowPaint.setMaskFilter(new BlurMaskFilter(glow * 0.8f, BlurMaskFilter.Blur.NORMAL));
+        if (!agslApplied) {
+            // One blurred stroke: bright at the edge, fading smoothly inward.
+            if (mGlowWidth != glow) {
+                mGlowWidth = glow;
+                mGlowPaint.setStrokeWidth(glow * 1.2f);
+                mGlowPaint.setMaskFilter(new BlurMaskFilter(glow * 0.8f, BlurMaskFilter.Blur.NORMAL));
+            }
+            canvas.drawPath(shape, mGlowPaint);
         }
-        canvas.drawPath(shape, mGlowPaint);
         mRimPaint.setStrokeWidth(rim * 2f);
         canvas.drawPath(shape, mRimPaint);
         mSpecPaint.setStrokeWidth(rim * 2f);

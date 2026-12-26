@@ -22,7 +22,6 @@ import android.graphics.Canvas
 import android.os.Build
 import android.util.AttributeSet
 import android.view.View
-import android.view.WindowManager
 import app.lawnchair.theme.blur.HomeBackdrop
 
 /**
@@ -100,8 +99,7 @@ class HomeBackdropView(context: Context, attrs: AttributeSet?) : View(context, a
         val backdrop = HomeBackdrop.current() ?: return
         if (!backdrop.coversWallpaper && !backdrop.coversDepth) return
         // Battery saver turns window blur off; the wallpaper then shows unblurred, as before.
-        val wm = context.getSystemService(WindowManager::class.java)
-        if (wm?.isCrossWindowBlurEnabled != true) return
+        if (!HomeBackdrop.isBackdropAllowed(context)) return
         backdrop.drawFull(canvas, this)
     }
 

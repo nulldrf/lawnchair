@@ -51,6 +51,11 @@ public class LauncherRootView extends InsettableFrameLayout {
     private final boolean mEnableTaskbarOnPhone;
 
     private final PreferenceManager2 prefs2;
+    private final boolean mUseHokoWallpaperBlur;
+    private final int mHokoWallpaperBlurIntensity;
+    private int mLastHokoBlurWidth = -1;
+    private int mLastHokoBlurHeight = -1;
+    private int mHokoBlurRequestId = 0;
 
     public LauncherRootView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -61,29 +66,46 @@ public class LauncherRootView extends InsettableFrameLayout {
         mEnableTaskbarOnPhone = PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableTaskbarOnPhone());
 
         // Use HokoBlur for home screen wallpaper when Glass & blur's Home wallpaper is enabled
-        // with HokoBlur style, or as automatic fallback on Android < 12 / devices without window blur.
+        // with HokoBlur style, or as automatic fallback on Android < 12. On API 31+ with Standard
+        // or Liquid glass, HomeBackdropView handles the live-panning/zooming blurred wallpaper.
         boolean glassWallpaperEnabled = PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurEnabled())
                 && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassSurfaceWallpaper());
         boolean glassWallpaperNative = BlurTokens.isGlass(context, GlassSurface.WALLPAPER)
-                && BlurUtils.supportsBlursOnWindows();
-        boolean useHokoWallpaperBlur = glassWallpaperEnabled
+                && (BlurUtils.supportsBlursOnWindows()
+                        || (Utilities.ATLEAST_S
+                                && app.lawnchair.theme.blur.HomeBackdrop.isBackdropAllowed(context)));
+        boolean wantsHokoWallpaperBlur = glassWallpaperEnabled
                 && (GlassBlurKt.isHokoBlurStyle(prefs2) || !glassWallpaperNative);
 
         FileAccessManager fileAccessManager = FileAccessManager.getInstance(context);
         FileAccessState wallpaperAccessState = fileAccessManager.getWallpaperAccessState().getValue();
-        if (useHokoWallpaperBlur && wallpaperAccessState != FileAccessState.Denied.INSTANCE) {
-            int intensity = PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurRadius());
-            setUpBlur(context, intensity);
+        mUseHokoWallpaperBlur = wantsHokoWallpaperBlur
+                && wallpaperAccessState != FileAccessState.Denied.INSTANCE;
+        mHokoWallpaperBlurIntensity = PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurRadius());
+        if (mUseHokoWallpaperBlur) {
+            var display = mStatefulContainer.getDeviceProfile();
+            setUpBlur(context, mHokoWallpaperBlurIntensity,
+                    display.getDeviceProperties().getWidthPx(),
+                    display.getDeviceProperties().getHeightPx());
         }
     }
 
-    private void setUpBlur(Context context, int intensity) {
-        var display = mStatefulContainer.getDeviceProfile();
-        int width = display.getDeviceProperties().getWidthPx();
-        int height = display.getDeviceProperties().getHeightPx();
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (mUseHokoWallpaperBlur && w > 0 && h > 0
+                && (w != mLastHokoBlurWidth || h != mLastHokoBlurHeight)) {
+            setUpBlur(getContext(), mHokoWallpaperBlurIntensity, w, h);
+        }
+    }
+
+    private void setUpBlur(Context context, int intensity, int width, int height) {
         if (width <= 0 || height <= 0) {
             return;
         }
+        mLastHokoBlurWidth = width;
+        mLastHokoBlurHeight = height;
+        final int requestId = ++mHokoBlurRequestId;
         Context appContext = context.getApplicationContext();
         Executors.UI_HELPER_EXECUTOR.execute(() -> {
             Bitmap blurredBitmap = DrawerWallpaperBlurHelper.blurHomeWallpaper(
@@ -91,8 +113,12 @@ public class LauncherRootView extends InsettableFrameLayout {
             if (blurredBitmap == null) {
                 return;
             }
-            Executors.MAIN_EXECUTOR.execute(() ->
-                    setBackground(new BitmapDrawable(getContext().getResources(), blurredBitmap)));
+            Executors.MAIN_EXECUTOR.execute(() -> {
+                if (requestId != mHokoBlurRequestId) {
+                    return;
+                }
+                setBackground(new BitmapDrawable(getContext().getResources(), blurredBitmap));
+            });
         });
     }
 

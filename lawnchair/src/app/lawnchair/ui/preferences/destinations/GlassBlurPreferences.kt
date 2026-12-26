@@ -299,14 +299,20 @@ fun GlassBlurPreferences(
 @Composable
 private fun SmootherHomeBlurPreference() {
     val prefs = preferenceManager2()
-    val needsWallpaper = listOf(
-        prefs.glassSurfaceSettings,
-        prefs.glassSurfaceWallpaper,
-        prefs.glassSurfaceDock,
-        prefs.glassSurfaceSearch,
-        prefs.glassSurfaceFolders,
-        prefs.glassSurfaceDrawer,
-    ).any { it.getAdapter().state.value }
+    val hasCompositorBlur = remember { com.android.systemui.shared.system.BlurUtils.supportsBlursOnWindows() }
+    val surfacePrefs = buildList {
+        add(prefs.glassSurfaceSettings)
+        add(prefs.glassSurfaceWallpaper)
+        add(prefs.glassSurfaceDock)
+        add(prefs.glassSurfaceSearch)
+        add(prefs.glassSurfaceFolders)
+        add(prefs.glassSurfaceDrawer)
+        if (!hasCompositorBlur) {
+            add(prefs.glassSurfacePopups)
+            add(prefs.glassSurfaceWidgets)
+        }
+    }
+    val needsWallpaper = surfacePrefs.any { it.getAdapter().state.value }
     val context = LocalContext.current
     val fileAccessManager = remember { FileAccessManager.getInstance(context) }
     val wallpaperAccess by fileAccessManager.wallpaperAccessState.collectAsStateWithLifecycle()

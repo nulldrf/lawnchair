@@ -9,9 +9,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import android.util.DisplayMetrics
@@ -25,6 +25,7 @@ import app.lawnchair.blur.isHokoBlurStyle
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.blur.BlurTokens
+import app.lawnchair.theme.blur.HomeBackdrop
 import com.android.systemui.shared.system.BlurUtils
 import com.hoko.blur.HokoBlur
 import java.io.FileDescriptor
@@ -36,15 +37,10 @@ import kotlin.math.roundToInt
  * Computes and caches a HokoBlur-blurred wallpaper bitmap used as the
  * app-drawer background.
  *
- * Instead of scaling/squishing the entire raw wallpaper image into the screen
- * bounds, this helper crops the exact visible portion of the wallpaper using
- * Android's `CENTER_CROP` + `(xOffset, yOffset)` viewport mapping so portrait,
- * landscape, foldable, tablet, and scrolling wallpapers match what is actually
- * behind the app drawer with zero aspect-ratio distortion.
- *
- * On orientation changes (e.g. portrait -> landscape), this helper never reuses
- * the previous orientation's bitmap and prefers the uncropped system wallpaper
- * when the system's cropped file was pre-cropped to a different orientation.
+ * Uses the exact same active system wallpaper source and viewport mapping as
+ * Android's `ImageWallpaper` and [HomeBackdrop] (`CENTER_CROP` + `xOffset` +
+ * `yOffset` + `config_wallpaperMaxScale` zoom), so portrait and landscape crops
+ * match the live wallpaper behind Lawnchair 1:1.
  */
 object DrawerWallpaperBlurHelper {
 
@@ -66,13 +62,28 @@ object DrawerWallpaperBlurHelper {
 
     @Volatile private var cachedWallpaperId: Int = -1
 
+    private val maxWallpaperScale: Float by lazy {
+        try {
+            val res = android.content.res.Resources.getSystem()
+            val id = res.getIdentifier("config_wallpaperMaxScale", "dimen", "android")
+            if (id != 0) res.getFloat(id).takeIf { it >= 1f } ?: 1f else 1f
+        } catch (_: Throwable) {
+            1f
+        }
+    }
+
+    private fun currentWallpaperOffset(): Float = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) HomeBackdrop.lastWallpaperOffset() else 0.5f
+
+    private fun currentWallpaperZoom(): Float = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) HomeBackdrop.lastWallpaperZoom() else 0f
+
+    private fun isHomeBackdropDrawingDepthBlur(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && HomeBackdrop.drawsDepthBlur()
+
     /**
      * Returns whether HokoBlur drawer background should run:
      * - Off whenever Glass & blur or its App drawer surface is disabled.
      * - Active when Glass style is set to HokoBlur.
      * - Active as an automatic fallback when Standard/Liquid glass is chosen on Android < 12
-     *   or on devices without window blur support.
-     * - Skipped when native API 31+ Glass compositor/HomeBackdrop drawer blur is active.
+     *   or when neither compositor blur nor in-app [HomeBackdrop] blur is active.
      */
     @JvmStatic
     fun shouldUseHokoDrawerBlur(context: Context): Boolean {
@@ -82,7 +93,7 @@ object DrawerWallpaperBlurHelper {
         }
         if (prefs2.isHokoBlurStyle()) return true
         val glassDrawerNative = BlurTokens.isGlass(context, GlassSurface.DRAWER) &&
-            BlurUtils.supportsBlursOnWindows()
+            (BlurUtils.supportsBlursOnWindows() || isHomeBackdropDrawingDepthBlur())
         return !glassDrawerNative
     }
 
@@ -99,20 +110,23 @@ object DrawerWallpaperBlurHelper {
 
     /**
      * Computes a center-cropped HokoBlur wallpaper bitmap for the home screen without
-     * mutating the app-drawer cache. Returns null for live wallpapers or failures.
+     * mutating the app-drawer cache, matching Android's active wallpaper framing in both
+     * portrait and landscape. Returns null for live wallpapers or failures.
      */
     @JvmStatic
     @SuppressLint("MissingPermission")
     fun blurHomeWallpaper(context: Context, blurIntensity: Int, targetWidth: Int, targetHeight: Int): Bitmap? {
         if (targetWidth <= 0 || targetHeight <= 0) return null
         val wm = WallpaperManager.getInstance(context)
+        if (wm.wallpaperInfo != null) return null
         val src = loadCroppedWallpaperBitmap(
             wm = wm,
             targetW = targetWidth,
             targetH = targetHeight,
-            xOffset = 0.5f,
+            xOffset = currentWallpaperOffset(),
             yOffset = DEFAULT_Y_OFFSET,
             tag = TAG,
+            wallpaperZoom = 0f,
         ) ?: return null
         return blurCroppedBitmap(
             context = context,
@@ -148,7 +162,7 @@ object DrawerWallpaperBlurHelper {
     @JvmStatic
     fun isAnyDrawerBlurActive(context: Context): Boolean {
         val glassDrawerNative = BlurTokens.isGlass(context, GlassSurface.DRAWER) &&
-            BlurUtils.supportsBlursOnWindows()
+            (BlurUtils.supportsBlursOnWindows() || isHomeBackdropDrawingDepthBlur())
         return glassDrawerNative || isEffectiveDrawerBlurActive(context)
     }
 
@@ -303,6 +317,7 @@ object DrawerWallpaperBlurHelper {
             xOffset = clampedX,
             yOffset = DEFAULT_Y_OFFSET,
             tag = TAG,
+            wallpaperZoom = currentWallpaperZoom(),
         ) ?: return null
 
         val blurred = blurCroppedBitmap(context, src, blurIntensity, TAG) ?: return null
@@ -333,15 +348,14 @@ object DrawerWallpaperBlurHelper {
     }
 
     /**
-     * Loads a fresh crop of the system wallpaper sized to [targetW] × [targetH].
+     * Loads a fresh crop of the active system wallpaper sized to [targetW] × [targetH],
+     * matching Android's `ImageWallpaper` and [HomeBackdrop] framing 1:1 in both portrait
+     * and landscape.
      *
-     * On Android, `getWallpaperFile(FLAG_SYSTEM)` defaults to `getCropped = true`,
-     * which on phones often returns a portrait-cropped bitmap even when the device is
-     * rotated to landscape. When the target viewport is landscape (or when the system's
-     * cropped file does not match the target orientation), we first try to read the
-     * original uncropped system wallpaper (`getCropped = false`) so the new orientation
-     * gets a fresh crop from the full wallpaper set by the system instead of re-cropping
-     * the portrait slice.
+     * Always reads the active cropped system wallpaper (`getWallpaperFile(FLAG_SYSTEM)` or
+     * `wm.drawable` fallback) instead of bypassing to the uncropped original photo, so rotating
+     * a portrait wallpaper into landscape produces the exact same center-zoomed region that
+     * Android draws behind Lawnchair.
      */
     @SuppressLint("MissingPermission")
     internal fun loadCroppedWallpaperBitmap(
@@ -351,65 +365,33 @@ object DrawerWallpaperBlurHelper {
         xOffset: Float,
         yOffset: Float,
         tag: String,
+        wallpaperZoom: Float = 0f,
     ): Bitmap? {
-        val isLandscapeTarget = targetW > targetH
+        if (wm.wallpaperInfo != null) return null
         val (blurW, blurH) = blurDimensions(targetW, targetH)
 
-        // Attempt 1: In landscape, prefer the original uncropped wallpaper file so we take
-        // a genuine landscape crop instead of zooming into a portrait-cropped wallpaper.
-        if (isLandscapeTarget) {
-            decodeWallpaperFileCropped(
-                wm = wm,
-                getCropped = false,
-                targetW = blurW,
-                targetH = blurH,
-                xOffset = xOffset,
-                yOffset = yOffset,
-                tag = tag,
-            )?.let { return it }
-        }
-
-        // Attempt 2: Public getWallpaperFile(FLAG_SYSTEM) (getCropped = true).
-        // In portrait, this preserves the user's exact portrait framing from the system picker;
-        // if it turns out to be landscape-cropped while we are in portrait, try the original file.
-        val croppedFileBitmap = runCatching {
+        // Attempt 1: Active cropped system wallpaper file (exact bitmap ImageWallpaper renders).
+        val activeFileBitmap = runCatching {
             wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
-                val rawDims = peekBounds(pfd.fileDescriptor)
-                if (
-                    !isLandscapeTarget &&
-                    rawDims != null &&
-                    rawDims.first > rawDims.second &&
-                    rawDims.second < targetH
-                ) {
-                    decodeWallpaperFileCropped(
-                        wm = wm,
-                        getCropped = false,
-                        targetW = blurW,
-                        targetH = blurH,
-                        xOffset = xOffset,
-                        yOffset = yOffset,
-                        tag = tag,
-                    )?.let { return it }
-                }
                 decodeFileDescriptorCropped(
                     fd = pfd.fileDescriptor,
                     targetW = blurW,
                     targetH = blurH,
                     xOffset = xOffset,
                     yOffset = yOffset,
+                    wallpaperZoom = wallpaperZoom,
                     tag = tag,
-                    sourceLabel = "getWallpaperFile(cropped)",
+                    sourceLabel = "getWallpaperFile(system)",
                 )
             }
         }.getOrElse { e ->
             Log.e(tag, "getWallpaperFile() threw: $e")
             null
         }
-        if (croppedFileBitmap != null) return croppedFileBitmap
+        if (activeFileBitmap != null) return activeFileBitmap
 
-        // Attempt 3: WallpaperManager.drawable fallback. Clear WallpaperManager's in-process
-        // drawable cache before (so a stale orientation is not reused) and after (so the full
-        // uncompressed wallpaper bitmap does not stay pinned in WallpaperManager.Globals).
+        // Attempt 2: WallpaperManager.drawable fallback. Clear WallpaperManager's in-process
+        // drawable cache before and after so stale caches and full uncompressed bitmaps do not linger.
         return runCatching {
             runCatching { wm.forgetLoadedWallpaper() }
             try {
@@ -420,9 +402,17 @@ object DrawerWallpaperBlurHelper {
                 Log.d(tag, "wallpaper via getDrawable() — cropping to ${blurW}x$blurH (xOffset=$xOffset)")
                 val bm = (drawable as? BitmapDrawable)?.bitmap
                 if (bm != null && !bm.isRecycled) {
-                    cropBitmapToViewport(bm, blurW, blurH, xOffset, yOffset, recycleSource = false)
+                    cropBitmapToViewport(
+                        raw = bm,
+                        targetW = blurW,
+                        targetH = blurH,
+                        xOffset = xOffset,
+                        yOffset = yOffset,
+                        wallpaperZoom = wallpaperZoom,
+                        recycleSource = false,
+                    )
                 } else {
-                    renderDrawableCropped(drawable, blurW, blurH, xOffset, yOffset)
+                    renderDrawableCropped(drawable, blurW, blurH, xOffset, yOffset, wallpaperZoom)
                 }
             } finally {
                 runCatching { wm.forgetLoadedWallpaper() }
@@ -480,55 +470,6 @@ object DrawerWallpaperBlurHelper {
         return blurred
     }
 
-    @SuppressLint("MissingPermission", "DiscouragedPrivateApi")
-    private fun openWallpaperFile(
-        wm: WallpaperManager,
-        getCropped: Boolean,
-        tag: String,
-    ): ParcelFileDescriptor? {
-        if (getCropped) {
-            return wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)
-        }
-        return runCatching {
-            val method = WallpaperManager::class.java.getMethod(
-                "getWallpaperFile",
-                Int::class.javaPrimitiveType,
-                Boolean::class.javaPrimitiveType,
-            )
-            method.invoke(wm, WallpaperManager.FLAG_SYSTEM, false) as? ParcelFileDescriptor
-        }.getOrElse { e ->
-            Log.d(tag, "getWallpaperFile(FLAG_SYSTEM, false) unavailable: ${e.javaClass.simpleName}")
-            null
-        }
-    }
-
-    private fun decodeWallpaperFileCropped(
-        wm: WallpaperManager,
-        getCropped: Boolean,
-        targetW: Int,
-        targetH: Int,
-        xOffset: Float,
-        yOffset: Float,
-        tag: String,
-    ): Bitmap? {
-        return runCatching {
-            openWallpaperFile(wm, getCropped, tag)?.use { pfd ->
-                decodeFileDescriptorCropped(
-                    fd = pfd.fileDescriptor,
-                    targetW = targetW,
-                    targetH = targetH,
-                    xOffset = xOffset,
-                    yOffset = yOffset,
-                    tag = tag,
-                    sourceLabel = if (getCropped) "getWallpaperFile(cropped)" else "getWallpaperFile(orig)",
-                )
-            }
-        }.getOrElse { e ->
-            Log.e(tag, "decodeWallpaperFileCropped(getCropped=$getCropped) threw: $e")
-            null
-        }
-    }
-
     private fun peekBounds(fd: FileDescriptor): Pair<Int, Int>? {
         return runCatching {
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -548,6 +489,7 @@ object DrawerWallpaperBlurHelper {
         targetH: Int,
         xOffset: Float,
         yOffset: Float,
+        wallpaperZoom: Float,
         tag: String,
         sourceLabel: String,
     ): Bitmap? {
@@ -577,12 +519,20 @@ object DrawerWallpaperBlurHelper {
             tag,
             "wallpaper via $sourceLabel: ${raw.width}x${raw.height} → ${targetW}x$targetH (xOffset=$xOffset)",
         )
-        return cropBitmapToViewport(raw, targetW, targetH, xOffset, yOffset, recycleSource = true)
+        return cropBitmapToViewport(
+            raw = raw,
+            targetW = targetW,
+            targetH = targetH,
+            xOffset = xOffset,
+            yOffset = yOffset,
+            wallpaperZoom = wallpaperZoom,
+            recycleSource = true,
+        )
     }
 
     /**
-     * Crops and scales [raw] to [targetW] × [targetH] using aspect-preserving `CENTER_CROP`
-     * positioned by ([xOffset], [yOffset]), matching Android's static wallpaper viewport.
+     * Crops, scales, pans, and applies system depth zoom to [raw] for [targetW] × [targetH]
+     * using the exact same geometry as Android's `ImageWallpaper` and [HomeBackdrop].
      */
     private fun cropBitmapToViewport(
         raw: Bitmap,
@@ -590,25 +540,26 @@ object DrawerWallpaperBlurHelper {
         targetH: Int,
         xOffset: Float,
         yOffset: Float,
+        wallpaperZoom: Float,
         recycleSource: Boolean,
     ): Bitmap {
-        val rawW = raw.width
-        val rawH = raw.height
-        if (rawW == targetW && rawH == targetH && recycleSource && raw.isMutable && raw.config == Bitmap.Config.ARGB_8888) {
-            return raw
-        }
-
-        val scale = max(targetW.toFloat() / rawW, targetH.toFloat() / rawH)
-        val cropW = (targetW / scale).roundToInt().coerceIn(1, rawW)
-        val cropH = (targetH / scale).roundToInt().coerceIn(1, rawH)
-        val cropLeft = ((rawW - cropW) * xOffset).roundToInt().coerceIn(0, rawW - cropW)
-        val cropTop = ((rawH - cropH) * yOffset).roundToInt().coerceIn(0, rawH - cropH)
+        val rawW = raw.width.toFloat()
+        val rawH = raw.height.toFloat()
+        val baseScale = max(targetW / rawW, targetH / rawH)
+        val fullW = max(targetW.toFloat(), rawW * baseScale)
+        val fullH = max(targetH.toFloat(), rawH * baseScale)
+        val tx = -xOffset.coerceIn(0f, 1f) * (fullW - targetW)
+        val ty = (targetH - fullH) * yOffset.coerceIn(0f, 1f)
+        val maxScale = maxWallpaperScale
+        val zoomScale = maxScale + (1f - maxScale) * wallpaperZoom.coerceIn(0f, 1f)
 
         val out = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        val srcRect = Rect(cropLeft, cropTop, cropLeft + cropW, cropTop + cropH)
-        val dstRect = Rect(0, 0, targetW, targetH)
-        canvas.drawBitmap(raw, srcRect, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
+        canvas.save()
+        canvas.scale(zoomScale, zoomScale, targetW / 2f, targetH / 2f)
+        canvas.translate(tx, ty)
+        canvas.drawBitmap(raw, null, RectF(0f, 0f, fullW, fullH), Paint(Paint.FILTER_BITMAP_FLAG))
+        canvas.restore()
         if (recycleSource) {
             raw.recycle()
         }
@@ -621,22 +572,29 @@ object DrawerWallpaperBlurHelper {
         targetH: Int,
         xOffset: Float,
         yOffset: Float,
+        wallpaperZoom: Float,
     ): Bitmap {
         val out = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        val dw = drawable.intrinsicWidth
-        val dh = drawable.intrinsicHeight
-        if (dw > 0 && dh > 0) {
-            val scale = max(targetW.toFloat() / dw, targetH.toFloat() / dh)
-            val scaledW = (dw * scale).roundToInt()
-            val scaledH = (dh * scale).roundToInt()
-            val left = -((scaledW - targetW) * xOffset).roundToInt()
-            val top = -((scaledH - targetH) * yOffset).roundToInt()
-            drawable.setBounds(left, top, left + scaledW, top + scaledH)
+        val dw = drawable.intrinsicWidth.toFloat()
+        val dh = drawable.intrinsicHeight.toFloat()
+        val maxScale = maxWallpaperScale
+        val zoomScale = maxScale + (1f - maxScale) * wallpaperZoom.coerceIn(0f, 1f)
+        canvas.save()
+        canvas.scale(zoomScale, zoomScale, targetW / 2f, targetH / 2f)
+        if (dw > 0f && dh > 0f) {
+            val baseScale = max(targetW / dw, targetH / dh)
+            val fullW = max(targetW.toFloat(), dw * baseScale)
+            val fullH = max(targetH.toFloat(), dh * baseScale)
+            val tx = -xOffset.coerceIn(0f, 1f) * (fullW - targetW)
+            val ty = (targetH - fullH) * yOffset.coerceIn(0f, 1f)
+            canvas.translate(tx, ty)
+            drawable.setBounds(0, 0, fullW.roundToInt(), fullH.roundToInt())
         } else {
             drawable.setBounds(0, 0, targetW, targetH)
         }
         drawable.draw(canvas)
+        canvas.restore()
         return out
     }
 

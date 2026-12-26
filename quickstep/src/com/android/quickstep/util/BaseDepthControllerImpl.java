@@ -315,13 +315,18 @@ public class BaseDepthControllerImpl implements BaseDepthController {
         }
 
         int previousBlur = mCurrentBlur;
-        boolean canBlur = BlurUtils.supportsBlursOnWindows() && mCrossWindowBlursEnabled
+        boolean canCompositorBlur = BlurUtils.supportsBlursOnWindows() && mCrossWindowBlursEnabled
                 && !hasOpaqueBg && !mPauseBlurs;
+        boolean canInAppDepthBlur = HomeBackdrop.drawsDepthBlur()
+                && HomeBackdrop.isBackdropAllowed(mLauncher)
+                && !hasOpaqueBg && !mPauseBlurs;
+        boolean canBlur = canCompositorBlur || canInAppDepthBlur;
         int depthBlur = canBlur && mDepthBlurEnabled ? (int) (blurAmount * mMaxBlurRadius) : 0;
         // LC: Keep the home wallpaper blurred. Skip it while an app is behind the launcher, or
         // the app would be blurred too.
         // The launcher's own blurred wallpaper copy replaces it when ready; see HomeBackdrop.
-        int homeBlur = canBlur && !mHasContentBehindLauncher && !HomeBackdrop.drawsHomeWallpaper()
+        int homeBlur = canCompositorBlur && !mHasContentBehindLauncher
+                && !HomeBackdrop.drawsHomeWallpaper()
                 ? mHomeWallpaperBlurRadius : 0;
         // LC: The backdrop fades in its blurred wallpaper with the depth instead of the
         // compositor blurring behind the drawer on every frame. Icons keep their RenderEffect.

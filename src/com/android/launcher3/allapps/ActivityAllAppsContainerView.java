@@ -2060,7 +2060,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         // ── HokoBlur wallpaper background ────────────────────────────────────
         final Bitmap hokoBlur = mBlurBitmap;
-        if (hokoBlur != null && !hokoBlur.isRecycled() && !hasBottomSheet) {
+        boolean homeBackdropDrawsDrawer = Utilities.ATLEAST_S
+                && app.lawnchair.theme.blur.HomeBackdrop.drawsDepthBlur();
+        if (hokoBlur != null && !hokoBlur.isRecycled() && !hasBottomSheet
+                && !homeBackdropDrawsDrawer) {
             drawBlurBitmap(canvas, hokoBlur);
         }
         // ─────────────────────────────────────────────────────────────────────
@@ -2355,6 +2358,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private float getCurrentWallpaperOffsetX() {
+        if (Utilities.ATLEAST_S) {
+            float liveOffset = app.lawnchair.theme.blur.HomeBackdrop.lastWallpaperOffset();
+            if (!Float.isNaN(liveOffset)) {
+                return liveOffset;
+            }
+        }
         if (mActivityContext instanceof Launcher launcher) {
             Workspace<?> workspace = launcher.getWorkspace();
             if (workspace != null && workspace.getChildCount() > 0) {

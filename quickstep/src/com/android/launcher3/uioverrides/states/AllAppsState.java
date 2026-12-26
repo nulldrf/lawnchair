@@ -173,10 +173,12 @@ public class AllAppsState extends LauncherState {
     private static boolean isWorkspaceVisible(Launcher launcher) {
         // LC: On phones hide workspace/hotseat behind the app drawer so translucent drawer opacity
         // doesn't leak sharp home icons; only show workspace when Glass & blur's real-time drawer
-        // depth blur is actively blurring it.
+        // depth blur (compositor or HomeBackdrop + RenderEffect) is actively blurring it.
         return launcher.getDeviceProfile().getDeviceProperties().isTablet()
                 || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur()
-                        && BlurUtils.supportsBlursOnWindows()
+                        && (BlurUtils.supportsBlursOnWindows()
+                                || (com.android.launcher3.Utilities.ATLEAST_S
+                                        && app.lawnchair.theme.blur.HomeBackdrop.drawsDepthBlur()))
                         && BlurTokens.isGlass(launcher, GlassSurface.DRAWER));
     }
 

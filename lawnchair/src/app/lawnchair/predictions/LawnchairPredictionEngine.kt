@@ -66,10 +66,9 @@ class LawnchairPredictionEngine(
                 if (ComponentKey(componentName, parsedKey.user).toString() in hiddenApps) return@forEach
 
                 val activityInfo = try {
-                    launcherApps?.resolveActivity(
-                        android.content.Intent().setComponent(componentName),
-                        parsedKey.user,
-                    ) ?: return@forEach
+                    launcherApps?.getActivityList(parsedKey.packageName, parsedKey.user)
+                        ?.firstOrNull { it.componentName == componentName }
+                        ?: return@forEach
                 } catch (_: Exception) {
                     return@forEach
                 }

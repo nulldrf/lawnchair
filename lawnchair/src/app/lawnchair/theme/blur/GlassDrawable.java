@@ -16,6 +16,7 @@
 
 package app.lawnchair.theme.blur;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.BitmapShader;
 import android.graphics.BlurMaskFilter;
@@ -55,7 +56,9 @@ import com.android.launcher3.views.BaseDragLayer;
 import java.util.ArrayList;
 
 import app.lawnchair.blur.GlassBlurConfig;
+import app.lawnchair.blur.GlassBlurKt;
 import app.lawnchair.blur.GlassNoise;
+import app.lawnchair.blur.GlassPowerSave;
 import app.lawnchair.views.HomeBackdropView;
 
 /**
@@ -143,6 +146,23 @@ public class GlassDrawable extends GradientDrawable {
     private static final java.util.Map<View, Integer> sGlassHosts = new java.util.WeakHashMap<>();
 
     /**
+     * Views that glass never blurs into itself, such as a sheet's scrim: it's there to tint what
+     * is around the sheet, and inside a translucent sheet it would show up as a haze.
+     */
+    private static final java.util.Set<View> sBackdropExcluded =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** Leaves {@code view} out of the content that glass surfaces above it blur. */
+    public static void excludeFromBackdrop(@NonNull View view) {
+        sBackdropExcluded.add(view);
+    }
+
+    /** Whether {@code view} was left out with {@link #excludeFromBackdrop}. */
+    public static boolean isExcludedFromBackdrop(@NonNull View view) {
+        return sBackdropExcluded.contains(view);
+    }
+
+    /**
      * Every view that has drawn compositor glass, whether or not blur was available, for
      * {@link #invalidateGlassHosts}. Separate from {@link #sGlassHosts}, which only holds views
      * with live blur regions. Weak, so dropped views are forgotten.
@@ -186,10 +206,23 @@ public class GlassDrawable extends GradientDrawable {
         super.setColor(Color.TRANSPARENT);
     }
 
+    /**
+     * {@link GradientDrawable#getCornerRadii()}, or null when only a single corner radius is
+     * set. Up to API 29 the platform method throws instead of returning null in that case.
+     */
+    @Nullable
+    private static float[] cornerRadiiOf(@NonNull GradientDrawable drawable) {
+        try {
+            return drawable.getCornerRadii();
+        } catch (NullPointerException e) {
+            return null;
+        }
+    }
+
     /** Copies the shape of a resolved token drawable, so the glass keeps its corners. */
     public void copyShapeFrom(@NonNull GradientDrawable source) {
         setShape(source.getShape());
-        float[] radii = source.getCornerRadii();
+        float[] radii = cornerRadiiOf(source);
         if (radii != null) {
             setCornerRadii(radii);
         } else {
@@ -426,7 +459,7 @@ public class GlassDrawable extends GradientDrawable {
     }
 
     private float[] resolveRadii(float maxRadius) {
-        float[] radii = getCornerRadii();
+        float[] radii = cornerRadiiOf(this);
         if (radii != null) {
             for (int i = 0; i < 8; i++) mRadii[i] = Math.min(radii[i], maxRadius);
         } else {
@@ -468,14 +501,15 @@ public class GlassDrawable extends GradientDrawable {
      */
     private int drawHomeBackdrop(@NonNull Canvas canvas, @NonNull Path shape,
             @NonNull Rect bounds, float[] radii) {
-        if (!mUseHomeBackdrop || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !isVisible()) {
+        if (!mUseHomeBackdrop || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !isVisible()) {
             return HOME_NONE;
         }
         HomeBackdrop backdrop = HomeBackdrop.current();
         View host = findHost();
         if (backdrop == null || host == null) return HOME_NONE;
-        if (!HomeBackdrop.isBackdropAllowed(host.getContext())) {
-            // Battery saver: the plain tint, like the compositor path. Redrawn when it returns.
+        if (GlassPowerSave.isOn(host.getContext())) {
+            // Battery saver: the plain tint, like the compositor path. Redrawn when it ends.
+            // Without compositor blur, the copy is drawn anyway; it is the only blur there is.
             backdrop.awaitLoad(host);
             return HOME_NONE;
         }
@@ -501,6 +535,72 @@ public class GlassDrawable extends GradientDrawable {
         // Compositor regions from before the backdrop was ready would still blur.
         if (mBlurHost != null || !mBlurs.isEmpty()) releaseBlur();
         return HOME_DRAWN;
+    }
+
+    /**
+     * Without compositor blur (API 29 and 30, window blur unsupported or turned off, or the hidden
+     * API blocked), blurs with the launcher's own copy of the wallpaper ({@link HomeBackdrop}) and,
+     * for surfaces over launcher content, a blur of that content: RenderEffect on API 31+,
+     * blur-engine's backend on 29 and 30 ({@link ContentBackdrop}). Returns {@link #HOME_DRAWN_AGSL}
+     * when the API 33+ AGSL Liquid Glass shader rendered the surface, {@link #HOME_DRAWN} when the
+     * standard fallback drew, or {@link #HOME_NONE} when neither is possible (battery saver, no
+     * wallpaper access, a live wallpaper).
+     */
+    private int drawFallback(@NonNull Canvas canvas, @NonNull Path shape,
+            @NonNull Rect bounds, float[] radii) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !isVisible()
+                || !canvas.isHardwareAccelerated()) {
+            return HOME_NONE;
+        }
+        View host = findHost();
+        if (host == null) return HOME_NONE;
+        Context context = host.getContext();
+        boolean fallback = GlassBlurKt.useGlassFallback(context)
+                || (mBlurFailed && !GlassPowerSave.isOn(context));
+        if (!fallback) return HOME_NONE;
+        HomeBackdrop backdrop = HomeBackdrop.current();
+        if (backdrop == null) return HOME_NONE;
+        if (!backdrop.isReady()) {
+            // Redrawn when it loads.
+            backdrop.awaitLoad(host);
+            return HOME_NONE;
+        }
+        if (mConfig.getLiquidGlass() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && canvas instanceof RecordingCanvas) {
+            boolean hasSiblings = mBlurWindowContent && recordBackdrop(host, true);
+            if (drawAgslLiquid(canvas, host, shape, bounds, radii, backdrop, hasSiblings)) {
+                return HOME_DRAWN_AGSL;
+            }
+        }
+        if (!backdrop.drawSlice(canvas, host, shape, mFade, mHostOffsetX, mHostOffsetY)) {
+            return HOME_NONE;
+        }
+        if (mBlurWindowContent) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                drawBackdrop(canvas, shape, host, true);
+            } else {
+                View top = findFloatingTop(host);
+                ContentBackdrop content = top == null ? null
+                        : ContentBackdrop.get(context, mBlurRadiusPx);
+                if (content != null) {
+                    content.drawSlice(canvas, host, top, shape, mFade, mHostOffsetX,
+                            mHostOffsetY);
+                }
+            }
+        }
+        return HOME_DRAWN;
+    }
+
+    /** The drag layer child that holds {@code host}, such as a popup or folder, or null. */
+    @Nullable
+    private static View findFloatingTop(@NonNull View host) {
+        View top = host;
+        ViewParent parent = host.getParent();
+        while (parent instanceof View && !(parent instanceof BaseDragLayer)) {
+            top = (View) parent;
+            parent = parent.getParent();
+        }
+        return parent instanceof BaseDragLayer ? top : null;
     }
 
     /** Draws the compositor blur. Returns false when it isn't available on this canvas. */
@@ -744,7 +844,8 @@ public class GlassDrawable extends GradientDrawable {
             View child = layer.getChildAt(i);
             if (skipHomeBackdropView && child instanceof HomeBackdropView) continue;
             if (child.getVisibility() == View.VISIBLE && child.getAlpha() > 0f
-                    && child.getWidth() > 0 && child.getHeight() > 0) {
+                    && child.getWidth() > 0 && child.getHeight() > 0
+                    && !sBackdropExcluded.contains(child)) {
                 mSources.add(child);
             }
         }
@@ -786,85 +887,53 @@ public class GlassDrawable extends GradientDrawable {
 
         mRectF.set(mRegion);
         Path shape = resolveShape(bounds, radii);
-
-        View host = findHost();
+        // The launcher's own blurred wallpaper is far cheaper than a compositor blur region.
+        // While it loads, the surface shows its plain tint and no glass layers.
+        int home = drawHomeBackdrop(canvas, shape, bounds, radii);
         boolean blurring = false;
         boolean usedAgslLiquid = false;
-
-        if (mUseHomeBackdrop) {
-            // Wallpaper-backed home surfaces (dock, search bars, folder icons).
-            int home = drawHomeBackdrop(canvas, shape, bounds, radii);
-            if (home == HOME_DRAWN_AGSL) {
-                blurring = true;
-                usedAgslLiquid = true;
-            } else if (home == HOME_DRAWN) {
-                blurring = true;
-            } else if (home == HOME_NONE) {
-                blurring = drawBlur(canvas, bounds, radii);
-            }
-        } else if (mBlurWindowContent) {
-            // Floating surfaces over launcher content (open folders, popups, snackbars, widgets).
-            boolean canInApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && isVisible()
-                    && host != null
-                    && canvas instanceof RecordingCanvas
-                    && HomeBackdrop.isBackdropAllowed(host.getContext());
-            HomeBackdrop backdrop = canInApp ? HomeBackdrop.current() : null;
-            boolean backdropReady = backdrop != null && backdrop.isReady() && backdrop.isShown();
-            boolean preferInApp = canInApp && (
-                    !isWindowBlurEnabled(host)
-                            || mBlurFailed
-                            || (backdropReady
-                                    && mConfig.getLiquidGlass()
-                                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU));
-            if (preferInApp) {
-                sAvailabilityHosts.add(host);
-                if (mBlurHost != null || !mBlurs.isEmpty()) releaseBlur();
-                boolean hasSiblings = recordBackdrop(host, backdropReady);
-                if (backdropReady || hasSiblings) {
-                    if (mConfig.getLiquidGlass()
-                            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                            && drawAgslLiquid(canvas, host, shape, bounds, radii,
-                                    backdropReady ? backdrop : null, hasSiblings)) {
+        if (home == HOME_DRAWN_AGSL) {
+            blurring = true;
+            usedAgslLiquid = true;
+        } else if (home == HOME_DRAWN) {
+            blurring = true;
+        } else if (home == HOME_WAITING) {
+            blurring = false;
+        } else {
+            // On API 33+ with Liquid Glass, prefer the AGSL shader for floating surfaces when
+            // HomeBackdrop is ready so refraction & chromatic dispersion work on all devices.
+            View host = findHost();
+            boolean drewFloatingAgsl = false;
+            if (mBlurWindowContent && mConfig.getLiquidGlass()
+                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && isVisible() && host != null && canvas instanceof RecordingCanvas
+                    && !GlassPowerSave.isOn(host.getContext())) {
+                HomeBackdrop backdrop = HomeBackdrop.current();
+                boolean backdropReady = backdrop != null && backdrop.isReady() && backdrop.isShown();
+                if (backdropReady) {
+                    sAvailabilityHosts.add(host);
+                    if (mBlurHost != null || !mBlurs.isEmpty()) releaseBlur();
+                    boolean hasSiblings = recordBackdrop(host, true);
+                    if (drawAgslLiquid(canvas, host, shape, bounds, radii, backdrop, hasSiblings)) {
                         blurring = true;
                         usedAgslLiquid = true;
-                    } else {
-                        if (backdropReady) {
-                            backdrop.drawSlice(
-                                    canvas, host, shape, mFade, mHostOffsetX, mHostOffsetY);
-                        }
-                        if (hasSiblings && mBackdrop != null) {
-                            mBackdrop.setAlpha(mFade);
-                            int save = canvas.save();
-                            canvas.clipPath(shape);
-                            ((RecordingCanvas) canvas).drawRenderNode(mBackdrop);
-                            canvas.restoreToCount(save);
-                        }
-                        blurring = true;
+                        drewFloatingAgsl = true;
                     }
                 }
-            } else {
-                blurring = drawBlur(canvas, bounds, radii);
-                if (blurring && host != null) {
-                    drawBackdrop(canvas, shape, host, false);
-                }
             }
-        } else {
-            // Surfaces without window-content blur (dragged folder icons, recents task menu).
-            blurring = drawBlur(canvas, bounds, radii);
-            if (!blurring && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && isVisible() && host != null && canvas instanceof RecordingCanvas
-                    && HomeBackdrop.isBackdropAllowed(host.getContext())) {
-                HomeBackdrop backdrop = HomeBackdrop.current();
-                if (backdrop != null && backdrop.isReady() && backdrop.isShown()) {
-                    sAvailabilityHosts.add(host);
-                    if (mConfig.getLiquidGlass()
-                            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                            && drawAgslLiquid(canvas, host, shape, bounds, radii, backdrop, false)) {
+            if (!drewFloatingAgsl) {
+                if (drawBlur(canvas, bounds, radii)) {
+                    blurring = true;
+                    if (mBlurWindowContent && host != null) {
+                        drawBackdrop(canvas, shape, host, false);
+                    }
+                } else {
+                    // No compositor blur: the launcher's own copies, or the plain tint.
+                    int fb = drawFallback(canvas, shape, bounds, radii);
+                    if (fb == HOME_DRAWN_AGSL) {
                         blurring = true;
                         usedAgslLiquid = true;
-                    } else if (backdrop.drawSlice(
-                            canvas, host, shape, mFade, mHostOffsetX, mHostOffsetY)) {
+                    } else if (fb == HOME_DRAWN) {
                         blurring = true;
                     }
                 }

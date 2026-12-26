@@ -41,6 +41,7 @@ import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import app.lawnchair.blur.GlassSurface
 import app.lawnchair.blur.glassConfigFor
+import app.lawnchair.blur.useGlassFallback
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
@@ -72,9 +73,9 @@ import kotlin.math.roundToInt
  * It needs permission to read the wallpaper and a static wallpaper. Otherwise [isReady] stays
  * false and those surfaces keep the compositor blur.
  */
-@SuppressLint("NewApi") // Instances only exist on API 31+, see the constructor.
+@SuppressLint("NewApi") // Instances only exist on API 29+, see the constructor.
 class HomeBackdrop
-@RequiresApi(Build.VERSION_CODES.S)
+@RequiresApi(Build.VERSION_CODES.Q)
 private constructor(
     private val context: Context,
     /** Blur radius of the copy, in pixels. */
@@ -206,8 +207,16 @@ private constructor(
     }
 
     private fun windowSize(): Pair<Int, Int> {
-        val bounds = context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
-        return bounds.width() to bounds.height()
+        val wm = context.getSystemService(WindowManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = wm.currentWindowMetrics.bounds
+            return bounds.width() to bounds.height()
+        }
+        // The launcher window covers the whole display, system bars included.
+        val size = android.graphics.Point()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealSize(size)
+        return size.x to size.y
     }
 
     private fun hasWallpaperAccess(): Boolean {
@@ -464,8 +473,12 @@ private constructor(
         originX: Float = 0f,
         originY: Float = 0f,
     ): Boolean {
-        if (!isReady || canvas !is RecordingCanvas || !host.isAttachedToWindow) return false
+        if (!isReady || !host.isAttachedToWindow) return false
         if (alpha <= 0f) return true
+        if (canvas !is RecordingCanvas) {
+            // A software canvas, such as the content capture of the API 29 and 30 fallback.
+            return drawSliceSoftware(canvas, host, shape, alpha, originX, originY)
+        }
         // Dropped while the launcher was in the background; see recordNode.
         if (!node.hasDisplayList()) recordNode()
         val matrix = hosts.getOrPut(host) { Matrix() }
@@ -490,6 +503,32 @@ private constructor(
 
     /** Draws the whole backdrop, for the home wallpaper and depth blur. */
     fun drawFull(canvas: Canvas, host: View): Boolean = drawSlice(canvas, host, null)
+
+    /** [drawSlice] for software canvases, which can't draw render nodes: the bitmap, transformed like the node. */
+    private fun drawSliceSoftware(
+        canvas: Canvas,
+        host: View,
+        shape: Path?,
+        alpha: Float,
+        originX: Float,
+        originY: Float,
+    ): Boolean {
+        val bmp = bitmap ?: return false
+        tmpMatrix.reset()
+        host.transformMatrixToLocal(tmpMatrix)
+        val save = canvas.save()
+        if (shape != null) canvas.clipPath(shape)
+        canvas.translate(-originX, -originY)
+        canvas.concat(tmpMatrix)
+        canvas.translate(node.translationX, node.translationY)
+        canvas.scale(node.scaleX, node.scaleY, node.pivotX, node.pivotY)
+        val previous = paint.alpha
+        paint.alpha = (alpha * 255).roundToInt()
+        canvas.drawBitmap(bmp, null, destRect, paint)
+        paint.alpha = previous
+        canvas.restoreToCount(save)
+        return true
+    }
 
     private fun observe(root: View) {
         if (observedRoot === root) return
@@ -547,45 +586,11 @@ private constructor(
             GlassSurface.FOLDERS,
         )
 
-        /**
-         * On devices without SurfaceFlinger cross-window blur, floating surfaces (popups, widgets,
-         * drawer) also composite the wallpaper slice underneath their in-app RenderEffect blur.
-         */
-        private val FALLBACK_SURFACES = listOf(
-            GlassSurface.WALLPAPER,
-            GlassSurface.DOCK,
-            GlassSurface.SEARCH,
-            GlassSurface.FOLDERS,
-            GlassSurface.POPUPS,
-            GlassSurface.WIDGETS,
-            GlassSurface.DRAWER,
-        )
-
         private var current: HomeBackdrop? = null
 
         /** The backdrop of the running launcher, or null when none is in use. */
         @JvmStatic
         fun current(): HomeBackdrop? = current
-
-        /**
-         * Whether in-app backdrop / RenderEffect glass is allowed to draw.
-         *
-         * On devices with SurfaceFlinger cross-window blur support, this follows
-         * [WindowManager.isCrossWindowBlurEnabled] (so Battery Saver and Developer Options behave
-         * identically to system blur). On devices where the ROM disables cross-window blurs
-         * ([BlurUtils.supportsBlursOnWindows] == false), in-app blur stays enabled unless Battery
-         * Saver is active.
-         */
-        @JvmStatic
-        fun isBackdropAllowed(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-            if (BlurUtils.supportsBlursOnWindows()) {
-                val wm = context.getSystemService(WindowManager::class.java)
-                return wm != null && wm.isCrossWindowBlurEnabled
-            }
-            val pm = context.getSystemService(PowerManager::class.java)
-            return pm?.isPowerSaveMode != true
-        }
 
         /**
          * Starts a backdrop for [launcher], replacing any previous one, when something uses it:
@@ -597,22 +602,37 @@ private constructor(
         fun start(launcher: Context, depthRadiusPx: Int): HomeBackdrop? {
             current?.destroy()
             current = null
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
             val prefs = PreferenceManager2.getInstance(launcher)
-            val hasCompositorBlur = BlurUtils.supportsBlursOnWindows()
-            val surfaces = if (hasCompositorBlur) HOME_SURFACES else FALLBACK_SURFACES
-            val homeGlass = surfaces.firstNotNullOfOrNull { prefs.glassConfigFor(it) }
-            // On devices without SurfaceFlinger cross-window blur, never start HomeBackdrop when
-            // Glass & blur is OFF (or HokoBlur style is selected); otherwise turning Glass & blur
-            // off would still blur behind the drawer/folders.
-            if (!hasCompositorBlur && homeGlass == null) return null
+            val homeGlass = HOME_SURFACES.firstNotNullOfOrNull { prefs.glassConfigFor(it) }
+            // Without compositor blur, every glass surface (popups and folder panels too) draws
+            // its wallpaper from the copy; see GlassDrawable's fallback.
+            val fallback = !deviceHasWindowBlur(launcher) || useGlassFallback(launcher)
+            val anyGlass = if (fallback) GlassSurface.entries.firstNotNullOfOrNull { prefs.glassConfigFor(it) } else null
+            // Without compositor blur the drawer has no blur upstream, so only Glass & blur's
+            // drawer surface adds one (and never when Glass & blur is OFF or HokoBlur is selected).
+            val depthRadius = if (fallback && prefs.glassConfigFor(GlassSurface.DRAWER) == null) 0 else depthRadiusPx
             // With Glass & blur on, its radius drives the depth blur too, so they match.
-            val radius = homeGlass?.let { it.radiusDp * launcher.resources.displayMetrics.density }
-                ?: depthRadiusPx.takeIf { it > 0 }?.toFloat()
+            val radius = (homeGlass ?: anyGlass)?.let { it.radiusDp * launcher.resources.displayMetrics.density }
+                ?: depthRadius.takeIf { it > 0 }?.toFloat()
                 ?: return null
-            return HomeBackdrop(launcher, radius, coversDepth = depthRadiusPx > 0).also {
+            return HomeBackdrop(launcher, radius, coversDepth = depthRadius > 0).also {
                 current = it
                 it.start()
+            }
+        }
+
+        /**
+         * Whether this device can blur behind windows at all (API 31+, supported by the ROM).
+         * Battery saver only pauses it, so it doesn't count here.
+         */
+        @JvmStatic
+        fun deviceHasWindowBlur(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+            return try {
+                android.view.CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED
+            } catch (t: Throwable) {
+                context.getSystemService(WindowManager::class.java)?.isCrossWindowBlurEnabled == true
             }
         }
 

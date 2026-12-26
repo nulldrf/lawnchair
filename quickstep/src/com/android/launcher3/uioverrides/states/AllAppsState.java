@@ -22,8 +22,8 @@ import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAP
 import android.content.Context;
 import android.graphics.Color;
 
-import app.lawnchair.blur.GlassSurface;
 import app.lawnchair.theme.blur.BlurTokens;
+import app.lawnchair.theme.blur.HomeBackdrop;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
@@ -31,6 +31,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.util.BaseDepthControllerImpl;
@@ -176,10 +177,9 @@ public class AllAppsState extends LauncherState {
         // depth blur (compositor or HomeBackdrop + RenderEffect) is actively blurring it.
         return launcher.getDeviceProfile().getDeviceProperties().isTablet()
                 || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur()
+                        && BlurTokens.isDepthBlurEnabled(launcher)
                         && (BlurUtils.supportsBlursOnWindows()
-                                || (com.android.launcher3.Utilities.ATLEAST_S
-                                        && app.lawnchair.theme.blur.HomeBackdrop.drawsDepthBlur()))
-                        && BlurTokens.isGlass(launcher, GlassSurface.DRAWER));
+                                || (Utilities.ATLEAST_S && HomeBackdrop.drawsDepthBlur())));
     }
 
     @Override

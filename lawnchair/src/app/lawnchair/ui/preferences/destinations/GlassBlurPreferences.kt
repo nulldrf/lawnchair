@@ -38,6 +38,7 @@ import app.lawnchair.blur.isGlassBlurSupported
 import app.lawnchair.blur.isLauncherGlassSupported
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.theme.blur.HomeBackdrop
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
 import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
@@ -299,21 +300,20 @@ fun GlassBlurPreferences(
 @Composable
 private fun SmootherHomeBlurPreference() {
     val prefs = preferenceManager2()
-    val hasCompositorBlur = remember { com.android.systemui.shared.system.BlurUtils.supportsBlursOnWindows() }
-    val surfacePrefs = buildList {
-        add(prefs.glassSurfaceSettings)
-        add(prefs.glassSurfaceWallpaper)
-        add(prefs.glassSurfaceDock)
-        add(prefs.glassSurfaceSearch)
-        add(prefs.glassSurfaceFolders)
-        add(prefs.glassSurfaceDrawer)
-        if (!hasCompositorBlur) {
-            add(prefs.glassSurfacePopups)
-            add(prefs.glassSurfaceWidgets)
-        }
-    }
-    val needsWallpaper = surfacePrefs.any { it.getAdapter().state.value }
     val context = LocalContext.current
+    // Without compositor blur (Android 10 and 11, or a device without window blur), the copy is
+    // the only way launcher glass can blur, so every launcher surface needs the access.
+    val noWindowBlur = remember { !HomeBackdrop.deviceHasWindowBlur(context) }
+    val needsWallpaper = listOfNotNull(
+        prefs.glassSurfaceSettings,
+        prefs.glassSurfaceWallpaper,
+        prefs.glassSurfaceDock,
+        prefs.glassSurfaceSearch,
+        prefs.glassSurfaceFolders,
+        prefs.glassSurfaceDrawer,
+        prefs.glassSurfacePopups.takeIf { noWindowBlur },
+        prefs.glassSurfaceWidgets.takeIf { noWindowBlur },
+    ).any { it.getAdapter().state.value }
     val fileAccessManager = remember { FileAccessManager.getInstance(context) }
     val wallpaperAccess by fileAccessManager.wallpaperAccessState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }
@@ -324,8 +324,16 @@ private fun SmootherHomeBlurPreference() {
 
     ExpandAndShrink(visible = needsWallpaper && wallpaperAccess == FileAccessState.Denied) {
         ClickablePreference(
-            label = stringResource(id = R.string.glass_smoother_home_label),
-            subtitle = stringResource(id = R.string.glass_smoother_home_description),
+            label = stringResource(
+                id = if (noWindowBlur) R.string.glass_wallpaper_access_label else R.string.glass_smoother_home_label,
+            ),
+            subtitle = stringResource(
+                id = if (noWindowBlur) {
+                    R.string.glass_wallpaper_access_required_description
+                } else {
+                    R.string.glass_smoother_home_description
+                },
+            ),
             onClick = { showDialog = true },
         )
     }

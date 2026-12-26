@@ -50,11 +50,13 @@ class WallpaperCarouselView @JvmOverloads constructor(
     private var currentItemIndex = 0
     private val iconFrame = IconFrame(context).apply {
         setIcon(R.drawable.ic_tick)
+        setIconTint(ColorTokens.TextColorPrimaryInverse.resolveColor(context))
         setBackgroundWithRadius(ColorTokens.ColorAccent.resolveColor(context), 100F)
     }
     private val colorSchemeChangeListener = object : ThemeProvider.ColorSchemeChangeListener {
         override fun onColorSchemeChanged() {
             post {
+                iconFrame.setIconTint(ColorTokens.TextColorPrimaryInverse.resolveColor(context))
                 iconFrame.setBackgroundWithRadius(ColorTokens.ColorAccent.resolveColor(context), 100F)
                 findEnclosingArrowPopup()?.refreshPopupColors()
             }

@@ -1,10 +1,12 @@
 package app.lawnchair.views.component
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import com.android.launcher3.R
@@ -54,6 +56,13 @@ class IconFrame @JvmOverloads constructor(
      */
     fun setIcon(@DrawableRes drawableRes: Int) {
         imageView.setImageResource(drawableRes)
+    }
+
+    /**
+     * Set the tint color for the icon inside the frame.
+     */
+    fun setIconTint(@ColorInt color: Int) {
+        imageView.imageTintList = ColorStateList.valueOf(color)
     }
 
     /**

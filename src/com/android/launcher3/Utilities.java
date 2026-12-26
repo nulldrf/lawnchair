@@ -916,11 +916,22 @@ public final class Utilities {
         }
         AdaptiveIconDrawable result;
 
-        if (ExtendedBitmapDrawable.isFromIconPack(mainIcon) || (!PreferenceCacheExtensionsKt.firstCached(PreferenceManager2.INSTANCE.get(context).getWrapAdaptiveIcons()) && info.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER))
+        if (ExtendedBitmapDrawable.isFromIconPack(mainIcon)
+                || (!PreferenceCacheExtensionsKt.firstCached(
+                        PreferenceManager2.INSTANCE.get(context).getWrapAdaptiveIcons())
+                        && info.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER)) {
             return null;
+        }
         if (mainIcon instanceof AdaptiveIconDrawable aid) {
             result = aid;
         } else {
+            // Non-adaptive icons wrapped via wrapToAdaptiveIcon() get a plain monochrome
+            // background and LEGACY_ICON_SCALE shrinking, discarding Smart Icon Backgrounds
+            // (including icon packs) and full-bleed mask scaling. Returning null lets DragView
+            // and FloatingIconView use the processed home-screen bitmap directly.
+            if (info.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER) {
+                return null;
+            }
             // Wrap the main icon in AID
             try (LauncherIcons li = LauncherIcons.obtain(context)) {
                 result = li.wrapToAdaptiveIcon(mainIcon);

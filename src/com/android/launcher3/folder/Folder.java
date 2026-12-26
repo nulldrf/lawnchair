@@ -1140,6 +1140,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (mFolderIcon != null) {
             // LC-Note: update cover mode immediately on drop
             mFolderIcon.updateCoverMode();
+            mFolderIcon.updateDotInfo();
             // Settle first-page preview before revealing the icon to avoid a rearrange flash.
             if (wasAnimated) {
                 mFolderIcon.onFolderClose(mContent.getCurrentPage());
@@ -1159,6 +1160,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (mRearrangeOnClose) {
             rearrangeChildren();
             mRearrangeOnClose = false;
+            if (mFolderIcon != null) {
+                mFolderIcon.updateDotInfo();
+            }
         }
         if (getItemCount() <= 1) {
             if (!mIsDragInProgress && !mSuppressFolderDeletion) {

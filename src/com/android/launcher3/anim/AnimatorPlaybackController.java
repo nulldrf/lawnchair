@@ -172,8 +172,10 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
 
                 float expectedDuration = expectedDurationL;
                 h.mapper = (progress, globalEndProgress) -> {
-                    if (expectedDuration <= 0 || oneFrameProgress >= 1) {
-                        return 1;
+                    if (!ValueAnimator.areAnimatorsEnabled()
+                            || expectedDuration <= 0
+                            || oneFrameProgress >= 1) {
+                        return goingToEnd ? 1 : 0;
                     } else {
                         // Start from one frame ahead of the current position.
                         return Utilities.mapToRange(

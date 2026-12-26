@@ -367,7 +367,8 @@ public abstract class AbstractStateChangeTouchController
         }
         mCurrentAnimation.setEndAction(() -> onSwipeInteractionCompleted(targetState));
         ValueAnimator anim = mCurrentAnimation.getAnimationPlayer();
-        boolean useAllAppsOpenSpring = targetState == LauncherState.ALL_APPS
+        boolean useAllAppsOpenSpring = ValueAnimator.areAnimatorsEnabled()
+                && targetState == LauncherState.ALL_APPS
                 && mToState == LauncherState.ALL_APPS
                 && progress < 1f
                 && duration > 0

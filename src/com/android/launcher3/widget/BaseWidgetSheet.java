@@ -390,7 +390,7 @@ public abstract class BaseWidgetSheet extends AbstractSlideInView<BaseActivity>
         if (deviceProfile.getDeviceProperties().isTablet()) {
             widthUsed = Math.max(2 * getTabletHorizontalMargin(deviceProfile),
                     2 * (mInsets.left + mInsets.right));
-        } else if (mInsets.bottom > 0) {
+        } else if (!deviceProfile.getDeviceProperties().isLandscape()) {
             widthUsed = mInsets.left + mInsets.right;
         } else {
             Rect padding = deviceProfile.workspacePadding;
@@ -426,7 +426,8 @@ public abstract class BaseWidgetSheet extends AbstractSlideInView<BaseActivity>
 
         // In light mode, landscape reverses navbar background color.
         boolean isPhoneLandscape =
-                !mActivityContext.getDeviceProfile().getDeviceProperties().isTablet() && mInsets.bottom == 0;
+                !mActivityContext.getDeviceProfile().getDeviceProperties().isTablet()
+                        && mActivityContext.getDeviceProfile().getDeviceProperties().isLandscape();
         if (!isNavBarDark && isPhoneLandscape) {
             isNavBarDark = true;
         }

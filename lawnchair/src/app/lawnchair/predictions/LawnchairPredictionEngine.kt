@@ -5,10 +5,13 @@ import android.app.prediction.AppTarget
 import android.app.prediction.AppTargetId
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
+import android.os.UserManager
 import android.util.Log
 import androidx.annotation.RequiresApi
 import app.lawnchair.preferences2.PreferenceManager2
@@ -19,6 +22,7 @@ import com.android.launcher3.Utilities
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.WidgetItem
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.util.ComponentKey
 
 /**
  * Compiles ranked store keys into [AppTarget] lists for all-apps and widget predictions. Holds
@@ -46,6 +50,9 @@ class LawnchairPredictionEngine(
         excludedKeys: Set<String> = emptySet(),
     ): List<AppTarget> {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
+        val userManager = context.getSystemService(UserManager::class.java)
+        val hiddenApps = prefs2.hiddenApps.firstCached()
+        val seenKeys = HashSet<String>(count)
         return buildList(count) {
             ranked.forEach { key ->
                 if (size == count) return@buildList
@@ -53,14 +60,20 @@ class LawnchairPredictionEngine(
                 val parsedKey = parseStoreKey(key) ?: return@forEach
                 val componentName = ComponentName(parsedKey.packageName, parsedKey.className)
                 val storeKey = toStoreKey(componentName, parsedKey.user)
-                if (storeKey in excludedKeys) return@forEach
+                if (storeKey in excludedKeys || !seenKeys.add(storeKey)) return@forEach
 
-                try {
+                if (isPrivateOrQuietUser(parsedKey.user, userManager)) return@forEach
+                if (ComponentKey(componentName, parsedKey.user).toString() in hiddenApps) return@forEach
+
+                val activityInfo = try {
                     launcherApps?.resolveActivity(
                         android.content.Intent().setComponent(componentName),
                         parsedKey.user,
                     ) ?: return@forEach
                 } catch (_: Exception) {
+                    return@forEach
+                }
+                if (!isActivitySuggestible(activityInfo, launcherApps, hiddenApps, userManager)) {
                     return@forEach
                 }
 
@@ -184,9 +197,12 @@ class LawnchairPredictionEngine(
 
     private fun getRandomRanked(): List<String> {
         val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
+        val userManager = context.getSystemService(UserManager::class.java)
+        val hiddenApps = prefs2.hiddenApps.firstCached()
         val appFilter = AppFilter(context)
         return userProfilesInPredictionOrder()
             .asSequence()
+            .filterNot { user -> isPrivateOrQuietUser(user, userManager) }
             .flatMap { user ->
                 try {
                     launcherApps.getActivityList(null, user)
@@ -197,7 +213,10 @@ class LawnchairPredictionEngine(
                     emptyList()
                 }.asSequence()
             }
-            .filter { activityInfo -> appFilter.shouldShowApp(activityInfo.componentName) }
+            .filter { activityInfo ->
+                appFilter.shouldShowApp(activityInfo.componentName) &&
+                    isActivitySuggestible(activityInfo, launcherApps, hiddenApps, userManager)
+            }
             .map { activityInfo -> toStoreKey(activityInfo.componentName, activityInfo.user) }
             .distinct()
             .toList()
@@ -209,21 +228,55 @@ class LawnchairPredictionEngine(
         launcherApps: LauncherApps,
         appFilter: AppFilter,
     ): String? {
+        val userManager = context.getSystemService(UserManager::class.java)
+        val hiddenApps = prefs2.hiddenApps.firstCached()
         userProfilesInPredictionOrder().forEach { user ->
+            if (isPrivateOrQuietUser(user, userManager)) return@forEach
             val activityInfo = launcherApps.getActivityList(packageName, user)
-                .firstOrNull { info -> appFilter.shouldShowApp(info.componentName) }
+                .firstOrNull { info ->
+                    appFilter.shouldShowApp(info.componentName) &&
+                        isActivitySuggestible(info, launcherApps, hiddenApps, userManager)
+                }
                 ?: return@forEach
             return toStoreKey(activityInfo.componentName, activityInfo.user)
         }
         return null
     }
 
+    private fun isPrivateOrQuietUser(user: UserHandle, userManager: UserManager?): Boolean {
+        if (userCache.getUserInfo(user).isPrivate) return true
+        return userManager?.isQuietModeEnabled(user) == true
+    }
+
+    private fun isActivitySuggestible(
+        activityInfo: LauncherActivityInfo,
+        launcherApps: LauncherApps,
+        hiddenApps: Set<String>,
+        userManager: UserManager?,
+    ): Boolean {
+        val componentName = activityInfo.componentName
+        val user = activityInfo.user
+        if (isPrivateOrQuietUser(user, userManager)) return false
+        if (ComponentKey(componentName, user).toString() in hiddenApps) return false
+        val appInfo = activityInfo.applicationInfo
+        if (!appInfo.enabled || (appInfo.flags and ApplicationInfo.FLAG_SUSPENDED) != 0) {
+            return false
+        }
+        return try {
+            launcherApps.isPackageEnabled(componentName.packageName, user)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun userProfilesInPredictionOrder(): List<UserHandle> {
         val currentUser = Process.myUserHandle()
         return buildList {
-            if (currentUser in userCache.userProfiles) add(currentUser)
+            if (currentUser in userCache.userProfiles && !userCache.getUserInfo(currentUser).isPrivate) {
+                add(currentUser)
+            }
             userCache.userProfiles.forEach { user ->
-                if (user !in this) add(user)
+                if (user !in this && !userCache.getUserInfo(user).isPrivate) add(user)
             }
         }
     }

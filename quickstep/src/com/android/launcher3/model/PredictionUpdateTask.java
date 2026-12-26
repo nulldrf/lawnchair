@@ -77,12 +77,32 @@ public class PredictionUpdateTask implements ModelUpdateTask {
                         .map(info -> info.user)
                         .collect(Collectors.toSet());
 
+        final Set<String> hiddenApps = app.lawnchair.preferences2.PreferenceCacheExtensionsKt
+                .firstCached(app.lawnchair.preferences2.PreferenceManager2.getInstance(context)
+                        .getHiddenApps());
+        final android.os.UserManager userManager = context.getSystemService(
+                android.os.UserManager.class);
+        final LauncherApps launcherApps = context.getSystemService(LauncherApps.class);
+        final com.android.launcher3.pm.UserCache userCache =
+                com.android.launcher3.pm.UserCache.INSTANCE.get(context);
+        final Set<String> seenKeys = new java.util.HashSet<>(mTargets.size());
+
         List<ItemInfo> items = new ArrayList<>(mTargets.size());
         for (AppTarget target : mTargets) {
             WorkspaceItemInfo itemInfo;
             ShortcutInfo si = target.getShortcutInfo();
             if (si != null) {
-                usersForChangedShortcuts.add(si.getUserHandle());
+                UserHandle shortcutUser = si.getUserHandle();
+                if (userCache.getUserInfo(shortcutUser).isPrivate()
+                        || (userManager != null && userManager.isQuietModeEnabled(shortcutUser))) {
+                    continue;
+                }
+                String dedupKey = "sc:"
+                        + com.android.launcher3.shortcuts.ShortcutKey.fromInfo(si).toString();
+                if (!seenKeys.add(dedupKey)) {
+                    continue;
+                }
+                usersForChangedShortcuts.add(shortcutUser);
                 itemInfo = new WorkspaceItemInfo(si, context);
                 iconCache.getShortcutIcon(itemInfo, si);
             } else {
@@ -93,6 +113,37 @@ public class PredictionUpdateTask implements ModelUpdateTask {
                 }
                 ComponentName cn = new ComponentName(target.getPackageName(), className);
                 UserHandle user = target.getUser();
+                if (userCache.getUserInfo(user).isPrivate()
+                        || (userManager != null && userManager.isQuietModeEnabled(user))) {
+                    continue;
+                }
+                com.android.launcher3.util.ComponentKey componentKey =
+                        new com.android.launcher3.util.ComponentKey(cn, user);
+                if (hiddenApps.contains(componentKey.toString())
+                        || !seenKeys.add("app:" + componentKey.toString())) {
+                    continue;
+                }
+                if (launcherApps != null) {
+                    try {
+                        if (!launcherApps.isPackageEnabled(cn.getPackageName(), user)) {
+                            continue;
+                        }
+                        LauncherActivityInfo checkLai = launcherApps.resolveActivity(
+                                AppInfo.makeLaunchIntent(cn), user);
+                        if (checkLai == null) {
+                            continue;
+                        }
+                        android.content.pm.ApplicationInfo checkAppInfo =
+                                checkLai.getApplicationInfo();
+                        if (!checkAppInfo.enabled
+                                || (checkAppInfo.flags
+                                        & android.content.pm.ApplicationInfo.FLAG_SUSPENDED) != 0) {
+                            continue;
+                        }
+                    } catch (Exception e) {
+                        continue;
+                    }
+                }
                 itemInfo = apps.data.stream()
                         .filter(info -> user.equals(info.user) && cn.equals(info.componentName))
                         .map(ai -> {
@@ -101,7 +152,10 @@ public class PredictionUpdateTask implements ModelUpdateTask {
                         })
                         .findAny()
                         .orElseGet(() -> {
-                            LauncherActivityInfo lai = context.getSystemService(LauncherApps.class)
+                            if (launcherApps == null) {
+                                return null;
+                            }
+                            LauncherActivityInfo lai = launcherApps
                                     .resolveActivity(AppInfo.makeLaunchIntent(cn), user);
                             if (lai == null) {
                                 return null;

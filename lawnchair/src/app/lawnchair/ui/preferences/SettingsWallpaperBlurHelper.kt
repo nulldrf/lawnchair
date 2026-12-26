@@ -8,7 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.Log
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
-import app.lawnchair.blur.glassRadiusDpToHokoIntensity
+import app.lawnchair.blur.blurStrengthPercentToRadiusDp
 import app.lawnchair.blur.isGlassBlurSupported
 import dev.blurengine.mrsluffy.core.BlurBackend
 import dev.blurengine.mrsluffy.core.BlurConfig
@@ -21,11 +21,11 @@ import kotlin.math.ceil
 
 /**
  * Computes and caches a blurred wallpaper bitmap for settings screens,
- * keyed by wallpaper ID, blur engine mode, blur intensity/radius, viewport dimensions,
+ * keyed by wallpaper ID, blur engine mode, blur intensity (10..150%), viewport dimensions,
  * and display rotation.
  *
- * Uses `blur-engine` when Glass & blur's settings background surface is active on API 29+,
- * and automatically falls back to HokoBlur on older Android versions or if `blur-engine`
+ * Uses `blur-engine` when Glass & blur's Standard/Liquid style is active on API 29+,
+ * and uses HokoBlur when HokoBlur style is selected, on Android < 10, or if `blur-engine`
  * cannot render on the device.
  */
 object SettingsWallpaperBlurHelper {
@@ -108,10 +108,9 @@ object SettingsWallpaperBlurHelper {
      * viewport ([targetWidth] × [targetHeight]) and [displayRotation], or null for
      * live wallpapers or failures. Call from a background thread.
      *
-     * When [useBlurEngine] is true on API 29+, [blurIntensity] is interpreted as the
-     * Glass & blur radius in dp and blurred via `blur-engine` (with automatic HokoBlur
-     * fallback if `blur-engine` fails). Otherwise [blurIntensity] is the HokoBlur
-     * percentage (10..150).
+     * [blurIntensity] is always the unified blur strength percentage (10..150).
+     * When [useBlurEngine] is true on API 29+, it is mapped to a `blur-engine` dp radius
+     * (4..64 dp) with automatic HokoBlur fallback if `blur-engine` fails.
      */
     @JvmStatic
     @SuppressLint("MissingPermission")
@@ -163,12 +162,12 @@ object SettingsWallpaperBlurHelper {
         ) ?: return null
 
         val blurred = if (useBlurEngine && isGlassBlurSupported) {
-            blurWithBlurEngine(context, src, blurIntensity) ?: run {
+            blurWithBlurEngine(context, src, blurStrengthPercentToRadiusDp(blurIntensity)) ?: run {
                 // Automatic HokoBlur fallback if blur-engine fails on this device.
                 DrawerWallpaperBlurHelper.blurCroppedBitmap(
                     context = context,
                     src = src,
-                    blurIntensity = glassRadiusDpToHokoIntensity(blurIntensity),
+                    blurIntensity = blurIntensity,
                     tag = TAG,
                 )
             }

@@ -26,6 +26,7 @@ import androidx.core.graphics.ColorUtils
 import app.lawnchair.blur.GlassNoise
 import app.lawnchair.blur.GlassSurface
 import app.lawnchair.blur.glassConfigFor
+import app.lawnchair.blur.isHokoBlurStyle
 import app.lawnchair.blur.isLauncherGlassSupported
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -146,18 +147,24 @@ object BlurTokens {
     @JvmStatic
     fun isGlass(context: Context, surface: GlassSurface): Boolean = PreferenceManager2.getInstance(context).glassConfigFor(surface) != null
 
-    /** Whether Glass & blur is on and supported here. */
+    /** Whether Glass & blur compositor mode is on and supported here. */
     @JvmStatic
-    fun isGlassEnabled(context: Context): Boolean = isLauncherGlassSupported && PreferenceManager2.getInstance(context).glassBlurEnabled.firstCached()
+    fun isGlassEnabled(context: Context): Boolean {
+        val prefs = PreferenceManager2.getInstance(context)
+        return isLauncherGlassSupported && prefs.glassBlurEnabled.firstCached() && !prefs.isHokoBlurStyle()
+    }
 
     /**
-     * Whether there is a blur behind the drawer, recents, folders and widget picker. With Glass
-     * & blur off it's Launcher3's default; with it on, its drawer surface switch decides.
+     * Whether there is a system depth blur behind the drawer, recents, folders and widget picker.
+     * With Glass & blur off it's Launcher3's default; with HokoBlur style on, compositor depth blur
+     * is disabled so HokoBlur drives the drawer cleanly; with Glass style on, its drawer switch decides.
      */
     @JvmStatic
     fun isDepthBlurEnabled(context: Context): Boolean {
         val prefs = PreferenceManager2.getInstance(context)
-        val glassActive = isLauncherGlassSupported && prefs.glassBlurEnabled.firstCached()
+        val enabled = prefs.glassBlurEnabled.firstCached()
+        if (enabled && prefs.isHokoBlurStyle()) return false
+        val glassActive = isLauncherGlassSupported && enabled
         return !glassActive || prefs.glassConfigFor(GlassSurface.DRAWER) != null
     }
 

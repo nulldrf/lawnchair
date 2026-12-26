@@ -1528,6 +1528,8 @@
     <string name="glass_blur_style_standard">Standard blur</string>
     <string name="glass_blur_style_liquid">Liquid glass</string>
     <string name="glass_blur_style_liquid_note">Frosted glass with bright, lens-like edges</string>
+    <string name="glass_blur_style_hoko">HokoBlur</string>
+    <string name="glass_blur_style_hoko_note">Fast static wallpaper blur for app drawer, settings background, and home wallpaper</string>
     <string name="glass_blur_radius">Blur radius</string>
     <string name="glass_blur_max_opacity">Maximum opacity</string>
     <string name="glass_blur_max_opacity_description">Each surface keeps its own color and opacity. Opaque ones are capped here so the blur shows through.</string>

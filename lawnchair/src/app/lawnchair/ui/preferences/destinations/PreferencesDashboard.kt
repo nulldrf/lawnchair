@@ -122,6 +122,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.LawnchairApp
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.blur.GLASS_STYLE_HOKO
 import app.lawnchair.blur.glassTexture
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.hotseat.DisabledHotseat
@@ -148,7 +149,6 @@ import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.AnnouncementPreference
 import app.lawnchair.ui.preferences.components.ThemeChoice
-import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.controls.PreferenceCategory
 import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
@@ -159,7 +159,6 @@ import app.lawnchair.ui.preferences.components.layout.ScrollTargetManager
 import app.lawnchair.ui.preferences.components.layout.rememberResolvedSettingsBlurState
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
-import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.data.liveinfo.SyncLiveInformation
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
 import app.lawnchair.ui.preferences.navigation.About
@@ -450,18 +449,6 @@ fun PreferencesDashboard(
     val showNotificationCountAdapter = prefs2.showNotificationCount.getAdapter()
     val showNotificationCount = showNotificationCountAdapter.state.value
 
-    val settingsBlurAdapter = prefs2.settingsBlurBackground.getAdapter()
-    val settingsBlurPermissionController = rememberWallpaperPermissionToggleController {
-        settingsBlurAdapter.onChange(true)
-    }
-    val settingsBlurToggle = ToggleAction(checked = settingsBlurAdapter.state.value) { checked ->
-        if (checked) {
-            settingsBlurPermissionController.requestPermissionOrRun()
-        } else {
-            settingsBlurAdapter.onChange(false)
-        }
-    }
-
     // Themed & advanced icon state
     val themedIconsActive = prefs2.themedIcons.getAdapter().state.value
     val forceIconMonochromeAdapter = prefs2.forceIconMonochrome.getAdapter()
@@ -586,18 +573,6 @@ fun PreferencesDashboard(
     val globalPredictionEnabled = enableGlobalPredictionAdapter.state.value
     val predictionModeValue = prefs2.predictionMode.getAdapter().state.value
 
-    val drawerBlurBackgroundAdapter = prefs2.drawerBlurBackground.getAdapter()
-    val drawerBlurPermissionController = rememberWallpaperPermissionToggleController {
-        drawerBlurBackgroundAdapter.onChange(true)
-    }
-    val drawerBlurToggle = ToggleAction(checked = drawerBlurBackgroundAdapter.state.value) { checked ->
-        if (checked) {
-            drawerBlurPermissionController.requestPermissionOrRun()
-        } else {
-            drawerBlurBackgroundAdapter.onChange(false)
-        }
-    }
-
     // Drawer search state
     val showDrawerSearchBarAdapter = !prefs2.hideAppDrawerSearchBar.getAdapter()
     val showDrawerSearchBarEnabled = showDrawerSearchBarAdapter.state.value
@@ -640,21 +615,6 @@ fun PreferencesDashboard(
     val enableDebug by prefs2.enableDebugMenu.asState()
     val workspaceIncreaseMaxGridSizeAdapter = prefs2.workspaceIncreaseMaxGridSize.getAdapter()
     val enableGncAdapter = prefs2.enableGnc.getAdapter()
-
-    val enableWallpaperBlurAdapter = prefs2.enableWallpaperBlur.getAdapter()
-    val wallpaperBlurPermissionController = rememberWallpaperPermissionToggleController {
-        enableWallpaperBlurAdapter.onChange(true)
-    }
-    val canWallpaperBlur = wallpaperBlurPermissionController.hasPermission && enableWallpaperBlurAdapter.state.value
-    val wallpaperBlurToggle = ToggleAction(
-        checked = canWallpaperBlur,
-    ) { checked ->
-        if (checked) {
-            wallpaperBlurPermissionController.requestPermissionOrRun()
-        } else {
-            enableWallpaperBlurAdapter.onChange(false)
-        }
-    }
 
     val allEntries = buildList {
         fun g(
@@ -699,8 +659,6 @@ fun PreferencesDashboard(
         g(stringResource(R.string.notification_dots_color), "notification dot badge color", ScrollKeys.NOTIFICATION_DOT_COLOR, visible = canDisplayNotificationDot)
         g(stringResource(R.string.show_notification_count), "notification badge number count", ScrollKeys.NOTIFICATION_COUNT, visible = canDisplayNotificationDot, toggle = showNotificationCountAdapter.toToggle())
         g(stringResource(R.string.notification_dots_text_color), "notification dot text count color", ScrollKeys.NOTIFICATION_DOT_TEXT_COLOR, visible = canDisplayNotificationDot && showNotificationCount)
-        g(stringResource(R.string.settings_blur_label), "blur wallpaper settings background", ScrollKeys.SETTINGS_BLUR, toggle = settingsBlurToggle)
-        g(stringResource(R.string.settings_blur_intensity_label), "blur intensity strength settings background", ScrollKeys.SETTINGS_BLUR_INTENSITY, visible = settingsBlurAdapter.state.value)
 
         val breadcrumbThemedIcons = "$labelGeneral › $labelThemedIcons"
         g(stringResource(R.string.themed_icons_source_title), "themed icons fallback icon pack lawnicons", ScrollKeys.FALLBACK_ICON_SOURCE, visible = themedIconsActive, route = GeneralThemedIcons, breadcrumb = breadcrumbThemedIcons)
@@ -867,8 +825,6 @@ fun PreferencesDashboard(
             a(stringResource(R.string.work_profile_tab_container_background_label), "show background behind tabs work profile", ScrollKeys.DRAWER_TAB_CONTAINER_BG, toggle = workProfileTabContainerBackgroundAdapter.toToggle())
             a(stringResource(R.string.pref_all_apps_search_bar_background), "show background behind search bar app drawer", ScrollKeys.DRAWER_SEARCH_BAR_BG, toggle = appDrawerSearchBarBackgroundAdapter.toToggle())
             a(stringResource(R.string.drawer_icon_text_color), "text color app drawer icon label", ScrollKeys.DRAWER_TEXT_COLOR)
-            a(stringResource(R.string.drawer_hoko_blur_label), "blur app drawer background wallpaper", ScrollKeys.DRAWER_BLUR, toggle = drawerBlurToggle)
-            a(stringResource(R.string.drawer_hoko_blur_intensity_label), "blur intensity strength app drawer", ScrollKeys.DRAWER_BLUR_INTENSITY, visible = drawerBlurBackgroundAdapter.state.value)
             a(stringResource(R.string.pref_app_drawer_horizontal_title), "horizontal app drawer paged scroll sideways pages", ScrollKeys.DRAWER_HORIZONTAL, toggle = drawerHorizontalScrollAdapter.toToggle())
             a(stringResource(R.string.app_drawer_grid), "app drawer grid columns rows horizontal layout", ScrollKeys.DRAWER_GRID, visible = drawerHorizontalEnabled)
             a(stringResource(R.string.app_drawer_columns), "columns grid app drawer layout count", ScrollKeys.DRAWER_COLUMNS, visible = !drawerHorizontalEnabled)
@@ -975,18 +931,22 @@ fun PreferencesDashboard(
             label: String,
             kw: String = "",
             sk: String? = null,
+            visible: Boolean = true,
             toggle: ToggleAction? = null,
-        ) = add(SearchableEntry(label, kw, labelGlassBlur, R.drawable.ic_glass_blur, GlassBlur, sk, toggle))
+        ) {
+            if (visible) add(SearchableEntry(label, kw, labelGlassBlur, R.drawable.ic_glass_blur, GlassBlur, sk, toggle))
+        }
         val glassBlurEnabledAdapter = prefs2.glassBlurEnabled.getAdapter()
-        gb(stringResource(R.string.glass_blur_enable), "glass blur frosted liquid translucent", ScrollKeys.GLASS_ENABLED, toggle = glassBlurEnabledAdapter.toToggle())
-        gb(stringResource(R.string.glass_blur_style_label), "glass blur style standard liquid", ScrollKeys.GLASS_STYLE)
-        gb(stringResource(R.string.glass_blur_radius), "glass blur radius strength intensity", ScrollKeys.GLASS_RADIUS)
-        gb(stringResource(R.string.glass_blur_max_opacity), "glass blur maximum opacity transparency", ScrollKeys.GLASS_MAX_OPACITY)
-        gb(stringResource(R.string.glass_texture_enable), "glass texture grain noise", ScrollKeys.GLASS_TEXTURE)
-        gb(stringResource(R.string.glass_surface_settings), "glass blur settings background wallpaper", ScrollKeys.GLASS_SURFACE_SETTINGS)
-        gb(stringResource(R.string.glass_surface_sheets), "glass blur sheets dialogs bottom sheet", ScrollKeys.GLASS_SURFACE_SHEETS)
-        gb(stringResource(R.string.glass_surface_drawer), "glass blur app drawer recents folders backdrop", ScrollKeys.GLASS_SURFACE_DRAWER)
-        gb(stringResource(R.string.glass_surface_wallpaper), "glass blur home screen wallpaper", ScrollKeys.GLASS_SURFACE_WALLPAPER)
+        val isHokoBlurStyle = prefs2.glassBlurStyle.getAdapter().state.value == GLASS_STYLE_HOKO
+        gb(stringResource(R.string.glass_blur_enable), "glass blur hokoblur frosted liquid translucent", ScrollKeys.GLASS_ENABLED, toggle = glassBlurEnabledAdapter.toToggle())
+        gb(stringResource(R.string.glass_blur_style_label), "glass blur style standard liquid hokoblur", ScrollKeys.GLASS_STYLE)
+        gb(stringResource(R.string.glass_blur_radius), "glass blur radius strength intensity hokoblur", ScrollKeys.GLASS_RADIUS)
+        gb(stringResource(R.string.glass_blur_max_opacity), "glass blur maximum opacity transparency", ScrollKeys.GLASS_MAX_OPACITY, visible = !isHokoBlurStyle)
+        gb(stringResource(R.string.glass_texture_enable), "glass texture grain noise", ScrollKeys.GLASS_TEXTURE, visible = !isHokoBlurStyle)
+        gb(stringResource(R.string.glass_surface_settings), "glass blur hokoblur settings background wallpaper", ScrollKeys.GLASS_SURFACE_SETTINGS)
+        gb(stringResource(R.string.glass_surface_sheets), "glass blur sheets dialogs bottom sheet", ScrollKeys.GLASS_SURFACE_SHEETS, visible = !isHokoBlurStyle)
+        gb(stringResource(R.string.glass_surface_drawer), "glass blur hokoblur app drawer background recents folders backdrop", ScrollKeys.GLASS_SURFACE_DRAWER)
+        gb(stringResource(R.string.glass_surface_wallpaper), "glass blur hokoblur home screen wallpaper", ScrollKeys.GLASS_SURFACE_WALLPAPER)
 
         fun b(label: String, kw: String = "", sk: String? = null) = add(SearchableEntry(label, kw, labelBackup, R.drawable.backup_restore, BackupAndRestore, sk))
         b(stringResource(R.string.create_backup), "export backup save layout settings create", ScrollKeys.CREATE_BACKUP)
@@ -1018,9 +978,6 @@ fun PreferencesDashboard(
         e(stringResource(R.string.workspace_increase_max_grid_size_label), "max grid size 20x20 increase workspace", ScrollKeys.MAX_GRID_SIZE, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = workspaceIncreaseMaxGridSizeAdapter.toToggle())
         e(stringResource(R.string.folder_animation_speed_label), "folder animation speed duration fast slow smooth experimental", ScrollKeys.EXP_FOLDER_ANIM_SPEED, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
         e(stringResource(R.string.always_use_default_home_page_label), "always use default home page screen experimental", ScrollKeys.EXP_ALWAYS_DEFAULT_HOME_PAGE, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
-        e(stringResource(R.string.wallpaper_blur), "blur wallpaper background frosted experimental", ScrollKeys.EXP_WALLPAPER_BLUR, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = wallpaperBlurToggle)
-        e(stringResource(R.string.wallpaper_background_blur), "wallpaper blur amount intensity strength", ScrollKeys.EXP_WALLPAPER_BLUR_AMOUNT, visible = canWallpaperBlur, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
-        e(stringResource(R.string.wallpaper_background_blur_factor), "wallpaper blur factor threshold", ScrollKeys.EXP_WALLPAPER_BLUR_FACTOR, visible = canWallpaperBlur, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
         e(stringResource(R.string.gesturenavcontract_label), "gesturenavcontract api gesture navigation enhanced animation", ScrollKeys.GNC, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental, toggle = if (Utilities.ATLEAST_Q) enableGncAdapter.toToggle() else null)
         e(stringResource(R.string.vibration_feedback_level_label), "haptic vibration feedback level msdl", ScrollKeys.VIBRATION_FEEDBACK_LEVEL, route = ExperimentalFeatures, breadcrumb = breadcrumbExperimental)
 
@@ -1287,10 +1244,6 @@ fun PreferencesDashboard(
                 },
             )
         }
-
-        WallpaperPermissionToggleDialog(settingsBlurPermissionController)
-        WallpaperPermissionToggleDialog(drawerBlurPermissionController)
-        WallpaperPermissionToggleDialog(wallpaperBlurPermissionController)
     }
 }
 

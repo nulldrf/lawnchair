@@ -36,7 +36,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
 import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.backup.LawnchairBackup
+import app.lawnchair.blur.BLUR_RADIUS_DEFAULT_PERCENT
+import app.lawnchair.blur.GLASS_STYLE_HOKO
 import app.lawnchair.blur.GLASS_STYLE_STANDARD
+import app.lawnchair.blur.isLauncherGlassSupported
 import app.lawnchair.data.Converters
 import app.lawnchair.font.FontCache
 import app.lawnchair.gestures.config.GestureHandlerConfig
@@ -1740,13 +1743,17 @@ class PreferenceManager2 @Inject constructor(
 
     val glassBlurStyle = preference(
         key = stringPreferencesKey(name = "glass_blur_style"),
-        defaultValue = GLASS_STYLE_STANDARD,
-        onSet = { reloadHelper.recreate() },
+        defaultValue = if (isLauncherGlassSupported) GLASS_STYLE_STANDARD else GLASS_STYLE_HOKO,
+        onSet = {
+            DrawerWallpaperBlurHelper.clearCache()
+            SettingsWallpaperBlurHelper.clearCache()
+            reloadHelper.recreate()
+        },
     )
 
     val glassBlurRadius = preference(
         key = intPreferencesKey(name = "glass_blur_radius"),
-        defaultValue = 24,
+        defaultValue = BLUR_RADIUS_DEFAULT_PERCENT,
         onSet = {
             DrawerWallpaperBlurHelper.clearCache()
             SettingsWallpaperBlurHelper.clearCache()

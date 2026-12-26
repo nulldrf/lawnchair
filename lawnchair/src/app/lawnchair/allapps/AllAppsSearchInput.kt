@@ -194,10 +194,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 // fully opaque and defeating HokoBlur. Instead, extract the token's alpha and
                 // multiply it by bgAlphaState so the bar fades in correctly AND stays at 54%
                 // transparency at rest. Non-blur path is unchanged.
-                val drawerBlurEnabled by prefs2.drawerBlurBackground.asState()
                 val glassBlurEnabled by prefs2.glassBlurEnabled.asState()
+                val glassBlurStyle by prefs2.glassBlurStyle.asState()
                 val glassDrawerEnabled by prefs2.glassSurfaceDrawer.asState()
-                val supportBlur = remember(context, drawerBlurEnabled, glassBlurEnabled, glassDrawerEnabled) {
+                val supportBlur = remember(context, glassBlurEnabled, glassBlurStyle, glassDrawerEnabled) {
                     DrawerWallpaperBlurHelper.isAnyDrawerBlurActive(context)
                 }
                 val (backgroundColor, scrollAlpha) = if (supportBlur) {

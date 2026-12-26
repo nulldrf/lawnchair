@@ -37,11 +37,9 @@ import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.NotificationDotsPreference
 import app.lawnchair.ui.preferences.components.ThemeChoice
 import app.lawnchair.ui.preferences.components.ThemePreference
-import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.colorpreference.ColorContrastWarning
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.DropdownPreference
-import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
@@ -52,7 +50,6 @@ import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
-import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
 import app.lawnchair.ui.preferences.destinations.icons.ThemedIconsState
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
@@ -330,42 +327,6 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
                 )
             }
         }
-
-        // Settings wallpaper blur requires storage permissions on Android 10+.
-        val settingsBlurAdapter = prefs2.settingsBlurBackground.getAdapter()
-        val settingsBlurPermissionController = rememberWallpaperPermissionToggleController {
-            settingsBlurAdapter.onChange(true)
-        }
-
-        PreferenceGroup(heading = stringResource(id = R.string.settings_background_label)) {
-            ScrollAnchor(ScrollKeys.SETTINGS_BLUR, scrollState) {
-                SwitchPreference(
-                    checked = settingsBlurAdapter.state.value,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            settingsBlurPermissionController.requestPermissionOrRun()
-                        } else {
-                            settingsBlurAdapter.onChange(false)
-                        }
-                    },
-                    label = stringResource(id = R.string.settings_blur_label),
-                    description = stringResource(id = R.string.settings_blur_description),
-                )
-            }
-            ExpandAndShrink(visible = settingsBlurAdapter.state.value) {
-                ScrollAnchor(ScrollKeys.SETTINGS_BLUR_INTENSITY, scrollState) {
-                    SliderPreference(
-                        label = stringResource(id = R.string.settings_blur_intensity_label),
-                        adapter = prefs2.settingsBlurIntensity.getAdapter(),
-                        valueRange = 10f..150f,
-                        step = 5f,
-                        showUnit = "%",
-                    )
-                }
-            }
-        }
-
-        WallpaperPermissionToggleDialog(settingsBlurPermissionController)
     }
 }
 

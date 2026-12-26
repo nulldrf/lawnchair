@@ -33,10 +33,17 @@ import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.preferences2.preferenceManager2
 import dev.blurengine.mrsluffy.compose.blurSurface
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 const val GLASS_STYLE_STANDARD = "standard"
 const val GLASS_STYLE_LIQUID = "liquid_glass"
+const val GLASS_STYLE_HOKO = "hoko_blur"
+
+const val BLUR_RADIUS_MIN_PERCENT = 10
+const val BLUR_RADIUS_MAX_PERCENT = 150
+const val BLUR_RADIUS_STEP_PERCENT = 5
+const val BLUR_RADIUS_DEFAULT_PERCENT = 75
 
 /** blur-engine needs API 29. Below that HokoBlur fallback stays in use where supported. */
 val isGlassBlurSupported: Boolean
@@ -60,7 +67,7 @@ enum class GlassSurface {
     WALLPAPER,
 }
 
-/** Resolved glass settings for one surface. A null config means the old blur behaviour applies. */
+/** Resolved glass settings for one surface. A null config means Glass & blur compositor/blur-engine does not apply. */
 data class GlassBlurConfig(
     val radiusDp: Int,
     /**
@@ -71,6 +78,8 @@ data class GlassBlurConfig(
     val liquidGlass: Boolean,
     val textureIntensity: Float,
 )
+
+fun PreferenceManager2.isHokoBlurStyle(): Boolean = glassBlurStyle.firstCached() == GLASS_STYLE_HOKO
 
 fun PreferenceManager2.isGlassSurfaceEnabled(surface: GlassSurface): Boolean = when (surface) {
     GlassSurface.SETTINGS -> glassSurfaceSettings.firstCached()
@@ -105,16 +114,25 @@ fun isGlassSupported(surface: GlassSurface): Boolean = when (surface) {
     else -> isLauncherGlassSupported
 }
 
-/** Maps a Glass & blur radius in dp (4..64) to an equivalent HokoBlur intensity (10..150). */
-fun glassRadiusDpToHokoIntensity(radiusDp: Int): Int = ((radiusDp / 64f) * 150f).toInt().coerceIn(10, 150)
+/**
+ * Maps the unified blur radius slider percentage (10..150, step 5) to the equivalent
+ * compositor / blur-engine radius in dp (4..64).
+ */
+fun blurStrengthPercentToRadiusDp(percent: Int): Int {
+    val clamped = percent.coerceIn(BLUR_RADIUS_MIN_PERCENT, BLUR_RADIUS_MAX_PERCENT)
+    return ((clamped / BLUR_RADIUS_MAX_PERCENT.toFloat()) * 64f).roundToInt().coerceIn(4, 64)
+}
 
-/** Non-Compose lookup, for Launcher3 views. */
+/** Non-Compose lookup, for Launcher3 views. Returns null when HokoBlur style is selected. */
 fun PreferenceManager2.glassConfigFor(surface: GlassSurface): GlassBlurConfig? {
-    if (!isGlassSupported(surface) || !glassBlurEnabled.firstCached() || !isGlassSurfaceEnabled(surface)) return null
+    val style = glassBlurStyle.firstCached()
+    if (style == GLASS_STYLE_HOKO || !isGlassSupported(surface) || !glassBlurEnabled.firstCached() || !isGlassSurfaceEnabled(surface)) {
+        return null
+    }
     return GlassBlurConfig(
-        radiusDp = glassBlurRadius.firstCached(),
+        radiusDp = blurStrengthPercentToRadiusDp(glassBlurRadius.firstCached()),
         maxOpacity = glassMaxOpacity.firstCached() / 100f,
-        liquidGlass = glassBlurStyle.firstCached() == GLASS_STYLE_LIQUID,
+        liquidGlass = style == GLASS_STYLE_LIQUID,
         textureIntensity = if (glassTextureEnabled.firstCached()) glassTextureIntensity.firstCached() / 100f else 0f,
     )
 }
@@ -135,14 +153,14 @@ fun rememberGlassConfig(surface: GlassSurface): GlassBlurConfig? {
         GlassSurface.WIDGETS -> prefs.glassSurfaceWidgets
         GlassSurface.WALLPAPER -> prefs.glassSurfaceWallpaper
     }.getAdapter().state.value
-    val radius = prefs.glassBlurRadius.getAdapter().state.value
+    val radiusPercent = prefs.glassBlurRadius.getAdapter().state.value
     val maxOpacity = prefs.glassMaxOpacity.getAdapter().state.value
     val style = prefs.glassBlurStyle.getAdapter().state.value
     val textureOn = prefs.glassTextureEnabled.getAdapter().state.value
     val texture = prefs.glassTextureIntensity.getAdapter().state.value
-    if (!isGlassSupported(surface) || !enabled || !surfaceEnabled) return null
+    if (style == GLASS_STYLE_HOKO || !isGlassSupported(surface) || !enabled || !surfaceEnabled) return null
     return GlassBlurConfig(
-        radiusDp = radius,
+        radiusDp = blurStrengthPercentToRadiusDp(radiusPercent),
         maxOpacity = maxOpacity / 100f,
         liquidGlass = style == GLASS_STYLE_LIQUID,
         textureIntensity = if (textureOn) texture / 100f else 0f,

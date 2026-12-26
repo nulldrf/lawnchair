@@ -2,15 +2,11 @@ package com.android.launcher3;
 
 import static com.android.launcher3.config.FeatureFlags.SEPARATE_RECENTS_ACTIVITY;
 
-import android.app.WallpaperManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.ViewDebug;
@@ -18,15 +14,16 @@ import android.view.WindowInsets;
 
 import com.android.launcher3.graphics.SysUiScrim;
 import com.android.launcher3.statemanager.StatefulContainer;
-
+import com.android.launcher3.util.Executors;
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.ActivityContext;
 import com.android.systemui.shared.system.BlurUtils;
-import com.hoko.blur.HokoBlur;
 
 import java.util.Collections;
 import java.util.List;
 
+import app.lawnchair.allapps.DrawerWallpaperBlurHelper;
+import app.lawnchair.blur.GlassBlurKt;
 import app.lawnchair.blur.GlassSurface;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -63,81 +60,40 @@ public class LauncherRootView extends InsettableFrameLayout {
         prefs2 = PreferenceManager2.getInstance(context);
         mEnableTaskbarOnPhone = PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableTaskbarOnPhone());
 
-        // Use HokoBlur wallpaper blur when Glass & blur's compositor wallpaper blur is not active
-        // (either as legacy experimental wallpaper blur, or as automatic HokoBlur fallback when
-        // Glass & blur wallpaper is enabled on Android < 12 or devices without window blur).
+        // Use HokoBlur for home screen wallpaper when Glass & blur's Home wallpaper is enabled
+        // with HokoBlur style, or as automatic fallback on Android < 12 / devices without window blur.
+        boolean glassWallpaperEnabled = PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurEnabled())
+                && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassSurfaceWallpaper());
         boolean glassWallpaperNative = BlurTokens.isGlass(context, GlassSurface.WALLPAPER)
                 && BlurUtils.supportsBlursOnWindows();
-        boolean glassWallpaperHokoFallback = !glassWallpaperNative
-                && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurEnabled())
-                && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassSurfaceWallpaper());
-        boolean legacyWallpaperBlur = !glassWallpaperNative
-                && PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableWallpaperBlur());
+        boolean useHokoWallpaperBlur = glassWallpaperEnabled
+                && (GlassBlurKt.isHokoBlurStyle(prefs2) || !glassWallpaperNative);
 
         FileAccessManager fileAccessManager = FileAccessManager.getInstance(context);
         FileAccessState wallpaperAccessState = fileAccessManager.getWallpaperAccessState().getValue();
-        if ((glassWallpaperHokoFallback || legacyWallpaperBlur)
-                && wallpaperAccessState != FileAccessState.Denied.INSTANCE) {
-            int radius = glassWallpaperHokoFallback
-                    ? Math.max(1, Math.min(25, PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurRadius()) / 2))
-                    : PreferenceCacheExtensionsKt.firstCached(prefs2.getWallpaperBlur());
-            float sampleFactor = glassWallpaperHokoFallback
-                    ? 4.0f
-                    : PreferenceCacheExtensionsKt.firstCached(prefs2.getWallpaperBlurFactorThreshold());
-            setUpBlur(context, radius, sampleFactor);
+        if (useHokoWallpaperBlur && wallpaperAccessState != FileAccessState.Denied.INSTANCE) {
+            int intensity = PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurRadius());
+            setUpBlur(context, intensity);
         }
     }
 
-    private void setUpBlur(Context context, int radius, float sampleFactor) {
+    private void setUpBlur(Context context, int intensity) {
         var display = mStatefulContainer.getDeviceProfile();
         int width = display.getDeviceProperties().getWidthPx();
         int height = display.getDeviceProperties().getHeightPx();
-
-        var wallpaper = getScaledWallpaperDrawable(width, height);
-        if (wallpaper == null) {
+        if (width <= 0 || height <= 0) {
             return;
         }
-
-        Bitmap originalBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(originalBitmap);
-
-        wallpaper.setBounds(0, 0, width, height);
-        wallpaper.draw(canvas);
-
-        Paint paint = new Paint();
-        paint.setColor(Color.WHITE);
-        paint.setAlpha((int) (0.2 * 255));
-        canvas.drawRect(0, 0, width, height, paint);
-
-        Bitmap blurredBitmap = HokoBlur.with(context)
-                .forceCopy(true)
-                .scheme(HokoBlur.SCHEME_OPENGL)
-                .sampleFactor(sampleFactor)
-                .radius(radius)
-                .blur(originalBitmap);
-
-        setBackground(new BitmapDrawable(getContext().getResources(), blurredBitmap));
-    }
-
-    private Drawable getScaledWallpaperDrawable(int width, int height) {
-        WallpaperManager wallpaperManager = WallpaperManager.getInstance(getContext());
-        if (wallpaperManager.getWallpaperInfo() != null) {
-            return null;
-        }
-        Drawable wallpaperDrawable = wallpaperManager.getDrawable();
-
-        if (wallpaperDrawable != null) {
-            Bitmap originalBitmap = Bitmap.createBitmap(
-                    width, height, Bitmap.Config.ARGB_8888
-            );
-            Canvas canvas = new Canvas(originalBitmap);
-
-            wallpaperDrawable.setBounds(0, 0, width, height);
-            wallpaperDrawable.draw(canvas);
-
-            return new BitmapDrawable(getContext().getResources(), originalBitmap);
-        }
-        return null;
+        Context appContext = context.getApplicationContext();
+        Executors.UI_HELPER_EXECUTOR.execute(() -> {
+            Bitmap blurredBitmap = DrawerWallpaperBlurHelper.blurHomeWallpaper(
+                    appContext, intensity, width, height);
+            if (blurredBitmap == null) {
+                return;
+            }
+            Executors.MAIN_EXECUTOR.execute(() ->
+                    setBackground(new BitmapDrawable(getContext().getResources(), blurredBitmap)));
+        });
     }
 
     private void handleSystemWindowInsets(Rect insets) {

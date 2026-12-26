@@ -7,11 +7,9 @@ import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
-import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
-import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
@@ -20,7 +18,6 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
-import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.util.isGestureNavContractCompatible
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -38,12 +35,6 @@ fun ExperimentalFeaturesPreferences(
         backArrowVisible = !LocalIsExpandedScreen.current,
         modifier = modifier,
     ) {
-        val enableWallpaperBlur = prefs2.enableWallpaperBlur.getAdapter()
-        val wallpaperBlurPermissionController = rememberWallpaperPermissionToggleController {
-            enableWallpaperBlur.onChange(true)
-        }
-        val hasPermission = wallpaperBlurPermissionController.hasPermission
-
         PreferenceGroup(
             modifier = Modifier,
             heading = stringResource(R.string.workspace_label),
@@ -78,44 +69,7 @@ fun ExperimentalFeaturesPreferences(
                     description = stringResource(id = R.string.always_use_default_home_page_description),
                 )
             }
-            ScrollAnchor(ScrollKeys.EXP_WALLPAPER_BLUR, scrollState) {
-                SwitchPreference(
-                    checked = hasPermission && enableWallpaperBlur.state.value,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            wallpaperBlurPermissionController.requestPermissionOrRun()
-                        } else {
-                            enableWallpaperBlur.onChange(false)
-                        }
-                    },
-                    label = stringResource(id = R.string.wallpaper_blur),
-                )
-            }
-
-            val canBlur = hasPermission && enableWallpaperBlur.state.value
-            ExpandAndShrink(visible = canBlur) {
-                ScrollAnchor(ScrollKeys.EXP_WALLPAPER_BLUR_AMOUNT, scrollState) {
-                    SliderPreference(
-                        label = stringResource(id = R.string.wallpaper_background_blur),
-                        adapter = prefs2.wallpaperBlur.getAdapter(),
-                        step = 5,
-                        valueRange = 0..100,
-                        showUnit = "%",
-                    )
-                }
-            }
-            ExpandAndShrink(visible = canBlur) {
-                ScrollAnchor(ScrollKeys.EXP_WALLPAPER_BLUR_FACTOR, scrollState) {
-                    SliderPreference(
-                        label = stringResource(id = R.string.wallpaper_background_blur_factor),
-                        adapter = prefs2.wallpaperBlurFactorThreshold.getAdapter(),
-                        step = 1F,
-                        valueRange = 0F..10F,
-                    )
-                }
-            }
         }
-        WallpaperPermissionToggleDialog(wallpaperBlurPermissionController)
 
         val enableGncAdapter = prefs2.enableGnc.getAdapter()
         val vibrationFeedbackLevelAdapter = prefs2.vibrationFeedbackLevel.getAdapter()

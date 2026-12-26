@@ -44,7 +44,6 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppDrawerHapticFeedbackPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
-import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
@@ -57,7 +56,6 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
-import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
 import app.lawnchair.ui.preferences.navigation.AppDrawerGrid
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
 import app.lawnchair.ui.preferences.navigation.AppDrawerTabs
@@ -142,12 +140,6 @@ fun AppDrawerPreferences(
             AppDrawerHapticFeedbackPreference(scrollState = scrollState)
         }
 
-        // Drawer wallpaper blur requires storage permissions on Android 10+.
-        val drawerBlurBackgroundAdapter = prefs2.drawerBlurBackground.getAdapter()
-        val drawerBlurPermissionController = rememberWallpaperPermissionToggleController {
-            drawerBlurBackgroundAdapter.onChange(true)
-        }
-
         PreferenceGroup(heading = stringResource(R.string.style)) {
             ScrollAnchor(ScrollKeys.DRAWER_BG_COLOR, scrollState) {
                 ColorPreference(preference = prefs2.appDrawerBackgroundColor)
@@ -179,34 +171,7 @@ fun AppDrawerPreferences(
             ScrollAnchor(ScrollKeys.DRAWER_TEXT_COLOR, scrollState) {
                 ColorPreference(preference = prefs2.drawerIconTextColor)
             }
-            ScrollAnchor(ScrollKeys.DRAWER_BLUR, scrollState) {
-                SwitchPreference(
-                    checked = drawerBlurBackgroundAdapter.state.value,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            drawerBlurPermissionController.requestPermissionOrRun()
-                        } else {
-                            drawerBlurBackgroundAdapter.onChange(false)
-                        }
-                    },
-                    label = stringResource(id = R.string.drawer_hoko_blur_label),
-                    description = stringResource(id = R.string.drawer_hoko_blur_description),
-                )
-            }
-            ExpandAndShrink(visible = drawerBlurBackgroundAdapter.state.value) {
-                ScrollAnchor(ScrollKeys.DRAWER_BLUR_INTENSITY, scrollState) {
-                    SliderPreference(
-                        label = stringResource(id = R.string.drawer_hoko_blur_intensity_label),
-                        adapter = prefs2.drawerBlurIntensity.getAdapter(),
-                        step = 5f,
-                        valueRange = 10f..150f,
-                        showUnit = "%",
-                    )
-                }
-            }
         }
-
-        WallpaperPermissionToggleDialog(drawerBlurPermissionController)
 
         val drawerHorizontalAdapter = prefs2.drawerHorizontalScroll.getAdapter()
         val isHorizontalDrawer = drawerHorizontalAdapter.state.value

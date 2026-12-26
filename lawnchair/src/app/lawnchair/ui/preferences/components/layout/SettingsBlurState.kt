@@ -12,8 +12,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
+import app.lawnchair.blur.BLUR_RADIUS_MAX_PERCENT
+import app.lawnchair.blur.BLUR_RADIUS_MIN_PERCENT
+import app.lawnchair.blur.GLASS_STYLE_HOKO
 import app.lawnchair.blur.GlassSurface
-import app.lawnchair.blur.glassRadiusDpToHokoIntensity
 import app.lawnchair.blur.isGlassBlurSupported
 import app.lawnchair.blur.rememberGlassConfig
 import app.lawnchair.preferences.getAdapter
@@ -39,32 +41,32 @@ private data class SettingsBlurViewportKey(
 )
 
 /**
- * Resolves settings background blur from Glass & blur (`GlassSurface.SETTINGS`, using `blur-engine`
- * on API 29+ with automatic HokoBlur fallback) or falls back to the standalone HokoBlur
- * `settingsBlurBackground` preference when Glass & blur settings background is off.
+ * Resolves settings background blur from Glass & blur:
+ * - Standard / Liquid glass on API 29+: uses `blur-engine` (with automatic HokoBlur fallback),
+ *   scrim alpha capped by `maxOpacity`, and optional glass grain texture.
+ * - HokoBlur style (or Android < 10): uses HokoBlur directly with the standard 0.72f scrim.
  */
 @Composable
 internal fun rememberResolvedSettingsBlurState(
     enabled: Boolean = true,
 ): SettingsBlurState {
     val prefs = preferenceManager2()
+    val glassEnabled = enabled && prefs.glassBlurEnabled.getAdapter().state.value
+    val settingsSurfaceEnabled = prefs.glassSurfaceSettings.getAdapter().state.value
+    val style = prefs.glassBlurStyle.getAdapter().state.value
+    val radiusPercent = prefs.glassBlurRadius.getAdapter().state.value
+        .coerceIn(BLUR_RADIUS_MIN_PERCENT, BLUR_RADIUS_MAX_PERCENT)
     val glass = if (enabled) rememberGlassConfig(GlassSurface.SETTINGS) else null
-    val legacyEnabled = enabled && glass == null && prefs.settingsBlurBackground.getAdapter().state.value
-    val legacyIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
 
-    val blurEnabled = glass != null || legacyEnabled
-    val useBlurEngine = glass != null && isGlassBlurSupported
-    val effectiveIntensity = when {
-        useBlurEngine -> glass!!.radiusDp
-        glass != null -> glassRadiusDpToHokoIntensity(glass.radiusDp)
-        else -> legacyIntensity
-    }
+    val blurEnabled = glassEnabled && settingsSurfaceEnabled
+    val isHokoStyle = style == GLASS_STYLE_HOKO
+    val useBlurEngine = blurEnabled && !isHokoStyle && isGlassBlurSupported
     val scrimAlpha = if (glass != null) minOf(DEFAULT_SETTINGS_SCRIM_ALPHA, glass.maxOpacity) else DEFAULT_SETTINGS_SCRIM_ALPHA
     val textureIntensity = glass?.textureIntensity ?: 0f
 
     return rememberSettingsBlurState(
         blurEnabled = blurEnabled,
-        blurIntensity = effectiveIntensity,
+        blurIntensity = radiusPercent,
         useBlurEngine = useBlurEngine,
         scrimAlpha = scrimAlpha,
         textureIntensity = textureIntensity,

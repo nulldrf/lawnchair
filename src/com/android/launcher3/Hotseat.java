@@ -59,6 +59,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 import app.lawnchair.hotseat.DisabledHotseat;
+import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.hotseat.HotseatPagedView;
 import app.lawnchair.hotseat.LawnchairHotseat;
@@ -209,6 +210,8 @@ public class Hotseat extends FrameLayout implements Insettable {
             setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom);
             return;
         }
+        // LC: Glass when Glass & blur is on for the dock, otherwise the flat custom background.
+        GradientDrawable background = BlurTokens.DockBackground.resolve(getContext());
 
         var bgColor = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatBackgroundColor());
         var transparency = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatBGAlpha());
@@ -225,7 +228,6 @@ public class Hotseat extends FrameLayout implements Insettable {
                 TypedValue.COMPLEX_UNIT_DIP,
                 cornerRadiusDp,
                 getResources().getDisplayMetrics());
-        GradientDrawable background = new GradientDrawable();
         background.setColor(finalColor);
         background.setCornerRadius(cornerRadius);
         InsetDrawable bg = new InsetDrawable(background,

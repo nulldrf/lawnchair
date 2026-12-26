@@ -36,6 +36,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
 import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.backup.LawnchairBackup
+import app.lawnchair.blur.GLASS_STYLE_STANDARD
 import app.lawnchair.data.Converters
 import app.lawnchair.font.FontCache
 import app.lawnchair.gestures.config.GestureHandlerConfig
@@ -60,6 +61,7 @@ import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.ColorStyle
 import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.toOptionOrderString
+import app.lawnchair.ui.preferences.SettingsWallpaperBlurHelper
 import app.lawnchair.ui.preferences.components.HiddenAppsInSearch
 import app.lawnchair.ui.preferences.data.liveinfo.LiveInformationManager
 import app.lawnchair.util.getApkVersionComparison
@@ -1723,6 +1725,108 @@ class PreferenceManager2 @Inject constructor(
     val settingsBlurIntensity = preference(
         key = floatPreferencesKey(name = "settings_blur_intensity"),
         defaultValue = 75f,
+    )
+
+    // Glass & blur (blur-engine + HokoBlur fallback). Everything is off unless the master switch is on.
+    val glassBlurEnabled = preference(
+        key = booleanPreferencesKey(name = "glass_blur_enabled"),
+        defaultValue = false,
+        onSet = {
+            DrawerWallpaperBlurHelper.clearCache()
+            SettingsWallpaperBlurHelper.clearCache()
+            reloadHelper.recreate()
+        },
+    )
+
+    val glassBlurStyle = preference(
+        key = stringPreferencesKey(name = "glass_blur_style"),
+        defaultValue = GLASS_STYLE_STANDARD,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassBlurRadius = preference(
+        key = intPreferencesKey(name = "glass_blur_radius"),
+        defaultValue = 24,
+        onSet = {
+            DrawerWallpaperBlurHelper.clearCache()
+            SettingsWallpaperBlurHelper.clearCache()
+            reloadHelper.recreate()
+        },
+    )
+
+    val glassMaxOpacity = preference(
+        key = intPreferencesKey(name = "glass_max_opacity"),
+        defaultValue = 80,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassTextureEnabled = preference(
+        key = booleanPreferencesKey(name = "glass_texture_enabled"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassTextureIntensity = preference(
+        key = intPreferencesKey(name = "glass_texture_intensity"),
+        defaultValue = 20,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassSurfaceSettings = preference(
+        key = booleanPreferencesKey(name = "glass_surface_settings"),
+        defaultValue = true,
+        onSet = { SettingsWallpaperBlurHelper.clearCache() },
+    )
+
+    val glassSurfaceSheets = preference(
+        key = booleanPreferencesKey(name = "glass_surface_sheets"),
+        defaultValue = true,
+    )
+
+    val glassSurfaceFolders = preference(
+        key = booleanPreferencesKey(name = "glass_surface_folders"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassSurfaceDock = preference(
+        key = booleanPreferencesKey(name = "glass_surface_dock"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassSurfaceSearch = preference(
+        key = booleanPreferencesKey(name = "glass_surface_search"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassSurfaceDrawer = preference(
+        key = booleanPreferencesKey(name = "glass_surface_drawer"),
+        defaultValue = true,
+        onSet = {
+            DrawerWallpaperBlurHelper.clearCache()
+            reloadHelper.recreate()
+        },
+    )
+
+    val glassSurfacePopups = preference(
+        key = booleanPreferencesKey(name = "glass_surface_popups"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassSurfaceWidgets = preference(
+        key = booleanPreferencesKey(name = "glass_surface_widgets"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    // Off by default: it blurs the home screen wallpaper all the time, not only behind a surface.
+    val glassSurfaceWallpaper = preference(
+        key = booleanPreferencesKey(name = "glass_surface_wallpaper"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
     )
 
     val drawerListOrder = preference(

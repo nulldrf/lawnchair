@@ -82,6 +82,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.lawnchair.blur.GlassSurface
+import app.lawnchair.blur.glassBlur
+import app.lawnchair.blur.rememberGlassConfig
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -341,6 +344,29 @@ fun LawnchairModalBottomSheet(
     val dismissDescription = stringResource(id = android.R.string.cancel)
 
     val sheetItemContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val glass = rememberGlassConfig(GlassSurface.SHEETS)
+
+    val computeScrimProgress: () -> Float = {
+        val currentOffset = try {
+            sheetState.requireOffset()
+        } catch (_: IllegalStateException) {
+            Float.NaN
+        }
+        val dragScrimFactor = if (
+            !currentOffset.isNaN() &&
+            !lowestVisibleAnchorOffsetPx.isNaN() &&
+            sheetContainerHeightPx > lowestVisibleAnchorOffsetPx
+        ) {
+            val dismissProgress = (
+                (currentOffset - lowestVisibleAnchorOffsetPx) /
+                    (sheetContainerHeightPx - lowestVisibleAnchorOffsetPx)
+                ).coerceIn(0f, 1f)
+            1f - dismissProgress
+        } else {
+            1f
+        }
+        (scrimAlpha * dragScrimFactor).coerceIn(0f, 1f)
+    }
 
     CompositionLocalProvider(
         LocalOnBackPressedDispatcherOwner provides effectiveBackOwner,
@@ -351,41 +377,35 @@ fun LawnchairModalBottomSheet(
                 .fillMaxSize()
                 .semantics { isTraversalGroup = true },
         ) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(animateToDismiss) {
-                        detectTapGestures { animateToDismiss() }
+            val scrimDismissModifier = Modifier
+                .fillMaxSize()
+                .pointerInput(animateToDismiss) {
+                    detectTapGestures { animateToDismiss() }
+                }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = dismissDescription
+                    onClick {
+                        animateToDismiss()
+                        true
                     }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = dismissDescription
-                        onClick {
-                            animateToDismiss()
-                            true
-                        }
-                    },
-            ) {
-                val currentOffset = try {
-                    sheetState.requireOffset()
-                } catch (_: IllegalStateException) {
-                    Float.NaN
                 }
-                val dragScrimFactor = if (
-                    !currentOffset.isNaN() &&
-                    !lowestVisibleAnchorOffsetPx.isNaN() &&
-                    sheetContainerHeightPx > lowestVisibleAnchorOffsetPx
-                ) {
-                    val dismissProgress = (
-                        (currentOffset - lowestVisibleAnchorOffsetPx) /
-                            (sheetContainerHeightPx - lowestVisibleAnchorOffsetPx)
-                        ).coerceIn(0f, 1f)
-                    1f - dismissProgress
-                } else {
-                    1f
-                }
-                val alpha = (scrimAlpha * dragScrimFactor).coerceIn(0f, 1f)
-                if (alpha > 0f && scrimColor.isSpecified) {
-                    drawRect(color = scrimColor, alpha = alpha)
+
+            if (glass != null) {
+                // blur-engine backdrop sits behind the in-tree sheet; it is a backdrop, not a panel,
+                // so liquid glass edge refraction is disabled here.
+                Box(
+                    modifier = scrimDismissModifier.glassBlur(
+                        config = glass.copy(liquidGlass = false),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
+                        progress = computeScrimProgress,
+                    ),
+                )
+            } else {
+                Canvas(modifier = scrimDismissModifier) {
+                    val alpha = computeScrimProgress()
+                    if (alpha > 0f && scrimColor.isSpecified) {
+                        drawRect(color = scrimColor, alpha = alpha)
+                    }
                 }
             }
 

@@ -43,8 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.core.graphics.ColorUtils
-import app.lawnchair.preferences.getAdapter
-import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.blur.glassTexture
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal class PreferenceTopBarState(
@@ -80,13 +79,10 @@ fun PreferenceScaffold(
     // In Two-Pane mode the root container renders a single seamless blurred wallpaper so the
     // two panes don't duplicate/seam the crop or thrash the shared bitmap cache.
     val rootBlurActive = LocalSettingsRootBlurActive.current
-    val prefs = preferenceManager2()
-    val blurEnabled = !rootBlurActive && prefs.settingsBlurBackground.getAdapter().state.value
-    val blurIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
-    val blurState = rememberSettingsBlurState(blurEnabled, blurIntensity)
+    val blurState = rememberResolvedSettingsBlurState(enabled = !rootBlurActive)
 
     val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
-    val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (0.72f * 255).toInt()))
+    val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (blurState.scrimAlpha * 255).toInt()))
     val bitmap = if (rootBlurActive) null else blurState.bitmap
     val showLocalBlur = bitmap != null
     val isTransparentBackground = rootBlurActive || showLocalBlur
@@ -102,7 +98,8 @@ fun PreferenceScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(scrimColor),
+                    .background(scrimColor)
+                    .glassTexture(blurState.textureIntensity),
             )
         }
 

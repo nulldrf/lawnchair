@@ -8,12 +8,14 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.widget.FrameLayout
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -28,6 +30,8 @@ import app.lawnchair.qsb.providers.Google
 import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.qsb.providers.QsbSearchProvider
 import app.lawnchair.theme.ThemeProvider
+import app.lawnchair.theme.blur.BlurTokens
+import app.lawnchair.theme.blur.GlassDrawable
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Search
 import app.lawnchair.ui.theme.LawnchairTheme
@@ -96,12 +100,18 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                         )
 
                         key(externalThemeVersion, accentColor, colorStyle, colorSpec) {
+                            val glassBackground = remember(context) {
+                                BlurTokens.SearchBarBackground.resolve(context) as? GlassDrawable
+                            }
+                            // LC-Note: always use QsbFillColor regardless of themed state.
+                            val qsbBackgroundColor = app.lawnchair.theme.color.tokens.ColorTokens.QsbFillColor.resolveColor(context)
+                            val qsbAlpha = prefs2.hotseatQsbAlpha.asState().value
                             val style = buildQsbStyle(
                                 context = LocalContext.current,
                                 themed = themed,
-                                // LC-Note: always use QsbFillColor regardless of themed state.
-                                backgroundColor = app.lawnchair.theme.color.tokens.ColorTokens.QsbFillColor.resolveColor(context),
-                                backgroundAlpha = prefs2.hotseatQsbAlpha.asState().value,
+                                backgroundColor = qsbBackgroundColor,
+                                // With glass on, the glass background draws the tinted fill.
+                                backgroundAlpha = if (glassBackground != null) 0 else qsbAlpha,
                                 cornerRadius = prefs2.hotseatQsbCornerRadius.asState().value,
                                 // Use light color as strokeColor is a static color that doesn't use darkColor
                                 strokeColor = prefs2.strokeColorStyle.asState().value.colorPreferenceEntry.lightColor.invoke(context),
@@ -141,6 +151,14 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                                 },
                             )
 
+                            if (glassBackground != null) {
+                                SideEffect {
+                                    // Glass keeps the search bar's own opacity setting.
+                                    glassBackground.setColor(ColorUtils.setAlphaComponent(qsbBackgroundColor, qsbAlpha * 255 / 100))
+                                    glassBackground.cornerRadius = style.cornerRadiusPx
+                                    composeView.background = glassBackground
+                                }
+                            }
                             LawnQsbUi(
                                 state = state,
                                 style = style,

@@ -47,6 +47,7 @@ import android.widget.ImageView;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
 
+import app.lawnchair.theme.drawable.DrawableTokens;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DragSource;
@@ -590,6 +591,7 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
         }
 
         mSystemShortcutContainer = inflateAndAdd(R.layout.system_shortcut_icons_container, this);
+        mSystemShortcutContainer.setBackground(DrawableTokens.PopupBackground.resolve(getContext()));
 
         for (int i = 0; i < systemShortcuts.size(); i++) {
             @LayoutRes int shortcutIconLayout = R.layout.system_shortcut_icon_only;

@@ -7,9 +7,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import androidx.appcompat.widget.AppCompatImageView
-import app.lawnchair.launcher
-import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.preferences2.firstCached
+import app.lawnchair.allapps.DrawerWallpaperBlurHelper
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
 
@@ -20,10 +18,9 @@ class ImageViewWrapper(context: Context, attrs: AttributeSet?) : AppCompatImageV
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
 
-    // LC-Note: System cross-window blur replaced by HokoBlur. The group-highlight
-    // background color is now driven by the drawerBlurBackground HokoBlur preference
-    // instead of BlurUtils.supportsBlursOnWindows().
-    private val drawerBlurEnabled = PreferenceManager2.getInstance(context.launcher).drawerBlurBackground.firstCached()
+    // LC-Note: Group-highlight adapts whenever either Glass & blur's drawer surface
+    // or HokoBlur (standalone or fallback on static wallpapers) is active.
+    private val drawerBlurEnabled = DrawerWallpaperBlurHelper.isAnyDrawerBlurActive(context)
     val groupHighlight = if (drawerBlurEnabled) {
         ColorTokens.GroupHighlightBlur.resolveColor(context)
     } else {

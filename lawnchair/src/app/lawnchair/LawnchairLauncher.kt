@@ -53,11 +53,13 @@ import app.lawnchair.preferences2.setCached
 import app.lawnchair.root.RootHelperManager
 import app.lawnchair.root.RootNotAvailableException
 import app.lawnchair.theme.ThemeProvider
+import app.lawnchair.theme.blur.HomeBackdrop
 import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.LawnchairShortcut
 import app.lawnchair.ui.popup.WallpaperCarouselView
 import app.lawnchair.util.getThemedIconPacksInstalled
 import app.lawnchair.util.unsafeLazy
+import app.lawnchair.views.HomeBackdropView
 import app.lawnchair.views.LawnchairFloatingSurfaceView
 import app.lawnchair.views.createContainedLoadingIndicator
 import app.lawnchair.widget.view.WidgetStackView
@@ -154,6 +156,25 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
         override fun onStateTransitionComplete(finalState: LauncherState) {}
     }
+    private var homeBackdrop: HomeBackdrop? = null
+
+    /** Recents can show an app behind the launcher, which the opaque backdrop would hide. */
+    private val homeBackdropStateListener = object : StateManager.StateListener<LauncherState> {
+        override fun onStateTransitionStart(toState: LauncherState) {
+            if (toState.isRecentsViewVisible) {
+                findViewById<HomeBackdropView>(R.id.home_backdrop)?.setShown(false, animate = false)
+                // Recents needs the compositor blur again.
+                depthController.reapplyBlur()
+            }
+        }
+
+        override fun onStateTransitionComplete(finalState: LauncherState) {
+            findViewById<HomeBackdropView>(R.id.home_backdrop)
+                ?.setShown(!finalState.isRecentsViewVisible, animate = true)
+            depthController.reapplyBlur()
+        }
+    }
+
     private val clearSearchStateListener = object : StateManager.StateListener<LauncherState> {
         override fun onStateTransitionComplete(finalState: LauncherState) {
             if (finalState == LauncherState.NORMAL && mAppsView != null && mAppsView.isSearching) {
@@ -189,6 +210,20 @@ class LawnchairLauncher : QuickstepLauncher() {
             defaultOverlay.setEnableFeed(enable)
         }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
+
+        // Glass & blur: the launcher blurs the static wallpaper itself, see HomeBackdrop.
+        homeBackdrop = HomeBackdrop.start(this, depthController.depthBlurRadiusPx)?.also { backdrop ->
+            val backdropView = findViewById<HomeBackdropView>(R.id.home_backdrop)
+            backdrop.onDepth = { backdropView?.setDepth(it) }
+            backdrop.onChanged = Runnable {
+                findViewById<HomeBackdropView>(R.id.home_backdrop)?.refresh()
+                // The compositor no longer needs to blur the home wallpaper, or needs to again.
+                depthController.reapplyBlur()
+            }
+            launcher.stateManager.addStateListener(homeBackdropStateListener)
+            // A state restored in super.onCreate() (such as recents) wasn't seen by the listener.
+            backdropView?.setShown(!launcher.stateManager.state.isRecentsViewVisible, animate = false)
+        }
 
         if (preferenceManager2.autoLaunchRoot.firstCached()) {
             lifecycleScope.launch {
@@ -567,6 +602,8 @@ class LawnchairLauncher : QuickstepLauncher() {
         restartIfPending()
         app.lawnchair.bugreport.LawnchairBugReporter.INSTANCE.get(this).openPendingReportIfNeeded(this)
         refreshPredictionContainersFromModel()
+        // Wallpaper access may have been granted in settings since.
+        homeBackdrop?.onResume()
 
         // Re-check system accent on every resume. On OEM devices (e.g. Samsung) the
         // OVERLAY_CHANGED broadcast is never fired for accent changes, so ThemeProvider
@@ -669,6 +706,8 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onDestroy()
         themeProvider.removeListener(colorSchemeChangeListener)
         SmartspacerClient.close()
+        HomeBackdrop.stop(homeBackdrop)
+        homeBackdrop = null
         cancelFrozenRendererCheck()
         // Belt-and-suspenders: cancel pending recreate and remove any overlay re-added
         // between onStop() and onDestroy(). Primary cleanup happens in onStop() above.

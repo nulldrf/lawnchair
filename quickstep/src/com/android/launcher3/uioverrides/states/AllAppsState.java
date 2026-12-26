@@ -22,15 +22,19 @@ import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAP
 import android.content.Context;
 import android.graphics.Color;
 
+import app.lawnchair.blur.GlassSurface;
+import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.util.BaseDepthControllerImpl;
+import com.android.systemui.shared.system.BlurUtils;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 
 import java.util.concurrent.TimeUnit;
@@ -150,7 +154,7 @@ public class AllAppsState extends LauncherState {
         return new PageAlphaProvider(DECELERATE_2) {
             @Override
             public float getPageAlpha(int pageIndex) {
-                return isWorkspaceVisible(launcher.getDeviceProfile())
+                return isWorkspaceVisible(launcher)
                         ? superPageAlphaProvider.getPageAlpha(pageIndex)
                         : 0;
             }
@@ -160,14 +164,20 @@ public class AllAppsState extends LauncherState {
     @Override
     public int getVisibleElements(Launcher launcher) {
         int elements = ALL_APPS_CONTENT | FLOATING_SEARCH_BAR;
-        if (isWorkspaceVisible(launcher.getDeviceProfile())) {
+        if (isWorkspaceVisible(launcher)) {
             elements |= HOTSEAT_ICONS;
         }
         return elements;
     }
 
-    private static boolean isWorkspaceVisible(DeviceProfile deviceProfile) {
-        return deviceProfile.getDeviceProperties().isTablet();
+    private static boolean isWorkspaceVisible(Launcher launcher) {
+        // LC: On phones hide workspace/hotseat behind the app drawer so translucent drawer opacity
+        // doesn't leak sharp home icons; only show workspace when Glass & blur's real-time drawer
+        // depth blur is actively blurring it.
+        return launcher.getDeviceProfile().getDeviceProperties().isTablet()
+                || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur()
+                        && BlurUtils.supportsBlursOnWindows()
+                        && BlurTokens.isGlass(launcher, GlassSurface.DRAWER));
     }
 
     @Override

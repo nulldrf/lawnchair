@@ -7,9 +7,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
-import app.lawnchair.launcher
-import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
 import com.android.systemui.util.dpToPx
@@ -27,13 +24,9 @@ class SearchItemBackground(
     private val tmpPath = Path()
     private val tmpRect = RectF()
 
-    // LC-Note: System cross-window blur replaced by HokoBlur. The focus/group
-    // highlight colors check both the drawerBlurBackground preference and that
-    // a static (non-live) wallpaper is active for HokoBlur.
-    private val drawerBlurEnabled = DrawerWallpaperBlurHelper.isDrawerBlurActive(
-        context,
-        PreferenceManager2.getInstance(context.launcher).drawerBlurBackground.firstCached(),
-    )
+    // LC-Note: Highlight colors adapt whenever either Glass & blur's drawer surface
+    // or HokoBlur (standalone or fallback on static wallpapers) is active.
+    private val drawerBlurEnabled = DrawerWallpaperBlurHelper.isAnyDrawerBlurActive(context)
 
     // Retained for any external callers that previously checked supportBlur.
     val supportBlur = drawerBlurEnabled

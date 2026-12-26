@@ -212,6 +212,23 @@ object ScrollKeys {
     const val FOLDER_SHOW_LABELS = "folder.show_labels"
     const val FOLDER_LABEL_SIZE = "folder.label_size"
 
+    // Glass & blur
+    const val GLASS_ENABLED = "glass.enabled"
+    const val GLASS_STYLE = "glass.style"
+    const val GLASS_RADIUS = "glass.radius"
+    const val GLASS_MAX_OPACITY = "glass.max_opacity"
+    const val GLASS_TEXTURE = "glass.texture"
+    const val GLASS_TEXTURE_INTENSITY = "glass.texture_intensity"
+    const val GLASS_SURFACE_SETTINGS = "glass.surface.settings"
+    const val GLASS_SURFACE_SHEETS = "glass.surface.sheets"
+    const val GLASS_SURFACE_WALLPAPER = "glass.surface.wallpaper"
+    const val GLASS_SURFACE_DOCK = "glass.surface.dock"
+    const val GLASS_SURFACE_SEARCH = "glass.surface.search"
+    const val GLASS_SURFACE_FOLDERS = "glass.surface.folders"
+    const val GLASS_SURFACE_POPUPS = "glass.surface.popups"
+    const val GLASS_SURFACE_WIDGETS = "glass.surface.widgets"
+    const val GLASS_SURFACE_DRAWER = "glass.surface.drawer"
+
     // Gestures
     const val GESTURE_DOUBLE_TAP = "gesture.double_tap"
     const val GESTURE_SWIPE_UP = "gesture.swipe_up"

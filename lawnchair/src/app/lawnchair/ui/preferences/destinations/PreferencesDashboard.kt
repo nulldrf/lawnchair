@@ -122,6 +122,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.LawnchairApp
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.blur.glassTexture
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.hotseat.DisabledHotseat
 import app.lawnchair.hotseat.LawnchairHotseat
@@ -155,7 +156,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.ScrollTargetManager
-import app.lawnchair.ui.preferences.components.layout.rememberSettingsBlurState
+import app.lawnchair.ui.preferences.components.layout.rememberResolvedSettingsBlurState
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
 import app.lawnchair.ui.preferences.components.rememberWallpaperPermissionToggleController
@@ -173,6 +174,7 @@ import app.lawnchair.ui.preferences.navigation.General
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
 import app.lawnchair.ui.preferences.navigation.GeneralThemedIcons
 import app.lawnchair.ui.preferences.navigation.Gestures
+import app.lawnchair.ui.preferences.navigation.GlassBlur
 import app.lawnchair.ui.preferences.navigation.HomeScreen
 import app.lawnchair.ui.preferences.navigation.HomeScreenTiltToSwitchPages
 import app.lawnchair.ui.preferences.navigation.Predictions
@@ -281,6 +283,7 @@ private fun dashboardIconColorFor(@DrawableRes iconResource: Int): DashboardIcon
     R.drawable.ic_smartspace, R.drawable.ic_smartspace_off -> DashboardIconColor.Yellow
     R.drawable.ic_dock -> DashboardIconColor.Cyan
     R.drawable.ic_folder -> DashboardIconColor.Purple
+    R.drawable.ic_glass_blur -> DashboardIconColor.BlueVariant
     R.drawable.ic_apps -> DashboardIconColor.Pink
     R.drawable.ic_search -> DashboardIconColor.BlueVariant
     R.drawable.ic_gestures -> DashboardIconColor.Green
@@ -404,6 +407,8 @@ fun PreferencesDashboard(
     val descSearchBar = stringResource(R.string.drawer_search_description)
     val labelFolders = stringResource(R.string.folders_label)
     val descFolders = stringResource(R.string.folders_description)
+    val labelGlassBlur = stringResource(R.string.glass_blur_label)
+    val descGlassBlur = stringResource(R.string.glass_blur_description)
     val labelGestures = stringResource(id = R.string.gestures_label)
     val descGestures = stringResource(R.string.gestures_description)
     val labelQuickstep = stringResource(id = R.string.quickstep_label)
@@ -966,6 +971,23 @@ fun PreferencesDashboard(
             q(stringResource(R.string.enable_taskbar_experimental), "taskbar phone quickstep experimental", ScrollKeys.QS_TASKBAR, visible = Utilities.ATLEAST_S_V2, toggle = enableTaskbarOnPhoneAdapter.toToggle())
         }
 
+        fun gb(
+            label: String,
+            kw: String = "",
+            sk: String? = null,
+            toggle: ToggleAction? = null,
+        ) = add(SearchableEntry(label, kw, labelGlassBlur, R.drawable.ic_glass_blur, GlassBlur, sk, toggle))
+        val glassBlurEnabledAdapter = prefs2.glassBlurEnabled.getAdapter()
+        gb(stringResource(R.string.glass_blur_enable), "glass blur frosted liquid translucent", ScrollKeys.GLASS_ENABLED, toggle = glassBlurEnabledAdapter.toToggle())
+        gb(stringResource(R.string.glass_blur_style_label), "glass blur style standard liquid", ScrollKeys.GLASS_STYLE)
+        gb(stringResource(R.string.glass_blur_radius), "glass blur radius strength intensity", ScrollKeys.GLASS_RADIUS)
+        gb(stringResource(R.string.glass_blur_max_opacity), "glass blur maximum opacity transparency", ScrollKeys.GLASS_MAX_OPACITY)
+        gb(stringResource(R.string.glass_texture_enable), "glass texture grain noise", ScrollKeys.GLASS_TEXTURE)
+        gb(stringResource(R.string.glass_surface_settings), "glass blur settings background wallpaper", ScrollKeys.GLASS_SURFACE_SETTINGS)
+        gb(stringResource(R.string.glass_surface_sheets), "glass blur sheets dialogs bottom sheet", ScrollKeys.GLASS_SURFACE_SHEETS)
+        gb(stringResource(R.string.glass_surface_drawer), "glass blur app drawer recents folders backdrop", ScrollKeys.GLASS_SURFACE_DRAWER)
+        gb(stringResource(R.string.glass_surface_wallpaper), "glass blur home screen wallpaper", ScrollKeys.GLASS_SURFACE_WALLPAPER)
+
         fun b(label: String, kw: String = "", sk: String? = null) = add(SearchableEntry(label, kw, labelBackup, R.drawable.backup_restore, BackupAndRestore, sk))
         b(stringResource(R.string.create_backup), "export backup save layout settings create", ScrollKeys.CREATE_BACKUP)
         b(stringResource(R.string.restore_backup), "import restore backup load file", ScrollKeys.RESTORE_BACKUP)
@@ -1094,7 +1116,7 @@ fun PreferencesDashboard(
                     iconResource = R.drawable.ic_general,
                     onNavigate = { onNavigate(General) },
                     isSelected = currentRoute is General,
-                    shapes = segmentedItemShapes(index = 0, count = 5),
+                    shapes = segmentedItemShapes(index = 0, count = 6),
                     isDarkTheme = isDarkTheme,
                 )
                 DashboardCategory(
@@ -1103,7 +1125,7 @@ fun PreferencesDashboard(
                     iconResource = R.drawable.ic_home_screen,
                     onNavigate = { onNavigate(HomeScreen) },
                     isSelected = currentRoute is HomeScreen,
-                    shapes = segmentedItemShapes(index = 1, count = 5),
+                    shapes = segmentedItemShapes(index = 1, count = 6),
                     isDarkTheme = isDarkTheme,
                 )
                 DashboardCategory(
@@ -1112,7 +1134,7 @@ fun PreferencesDashboard(
                     iconResource = if (isSmartspaceEnabled) R.drawable.ic_smartspace else R.drawable.ic_smartspace_off,
                     onNavigate = { onNavigate(Smartspace) },
                     isSelected = currentRoute is Smartspace,
-                    shapes = segmentedItemShapes(index = 2, count = 5),
+                    shapes = segmentedItemShapes(index = 2, count = 6),
                     isDarkTheme = isDarkTheme,
                 )
                 DashboardCategory(
@@ -1121,7 +1143,7 @@ fun PreferencesDashboard(
                     iconResource = R.drawable.ic_dock,
                     onNavigate = { onNavigate(Dock) },
                     isSelected = currentRoute is Dock,
-                    shapes = segmentedItemShapes(index = 3, count = 5),
+                    shapes = segmentedItemShapes(index = 3, count = 6),
                     isDarkTheme = isDarkTheme,
                 )
                 DashboardCategory(
@@ -1130,7 +1152,16 @@ fun PreferencesDashboard(
                     iconResource = R.drawable.ic_folder,
                     onNavigate = { onNavigate(Folders) },
                     isSelected = currentRoute is Folders,
-                    shapes = segmentedItemShapes(index = 4, count = 5),
+                    shapes = segmentedItemShapes(index = 4, count = 6),
+                    isDarkTheme = isDarkTheme,
+                )
+                DashboardCategory(
+                    label = labelGlassBlur,
+                    description = descGlassBlur,
+                    iconResource = R.drawable.ic_glass_blur,
+                    onNavigate = { onNavigate(GlassBlur) },
+                    isSelected = currentRoute is GlassBlur,
+                    shapes = segmentedItemShapes(index = 5, count = 6),
                     isDarkTheme = isDarkTheme,
                 )
             }
@@ -1289,13 +1320,10 @@ private fun SearchOverlay(
         }
     }
 
-    val prefs = preferenceManager2()
-    val blurEnabled = prefs.settingsBlurBackground.getAdapter().state.value
-    val blurIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
-    val blurState = rememberSettingsBlurState(blurEnabled, blurIntensity)
+    val blurState = rememberResolvedSettingsBlurState()
 
     val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
-    val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (0.72f * 255).toInt()))
+    val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (blurState.scrimAlpha * 255).toInt()))
     val bitmap = blurState.bitmap
     val showBlur = bitmap != null
 
@@ -1307,7 +1335,12 @@ private fun SearchOverlay(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            Box(modifier = Modifier.fillMaxSize().background(scrimColor))
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(scrimColor)
+                    .glassTexture(blurState.textureIntensity),
+            )
         } else {
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
         }

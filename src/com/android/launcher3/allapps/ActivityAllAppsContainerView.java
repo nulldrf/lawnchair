@@ -2297,7 +2297,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private void applyDrawerHokoBlur(int targetW, int targetH, int rotation, boolean forceReload) {
-        boolean blurEnabled = PreferenceCacheExtensionsKt.firstCached(pref2.getDrawerBlurBackground());
+        final Context ctx = getContext();
+        boolean blurEnabled = DrawerWallpaperBlurHelper.shouldUseHokoDrawerBlur(ctx);
 
         if (!blurEnabled) {
             mBlurRequestId++;
@@ -2311,10 +2312,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return;
         }
 
-        final int intensity = Math.round(
-                PreferenceCacheExtensionsKt.firstCached(pref2.getDrawerBlurIntensity()));
+        final int intensity = DrawerWallpaperBlurHelper.resolveHokoDrawerBlurIntensity(ctx);
         final float xOffset = getCurrentWallpaperOffsetX();
-        final Context ctx = getContext();
         mBlurTargetWidth = targetW;
         mBlurTargetHeight = targetH;
         mBlurDisplayRotation = rotation;

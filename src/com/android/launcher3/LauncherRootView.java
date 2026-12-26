@@ -21,13 +21,16 @@ import com.android.launcher3.statemanager.StatefulContainer;
 
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.ActivityContext;
+import com.android.systemui.shared.system.BlurUtils;
+import com.hoko.blur.HokoBlur;
 
 import java.util.Collections;
 import java.util.List;
 
-import com.hoko.blur.HokoBlur;
+import app.lawnchair.blur.GlassSurface;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
+import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.util.FileAccessManager;
 import app.lawnchair.util.FileAccessState;
 
@@ -58,17 +61,34 @@ public class LauncherRootView extends InsettableFrameLayout {
         mSysUiScrim = new SysUiScrim(this);
 
         prefs2 = PreferenceManager2.getInstance(context);
-        
         mEnableTaskbarOnPhone = PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableTaskbarOnPhone());
+
+        // Use HokoBlur wallpaper blur when Glass & blur's compositor wallpaper blur is not active
+        // (either as legacy experimental wallpaper blur, or as automatic HokoBlur fallback when
+        // Glass & blur wallpaper is enabled on Android < 12 or devices without window blur).
+        boolean glassWallpaperNative = BlurTokens.isGlass(context, GlassSurface.WALLPAPER)
+                && BlurUtils.supportsBlursOnWindows();
+        boolean glassWallpaperHokoFallback = !glassWallpaperNative
+                && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurEnabled())
+                && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassSurfaceWallpaper());
+        boolean legacyWallpaperBlur = !glassWallpaperNative
+                && PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableWallpaperBlur());
 
         FileAccessManager fileAccessManager = FileAccessManager.getInstance(context);
         FileAccessState wallpaperAccessState = fileAccessManager.getWallpaperAccessState().getValue();
-        if (PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableWallpaperBlur()) && wallpaperAccessState != FileAccessState.Denied.INSTANCE) {
-            setUpBlur(context);
+        if ((glassWallpaperHokoFallback || legacyWallpaperBlur)
+                && wallpaperAccessState != FileAccessState.Denied.INSTANCE) {
+            int radius = glassWallpaperHokoFallback
+                    ? Math.max(1, Math.min(25, PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurRadius()) / 2))
+                    : PreferenceCacheExtensionsKt.firstCached(prefs2.getWallpaperBlur());
+            float sampleFactor = glassWallpaperHokoFallback
+                    ? 4.0f
+                    : PreferenceCacheExtensionsKt.firstCached(prefs2.getWallpaperBlurFactorThreshold());
+            setUpBlur(context, radius, sampleFactor);
         }
     }
 
-    private void setUpBlur(Context context) {
+    private void setUpBlur(Context context, int radius, float sampleFactor) {
         var display = mStatefulContainer.getDeviceProfile();
         int width = display.getDeviceProperties().getWidthPx();
         int height = display.getDeviceProperties().getHeightPx();
@@ -92,8 +112,8 @@ public class LauncherRootView extends InsettableFrameLayout {
         Bitmap blurredBitmap = HokoBlur.with(context)
                 .forceCopy(true)
                 .scheme(HokoBlur.SCHEME_OPENGL)
-                .sampleFactor(PreferenceCacheExtensionsKt.firstCached(prefs2.getWallpaperBlurFactorThreshold()))
-                .radius(PreferenceCacheExtensionsKt.firstCached(prefs2.getWallpaperBlur()))
+                .sampleFactor(sampleFactor)
+                .radius(radius)
                 .blur(originalBitmap);
 
         setBackground(new BitmapDrawable(getContext().getResources(), blurredBitmap));
@@ -101,6 +121,9 @@ public class LauncherRootView extends InsettableFrameLayout {
 
     private Drawable getScaledWallpaperDrawable(int width, int height) {
         WallpaperManager wallpaperManager = WallpaperManager.getInstance(getContext());
+        if (wallpaperManager.getWallpaperInfo() != null) {
+            return null;
+        }
         Drawable wallpaperDrawable = wallpaperManager.getDrawable();
 
         if (wallpaperDrawable != null) {

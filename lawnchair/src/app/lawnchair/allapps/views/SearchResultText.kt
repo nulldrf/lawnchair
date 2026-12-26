@@ -8,8 +8,6 @@ import androidx.core.view.ViewCompat
 import app.lawnchair.allapps.DrawerWallpaperBlurHelper
 import app.lawnchair.font.FontManager
 import app.lawnchair.launcher
-import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.preferences2.firstCached
 import app.lawnchair.search.adapter.SPACE
 import app.lawnchair.search.adapter.SPACE_MINI
 import app.lawnchair.search.adapter.SearchTargetCompat
@@ -23,13 +21,9 @@ class SearchResultText(context: Context, attrs: AttributeSet?) :
     private val launcher = context.launcher
     private lateinit var title: TextView
 
-    // LC-Note: System cross-window blur replaced by HokoBlur. The title text color
-    // checks both the drawerBlurBackground preference and that a static (non-live)
-    // wallpaper is active for HokoBlur.
-    private val drawerBlurEnabled = DrawerWallpaperBlurHelper.isDrawerBlurActive(
-        launcher,
-        PreferenceManager2.getInstance(launcher).drawerBlurBackground.firstCached(),
-    )
+    // LC-Note: Title color adapts whenever either Glass & blur's drawer surface
+    // or HokoBlur (standalone or fallback on static wallpapers) is active.
+    private val drawerBlurEnabled = DrawerWallpaperBlurHelper.isAnyDrawerBlurActive(launcher)
 
     override fun onFinishInflate() {
         super.onFinishInflate()

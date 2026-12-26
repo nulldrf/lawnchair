@@ -88,6 +88,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.Thunk;
@@ -109,7 +110,7 @@ import java.util.function.Predicate;
  * An icon that can appear on in the workspace representing an {@link Folder}.
  */
 public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion,
-        DraggableView, Reorderable {
+        DraggableView, Reorderable, app.lawnchair.theme.blur.GlassBackdropContent {
 
     private final MultiTranslateDelegate mTranslateDelegate = new MultiTranslateDelegate(this);
     @Thunk ActivityContext mActivity;
@@ -1517,7 +1518,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 mFolderName.setForceHideDot(mForceHideDot);
             };
         }
-        return DraggableView.super.prepareDrawDragView();
+        // LC: The glass background is added live under the drag bitmap (see DragPreviewProvider).
+        return mBackground.skipGlassBackground();
     }
 
     @Override
@@ -1527,6 +1529,43 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         } else {
             getPreviewBounds(bounds);
         }
+    }
+
+    /**
+     * LC: Glass background for the drag view, or null when glass is off for folders. Cover-mode
+     * and enlarged folders do not use the standard 1x1 plate, so they get none either.
+     */
+    @Nullable
+    public app.lawnchair.theme.blur.GlassDrawable createGlassDragBackground() {
+        if (usesSingleIconPresentation() || isEnlargedActive()) return null;
+        return mBackground.createGlassDragBackground();
+    }
+
+    /**
+     * LC: What {@link #dispatchDraw} draws on top of the children, with a flat plate instead of
+     * the glass, for glass surfaces such as popups that blur this icon behind them.
+     */
+    @Override
+    public void drawGlassBackdropContent(@NonNull Canvas canvas) {
+        if (!mBackgroundIsVisible) return;
+        if (isEnlargedActive()) {
+            if (mEnlargedRenderer != null) {
+                mEnlargedRenderer.draw(
+                        canvas,
+                        mActivity,
+                        getCurrentDotRenderer(),
+                        mDotInfo,
+                        mForceHideDot,
+                        mBackground.mIsAccepting);
+            }
+            return;
+        }
+        if (usesSingleIconPresentation()) return;
+        if (!mBackground.drawingDelegated()) {
+            mBackground.drawFlatBackground(canvas);
+        }
+        if (mCurrentPreviewItems.isEmpty() && !mAnimating) return;
+        mPreviewItemManager.draw(canvas);
     }
 
     /**

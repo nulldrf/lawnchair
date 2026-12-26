@@ -49,10 +49,9 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.window.layout.DisplayFeature
-import app.lawnchair.preferences.getAdapter
-import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.blur.glassTexture
 import app.lawnchair.ui.preferences.components.layout.LocalSettingsRootBlurActive
-import app.lawnchair.ui.preferences.components.layout.rememberSettingsBlurState
+import app.lawnchair.ui.preferences.components.layout.rememberResolvedSettingsBlurState
 import app.lawnchair.ui.preferences.destinations.PreferencesDashboard
 import app.lawnchair.ui.preferences.navigation.CropCustomIcon
 import app.lawnchair.ui.preferences.navigation.General
@@ -154,12 +153,9 @@ private fun PreferenceScreen(
     val moveableNavHost = remember { movableContentOf { navHost() } }
     when {
         useTwoPane -> {
-            val prefs = preferenceManager2()
-            val blurEnabled = prefs.settingsBlurBackground.getAdapter().state.value
-            val blurIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
-            val blurState = rememberSettingsBlurState(blurEnabled, blurIntensity)
+            val blurState = rememberResolvedSettingsBlurState()
             val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
-            val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (0.72f * 255).toInt()))
+            val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (blurState.scrimAlpha * 255).toInt()))
             val bitmap = blurState.bitmap
             val showBlur = bitmap != null
 
@@ -174,7 +170,8 @@ private fun PreferenceScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(scrimColor),
+                            .background(scrimColor)
+                            .glassTexture(blurState.textureIntensity),
                     )
                 }
                 CompositionLocalProvider(LocalSettingsRootBlurActive provides showBlur) {

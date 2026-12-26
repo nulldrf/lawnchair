@@ -12,13 +12,23 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
+import app.lawnchair.blur.GlassSurface
+import app.lawnchair.blur.glassRadiusDpToHokoIntensity
+import app.lawnchair.blur.isGlassBlurSupported
+import app.lawnchair.blur.rememberGlassConfig
+import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.SettingsWallpaperBlurHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val DEFAULT_SETTINGS_SCRIM_ALPHA = 0.72f
+
 internal data class SettingsBlurState(
     val bitmap: Bitmap?,
     val sizeModifier: Modifier,
+    val scrimAlpha: Float = DEFAULT_SETTINGS_SCRIM_ALPHA,
+    val textureIntensity: Float = 0f,
 )
 
 private data class SettingsBlurViewportKey(
@@ -27,6 +37,39 @@ private data class SettingsBlurViewportKey(
     val orientation: Int,
     val rotation: Int,
 )
+
+/**
+ * Resolves settings background blur from Glass & blur (`GlassSurface.SETTINGS`, using `blur-engine`
+ * on API 29+ with automatic HokoBlur fallback) or falls back to the standalone HokoBlur
+ * `settingsBlurBackground` preference when Glass & blur settings background is off.
+ */
+@Composable
+internal fun rememberResolvedSettingsBlurState(
+    enabled: Boolean = true,
+): SettingsBlurState {
+    val prefs = preferenceManager2()
+    val glass = if (enabled) rememberGlassConfig(GlassSurface.SETTINGS) else null
+    val legacyEnabled = enabled && glass == null && prefs.settingsBlurBackground.getAdapter().state.value
+    val legacyIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
+
+    val blurEnabled = glass != null || legacyEnabled
+    val useBlurEngine = glass != null && isGlassBlurSupported
+    val effectiveIntensity = when {
+        useBlurEngine -> glass!!.radiusDp
+        glass != null -> glassRadiusDpToHokoIntensity(glass.radiusDp)
+        else -> legacyIntensity
+    }
+    val scrimAlpha = if (glass != null) minOf(DEFAULT_SETTINGS_SCRIM_ALPHA, glass.maxOpacity) else DEFAULT_SETTINGS_SCRIM_ALPHA
+    val textureIntensity = glass?.textureIntensity ?: 0f
+
+    return rememberSettingsBlurState(
+        blurEnabled = blurEnabled,
+        blurIntensity = effectiveIntensity,
+        useBlurEngine = useBlurEngine,
+        scrimAlpha = scrimAlpha,
+        textureIntensity = textureIntensity,
+    )
+}
 
 /**
  * Loads and keeps a blurred wallpaper bitmap in sync with the settings container's
@@ -40,6 +83,9 @@ private data class SettingsBlurViewportKey(
 internal fun rememberSettingsBlurState(
     blurEnabled: Boolean,
     blurIntensity: Int,
+    useBlurEngine: Boolean = false,
+    scrimAlpha: Float = DEFAULT_SETTINGS_SCRIM_ALPHA,
+    textureIntensity: Float = 0f,
 ): SettingsBlurState {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -62,8 +108,7 @@ internal fun rememberSettingsBlurState(
     )
 
     // Pair the bitmap with the requested viewport key rather than checking exact
-    // bitmap pixel dimensions: HokoBlur's sampleFactor downscale/upscale can round
-    // the output bitmap by 1–3 px at certain blur intensities (e.g. 75%–100%).
+    // bitmap pixel dimensions: downscale/upscale rounding can shift output by 1–3 px.
     var loaded by remember {
         val cached = SettingsWallpaperBlurHelper.getCachedBitmap(
             blurEnabled = blurEnabled,
@@ -71,11 +116,12 @@ internal fun rememberSettingsBlurState(
             width = targetWidth,
             height = targetHeight,
             displayRotation = displayRotation,
+            useBlurEngine = useBlurEngine,
         )
         mutableStateOf(cached?.let { viewportKey to it })
     }
 
-    LaunchedEffect(blurEnabled, blurIntensity, viewportKey) {
+    LaunchedEffect(blurEnabled, blurIntensity, useBlurEngine, viewportKey) {
         if (!blurEnabled) {
             loaded = null
             SettingsWallpaperBlurHelper.clearCache()
@@ -96,6 +142,7 @@ internal fun rememberSettingsBlurState(
                 targetHeight = viewportKey.height,
                 displayRotation = viewportKey.rotation,
                 forceReload = viewportChanged,
+                useBlurEngine = useBlurEngine,
             )
         }
         loaded = fresh?.let { viewportKey to it }
@@ -118,5 +165,7 @@ internal fun rememberSettingsBlurState(
                 containerSize = newSize
             }
         },
+        scrimAlpha = scrimAlpha,
+        textureIntensity = textureIntensity,
     )
 }

@@ -47,6 +47,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 
+import app.lawnchair.blur.GlassSurface;
+import app.lawnchair.theme.blur.BlurTokens;
+import app.lawnchair.theme.drawable.DrawableTokens;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -132,16 +135,20 @@ public class WidgetsTwoPaneSheet extends WidgetsFullSheet {
         mWidgetRecommendationsContainer = mContent.findViewById(
                 R.id.widget_recommendations_container);
         if (mWidgetRecommendationsContainer != null) {
+            // LC: Themed (and translucent with glass) instead of the XML surface color.
             mWidgetRecommendationsContainer.setBackground(
-                    app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
-                            .resolve(getContext()));
+                    DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
         }
         mWidgetRecommendationsView = mContent.findViewById(
                 R.id.widget_recommendations_view);
         if (mWidgetRecommendationsView != null) {
-            mWidgetRecommendationsView.setBackground(
-                    app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
-                            .resolve(getContext()));
+            // LC: The container is the card. With glass, an opaque inner copy would hide the blur.
+            if (BlurTokens.isGlass(getContext(), GlassSurface.WIDGETS)) {
+                mWidgetRecommendationsView.setBackground(null);
+            } else {
+                mWidgetRecommendationsView.setBackground(
+                        DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
+            }
         }
         mWidgetRecommendationsView.initParentViews(mWidgetRecommendationsContainer);
         mWidgetRecommendationsView.setWidgetCellLongClickListener(this);

@@ -46,8 +46,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.graphics.ColorUtils
-import app.lawnchair.preferences.getAdapter
-import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.blur.glassTexture
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.R
@@ -63,13 +62,10 @@ fun PreferenceSearchScaffold(
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
-    val prefs = preferenceManager2()
-    val blurEnabled = prefs.settingsBlurBackground.getAdapter().state.value
-    val blurIntensity = prefs.settingsBlurIntensity.getAdapter().state.value.toInt()
-    val blurState = rememberSettingsBlurState(blurEnabled, blurIntensity)
+    val blurState = rememberResolvedSettingsBlurState()
 
     val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
-    val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (0.72f * 255).toInt()))
+    val scrimColor = Color(ColorUtils.setAlphaComponent(surfaceArgb, (blurState.scrimAlpha * 255).toInt()))
 
     val bitmap = blurState.bitmap
     val showBlur = bitmap != null
@@ -85,7 +81,8 @@ fun PreferenceSearchScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(scrimColor),
+                    .background(scrimColor)
+                    .glassTexture(blurState.textureIntensity),
             )
         }
 

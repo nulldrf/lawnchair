@@ -18,6 +18,12 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Surface
 import android.view.WindowManager
+import app.lawnchair.blur.GlassSurface
+import app.lawnchair.blur.glassRadiusDpToHokoIntensity
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
+import app.lawnchair.theme.blur.BlurTokens
+import com.android.systemui.shared.system.BlurUtils
 import com.hoko.blur.HokoBlur
 import java.io.FileDescriptor
 import kotlin.math.max
@@ -59,6 +65,45 @@ object DrawerWallpaperBlurHelper {
     @Volatile private var cachedWallpaperId: Int = -1
 
     /**
+     * Returns whether HokoBlur drawer background should run:
+     * - Skips HokoBlur when Glass & blur's native compositor/HomeBackdrop drawer blur is active on
+     *   API 31+ with cross-window blur support (to avoid double-blurring or covering real-time blur).
+     * - Activates HokoBlur as an automatic fallback when Glass & blur -> Drawer is enabled below
+     *   API 31 or on devices without window blur support.
+     * - Otherwise follows the standalone [PreferenceManager2.drawerBlurBackground] toggle.
+     */
+    @JvmStatic
+    fun shouldUseHokoDrawerBlur(context: Context): Boolean {
+        val prefs2 = PreferenceManager2.getInstance(context)
+        val glassDrawerNative = BlurTokens.isGlass(context, GlassSurface.DRAWER) &&
+            BlurUtils.supportsBlursOnWindows()
+        if (glassDrawerNative) return false
+        val glassDrawerHokoFallback = prefs2.glassBlurEnabled.firstCached() &&
+            prefs2.glassSurfaceDrawer.firstCached()
+        return glassDrawerHokoFallback || prefs2.drawerBlurBackground.firstCached()
+    }
+
+    /**
+     * Resolves the HokoBlur intensity (10..150) for the app drawer: uses the Glass & blur radius
+     * mapped to HokoBlur intensity when running as a Glass & blur fallback, otherwise uses
+     * [PreferenceManager2.drawerBlurIntensity].
+     */
+    @JvmStatic
+    fun resolveHokoDrawerBlurIntensity(context: Context): Int {
+        val prefs2 = PreferenceManager2.getInstance(context)
+        val glassDrawerNative = BlurTokens.isGlass(context, GlassSurface.DRAWER) &&
+            BlurUtils.supportsBlursOnWindows()
+        val glassDrawerHokoFallback = !glassDrawerNative &&
+            prefs2.glassBlurEnabled.firstCached() &&
+            prefs2.glassSurfaceDrawer.firstCached()
+        return if (glassDrawerHokoFallback) {
+            glassRadiusDpToHokoIntensity(prefs2.glassBlurRadius.firstCached())
+        } else {
+            prefs2.drawerBlurIntensity.firstCached().roundToInt()
+        }
+    }
+
+    /**
      * Returns whether HokoBlur drawer background styling should be active:
      * the preference must be enabled and the current wallpaper must be static
      * (live wallpapers cannot be decoded to a bitmap for HokoBlur).
@@ -69,6 +114,24 @@ object DrawerWallpaperBlurHelper {
         return runCatching {
             WallpaperManager.getInstance(context).wallpaperInfo == null
         }.getOrDefault(false)
+    }
+
+    /**
+     * Returns whether either HokoBlur drawer blur (standalone or Glass & blur fallback) is active
+     * for the current static wallpaper.
+     */
+    @JvmStatic
+    fun isEffectiveDrawerBlurActive(context: Context): Boolean = isDrawerBlurActive(context, shouldUseHokoDrawerBlur(context))
+
+    /**
+     * Returns whether any drawer blur is active (either native Glass & blur compositor/HomeBackdrop
+     * blur on API 31+ or HokoBlur standalone/fallback on a static wallpaper).
+     */
+    @JvmStatic
+    fun isAnyDrawerBlurActive(context: Context): Boolean {
+        val glassDrawerNative = BlurTokens.isGlass(context, GlassSurface.DRAWER) &&
+            BlurUtils.supportsBlursOnWindows()
+        return glassDrawerNative || isEffectiveDrawerBlurActive(context)
     }
 
     @JvmStatic

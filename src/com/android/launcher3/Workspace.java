@@ -150,6 +150,7 @@ import app.lawnchair.gestures.PanToMoveController;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.LawnchairAppKt;
 import app.lawnchair.preferences2.PreferenceManager2;
+import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider;
 import app.lawnchair.smartspace.model.LawnchairSmartspace;
 import app.lawnchair.smartspace.model.SmartspaceMode;
@@ -368,6 +369,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mAllAppsIconSize = mLauncher.getDeviceProfile().getAllAppsProfile().getIconSizePx();
         mPreferenceManager2 = PreferenceManager2.getInstance(context);
         mPanToMoveController = new PanToMoveController(context, this);
+        // LC: Glass & blur grain over the blurred home wallpaper. A view background stays fixed
+        // while the pages scroll, and the workspace sits behind its icons and the dock.
+        setBackground(BlurTokens.homeWallpaperTexture(context));
         mWallpaperOffset = new WallpaperOffsetInterpolator(this);
 
         setHapticFeedbackEnabled(false);

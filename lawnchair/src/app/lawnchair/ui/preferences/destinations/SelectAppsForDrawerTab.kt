@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -149,7 +150,9 @@ fun SelectAppsForDrawerTab(
             val listPadding = contentPadding.withoutTopPadding()
             Crossfade(
                 targetState = !loading,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clipToBounds(),
                 label = "",
             ) { present ->
                 if (present) {

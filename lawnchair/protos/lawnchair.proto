@@ -15,10 +15,27 @@ message BackupInfo {
     int32 preview_height = 6;
     bool preview_dark_text = 8;
     GridState grid_state = 7;
+
+    // Extended metadata added for Lawnchair 16 backup/restore reliability.
+    // Field numbers 1..8 stay unchanged for full backward compatibility.
+    string installation_id = 9;
+    string db_file = 10;
+    int32 workspace_columns = 11;
+    int32 workspace_rows = 12;
+    int32 hotseat_columns = 13;
+    int32 drawer_columns = 14;
+    repeated ProfileMetadata profiles = 15;
 }
 
 message GridState {
     string grid_size = 1;
     int32 hotseat_count = 2;
     int32 device_type = 3;
+}
+
+message ProfileMetadata {
+    int64 serial_number = 1;
+    int32 user_id = 2;
+    // Matches UserIconInfo: 0 = MAIN, 1 = WORK, 2 = CLONED, 3 = PRIVATE
+    int32 profile_type = 3;
 }

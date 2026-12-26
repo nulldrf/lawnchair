@@ -279,9 +279,21 @@ public class ItemClickHandler {
                                 + " component=" + info.getTargetComponent());
                         return;
                     }
+                    int oldId = info.appWidgetId;
                     info.appWidgetId = allocatedId;
                     info.restoreStatus |= LauncherAppWidgetInfo.FLAG_ID_ALLOCATED;
                     launcher.getModelWriter().updateItemInDatabase(info);
+                    if (info.widgetStackId != null && oldId != allocatedId) {
+                        final long stackId = info.widgetStackId;
+                        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
+                            android.database.sqlite.SQLiteDatabase db =
+                                    launcher.getModelWriter().getModelDbController().getDb();
+                            if (db != null) {
+                                app.lawnchair.widget.model.WidgetStackManager
+                                        .remapWidgetIdInStack(db, stackId, oldId, allocatedId);
+                            }
+                        });
+                    }
                 }
                 addFlowHandler.startBindFlow(launcher, info.appWidgetId, info,
                         REQUEST_BIND_PENDING_APPWIDGET);

@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -232,6 +234,12 @@ fun ColumnScope.RestoreBackupOptions(
             enabled = contents != 0 && !restoringBackup,
             shapes = ButtonDefaults.shapes(),
         ) {
+            if (restoringBackup) {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                    strokeWidth = 2.dp,
+                )
+            }
             Text(text = stringResource(id = R.string.action_restore))
         }
     }
@@ -252,8 +260,7 @@ fun restoreBackupOpener(): () -> Unit {
     return {
         Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType(LawnchairBackup.MIME_TYPE)
-            .putExtra(Intent.EXTRA_MIME_TYPES, LawnchairBackup.EXTRA_MIME_TYPES)
+            .setType("*/*")
             .let { request.launch(it) }
     }
 }

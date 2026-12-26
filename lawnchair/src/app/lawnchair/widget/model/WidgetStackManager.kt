@@ -87,8 +87,114 @@ object WidgetStackManager {
 
     @JvmStatic
     fun loadStack(db: SQLiteDatabase, stackId: Long): WidgetStackInfo? {
-        // Strategy 1: read serialized JSON from any member row.
+        // Always load the live member rows so we can validate/self-heal JSON after backup restores.
+        val liveRows = mutableListOf<LiveStackRow>()
         try {
+            db.query(
+                Favorites.TABLE_NAME,
+                arrayOf(
+                    Favorites.APPWIDGET_ID,
+                    Favorites.CONTAINER,
+                    Favorites.SCREEN,
+                    Favorites.CELLX,
+                    Favorites.CELLY,
+                    Favorites.SPANX,
+                    Favorites.SPANY,
+                    Favorites.WIDGET_STACK_DATA,
+                ),
+                "${Favorites.WIDGET_STACK_ID} = ?",
+                arrayOf(stackId.toString()),
+                null,
+                null,
+                "${Favorites._ID} ASC",
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val widgetId = cursor.getInt(0)
+                    if (widgetId != LauncherAppWidgetInfo.NO_ID) {
+                        liveRows.add(
+                            LiveStackRow(
+                                appWidgetId = widgetId,
+                                container = cursor.getInt(1),
+                                screenId = cursor.getInt(2),
+                                cellX = cursor.getInt(3),
+                                cellY = cursor.getInt(4),
+                                spanX = cursor.getInt(5).coerceAtLeast(1),
+                                spanY = cursor.getInt(6).coerceAtLeast(1),
+                                stackData = if (cursor.isNull(7)) null else cursor.getString(7),
+                            ),
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed querying member rows for widget stack $stackId", e)
+            return null
+        }
+
+        if (liveRows.isEmpty()) return null
+        val liveById = liveRows.associateBy { it.appWidgetId }
+        val deserialized = liveRows.firstNotNullOfOrNull { deserialize(it.stackData) }
+
+        val mergedWidgetIds = buildList {
+            if (deserialized != null) {
+                deserialized.widgetIds.forEach { id ->
+                    if (id in liveById && id !in this) add(id)
+                }
+            }
+            liveRows.forEach { row ->
+                if (row.appWidgetId !in this) add(row.appWidgetId)
+            }
+        }
+        if (mergedWidgetIds.isEmpty()) return null
+
+        val primaryRow = liveById[mergedWidgetIds.first()] ?: liveRows.first()
+        val nextIndex = (deserialized?.currentIndex ?: 0).coerceIn(0, mergedWidgetIds.lastIndex)
+        val resolved = WidgetStackInfo(
+            stackId = stackId,
+            widgetIds = mergedWidgetIds,
+            currentIndex = nextIndex,
+            autoRotate = deserialized?.autoRotate ?: false,
+            container = primaryRow.container,
+            screenId = primaryRow.screenId,
+            cellX = primaryRow.cellX,
+            cellY = primaryRow.cellY,
+            spanX = primaryRow.spanX,
+            spanY = primaryRow.spanY,
+        )
+
+        // Persist self-healed metadata if JSON was missing, stale, or had mismatched bounds/IDs.
+        if (deserialized == null || deserialized != resolved) {
+            saveStack(db, resolved)
+        }
+        return resolved
+    }
+
+    private data class LiveStackRow(
+        val appWidgetId: Int,
+        val container: Int,
+        val screenId: Int,
+        val cellX: Int,
+        val cellY: Int,
+        val spanX: Int,
+        val spanY: Int,
+        val stackData: String?,
+    )
+
+    /**
+     * Updates a stack's serialized `WIDGET_STACK_DATA` JSON when a member widget receives a new
+     * `appWidgetId` during restore/rebind so [WidgetStackLauncherHelper.inflateWidgetOrStack]
+     * keeps recognizing the stack and its primary member.
+     */
+    @JvmStatic
+    fun remapWidgetIdInStack(
+        db: SQLiteDatabase,
+        stackId: Long,
+        oldWidgetId: Int,
+        newWidgetId: Int,
+    ) {
+        if (oldWidgetId == newWidgetId) return
+        try {
+            var rawData: String? = null
             db.query(
                 Favorites.TABLE_NAME,
                 arrayOf(Favorites.WIDGET_STACK_DATA),
@@ -100,78 +206,69 @@ object WidgetStackManager {
                 "1",
             ).use { cursor ->
                 if (cursor.moveToFirst()) {
-                    val data = cursor.getString(0)
-                    deserialize(data)?.takeIf { it.widgetIds.isNotEmpty() }?.let { return it }
+                    rawData = cursor.getString(0)
                 }
             }
+            val parsed = deserialize(rawData) ?: return
+            val updatedIds = parsed.widgetIds.map { id ->
+                if (id == oldWidgetId) newWidgetId else id
+            }.distinct()
+            val updated = parsed.copy(
+                widgetIds = updatedIds,
+                currentIndex = parsed.currentIndex.coerceIn(0, (updatedIds.size - 1).coerceAtLeast(0)),
+            )
+            saveStack(db, updated)
         } catch (e: Exception) {
-            Log.w(TAG, "Failed reading WIDGET_STACK_DATA for stack $stackId", e)
+            Log.e(TAG, "Failed remapping widgetId $oldWidgetId -> $newWidgetId in stack $stackId", e)
         }
+    }
 
-        // Strategy 2: reconstruct from member rows if JSON was missing/corrupted.
-        return try {
-            val widgetIds = mutableListOf<Int>()
-            var container = Favorites.CONTAINER_DESKTOP
-            var screenId = 0
-            var cellX = 0
-            var cellY = 0
-            var spanX = 1
-            var spanY = 1
-            var first = true
+    /**
+     * Reconciles all widget stacks in [db] (e.g. after `RestoreDbTask` compacts screen IDs or
+     * remaps profile IDs). Safe to call on older databases without widget stack columns.
+     */
+    @JvmStatic
+    fun reconcileAllStacks(db: SQLiteDatabase) {
+        try {
+            val hasStackCol = db.rawQuery("PRAGMA table_info(${Favorites.TABLE_NAME})", null).use { c ->
+                val nameIdx = c.getColumnIndex("name")
+                var found = false
+                while (c.moveToNext()) {
+                    if (Favorites.WIDGET_STACK_ID == c.getString(nameIdx)) {
+                        found = true
+                        break
+                    }
+                }
+                found
+            }
+            if (!hasStackCol) return
 
+            val stackIds = mutableSetOf<Long>()
             db.query(
+                true,
                 Favorites.TABLE_NAME,
-                arrayOf(
-                    Favorites.APPWIDGET_ID,
-                    Favorites.CONTAINER,
-                    Favorites.SCREEN,
-                    Favorites.CELLX,
-                    Favorites.CELLY,
-                    Favorites.SPANX,
-                    Favorites.SPANY,
-                ),
-                "${Favorites.WIDGET_STACK_ID} = ?",
-                arrayOf(stackId.toString()),
+                arrayOf(Favorites.WIDGET_STACK_ID),
+                "${Favorites.WIDGET_STACK_ID} IS NOT NULL",
                 null,
                 null,
-                "${Favorites._ID} ASC",
+                null,
+                null,
+                null,
             ).use { cursor ->
                 while (cursor.moveToNext()) {
-                    val widgetId = cursor.getInt(0)
-                    if (widgetId != LauncherAppWidgetInfo.NO_ID) {
-                        widgetIds.add(widgetId)
-                        if (first) {
-                            container = cursor.getInt(1)
-                            screenId = cursor.getInt(2)
-                            cellX = cursor.getInt(3)
-                            cellY = cursor.getInt(4)
-                            spanX = cursor.getInt(5).coerceAtLeast(1)
-                            spanY = cursor.getInt(6).coerceAtLeast(1)
-                            first = false
-                        }
+                    if (!cursor.isNull(0)) {
+                        stackIds.add(cursor.getLong(0))
                     }
                 }
             }
-
-            if (widgetIds.isEmpty()) {
-                null
-            } else {
-                WidgetStackInfo(
-                    stackId = stackId,
-                    widgetIds = widgetIds,
-                    currentIndex = 0,
-                    autoRotate = false,
-                    container = container,
-                    screenId = screenId,
-                    cellX = cellX,
-                    cellY = cellY,
-                    spanX = spanX,
-                    spanY = spanY,
-                ).also { saveStack(db, it) }
+            stackIds.forEach { stackId ->
+                val loaded = loadStack(db, stackId)
+                if (loaded == null || loaded.widgetIds.size <= 1) {
+                    deleteStack(db, stackId)
+                }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed reconstructing widget stack $stackId", e)
-            null
+            Log.w(TAG, "Failed reconciling widget stacks", e)
         }
     }
 

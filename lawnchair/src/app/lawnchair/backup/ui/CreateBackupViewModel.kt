@@ -43,10 +43,25 @@ class CreateBackupViewModel(
         LawnchairBackup.INCLUDE_LAYOUT_AND_SETTINGS or LawnchairBackup.INCLUDE_WALLPAPER,
     )
 
+    private var hasCompletedInitialCapture = false
+    private var captureInFlight = false
+
     init {
+        refreshScreenshot(force = true)
+    }
+
+    fun refreshScreenshot(force: Boolean = false) {
+        if (captureInFlight || (!force && !hasCompletedInitialCapture)) return
+        captureInFlight = true
+        screenshotDone.value = false
         viewModelScope.launch {
-            captureScreenshot()?.let { screenshot.value = it }
-            screenshotDone.value = true
+            try {
+                captureScreenshot()?.let { screenshot.value = it }
+            } finally {
+                hasCompletedInitialCapture = true
+                captureInFlight = false
+                screenshotDone.value = true
+            }
         }
     }
 

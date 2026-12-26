@@ -10,6 +10,7 @@ import android.os.Process
 import android.util.Log
 import app.lawnchair.DeviceProfileOverrides
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.GridType
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
@@ -150,39 +151,242 @@ class NovaBackupConverter(
             val stagedDbFile = File(tempDir, NOVA_WORKSPACE_DB)
             val importedDeepShortcuts = createRestoredDb(novaDbFile, stagedDbFile)
 
-            val columns = info.columns
-            val rows = info.rows
-            val hotseatCount = info.hotseatCount
-            if (columns != null && rows != null && hotseatCount != null) {
-                val gridInfo = DeviceProfileOverrides.DBGridInfo(
-                    numHotseatColumns = hotseatCount,
-                    numRows = rows,
-                    numColumns = columns,
-                )
-                val gridState = DeviceGridState(
-                    columns,
-                    rows,
-                    hotseatCount,
-                    InvariantDeviceProfile.TYPE_PHONE,
-                    gridInfo.dbFile,
-                    GridType.GRID_TYPE_ANY,
-                )
-                gridState.writeToPrefs(context, true)
-                gridState.writeToPrefs(context)
-                InvariantDeviceProfile.INSTANCE.get(context).dbFile = gridInfo.dbFile
+            val prefs = PreferenceManager2.getInstance(context)
+            val previousGridPrefs = GridPrefsSnapshot.capture(prefs, context)
+            val effectiveColumns = info.columns ?: prefs.workspaceColumns.firstCached(prefs)
+            val effectiveRows = info.rows ?: prefs.workspaceRows.firstCached(prefs)
+            val effectiveHotseat = info.hotseatCount ?: prefs.hotseatColumns.firstCached(prefs)
+            val gridInfo = DeviceProfileOverrides.DBGridInfo(
+                numHotseatColumns = effectiveHotseat,
+                numRows = effectiveRows,
+                numColumns = effectiveColumns,
+            )
+            val gridState = DeviceGridState(
+                effectiveColumns,
+                effectiveRows,
+                effectiveHotseat,
+                InvariantDeviceProfile.TYPE_PHONE,
+                gridInfo.dbFile,
+                GridType.GRID_TYPE_ANY,
+            )
+
+            var dbInstalled = false
+            val recovery = runOnModelExecutor {
+                DatabaseRecovery.capture(context, InvariantDeviceProfile.INSTANCE.get(context).dbFile)
             }
-            writeGridToLawnchairPrefs(info)
+            try {
+                applyGridToLawnchairPrefs(effectiveColumns, effectiveRows, effectiveHotseat, gridState)
+                runOnModelExecutor {
+                    installRestoredDatabase(stagedDbFile, gridInfo.dbFile, recovery)
+                }
+                dbInstalled = true
+                recovery.commit()
+            } catch (t: Throwable) {
+                runCatching {
+                    runOnModelExecutor {
+                        recovery.rollbackDatabases(context, t)
+                        recovery.finishRollback(t)
+                    }
+                }
+                previousGridPrefs.restore(prefs, context)
+                throw t
+            }
 
-            val restoredDbFile = context.getDatabasePath(LawnchairBackup.RESTORED_DB_FILE_NAME)
-            restoredDbFile.parentFile?.mkdirs()
-            stagedDbFile.copyTo(restoredDbFile, overwrite = true)
-
-            val dbController = ModelDbController(context)
-            RestoreDbTask.performRestore(context, dbController)
-
-            pinImportedDeepShortcuts(importedDeepShortcuts)
+            if (dbInstalled) {
+                prefs.batchEdit {
+                    info.iconPackPackage?.let { this[prefs.iconPackPackage.key] = it }
+                    // Disable Smartspace so imported top row does not overlap onboarding widget.
+                    this[prefs.enableSmartspace.key] = false
+                }
+                prefs.flushBlocking()
+                pinImportedDeepShortcuts(importedDeepShortcuts)
+            }
         } finally {
             tempDir.deleteRecursively()
+        }
+    }
+
+    private suspend fun <T> runOnModelExecutor(block: () -> T): T {
+        val executor = com.android.launcher3.util.Executors.MODEL_EXECUTOR
+        if (android.os.Looper.myLooper() == executor.looper) {
+            return block()
+        }
+        val deferred = kotlinx.coroutines.CompletableDeferred<T>()
+        executor.execute {
+            try {
+                deferred.complete(block())
+            } catch (t: Throwable) {
+                deferred.completeExceptionally(t)
+            }
+        }
+        return deferred.await()
+    }
+
+    private data class GridPrefsSnapshot(
+        val columns: Int?,
+        val rows: Int?,
+        val hotseat: Int?,
+        val dbFile: String,
+    ) {
+        fun restore(prefs: PreferenceManager2, context: Context) {
+            prefs.batchEdit {
+                if (columns != null) this[prefs.workspaceColumns.key] = columns else remove(prefs.workspaceColumns.key)
+                if (rows != null) this[prefs.workspaceRows.key] = rows else remove(prefs.workspaceRows.key)
+                if (hotseat != null) this[prefs.hotseatColumns.key] = hotseat else remove(prefs.hotseatColumns.key)
+            }
+            prefs.flushBlocking()
+            InvariantDeviceProfile.INSTANCE.get(context).onPreferencesChanged(context)
+            InvariantDeviceProfile.INSTANCE.get(context).dbFile = dbFile
+        }
+
+        companion object {
+            fun capture(prefs: PreferenceManager2, context: Context): GridPrefsSnapshot {
+                val cached = prefs.getCachedPreferences()
+                return GridPrefsSnapshot(
+                    columns = cached[prefs.workspaceColumns.key],
+                    rows = cached[prefs.workspaceRows.key],
+                    hotseat = cached[prefs.hotseatColumns.key],
+                    dbFile = InvariantDeviceProfile.INSTANCE.get(context).dbFile,
+                )
+            }
+        }
+    }
+
+    private class DatabaseRecovery private constructor(
+        private val previousDbFile: String,
+        private val recovery: File,
+        private val originalFiles: List<Pair<File, File>>,
+        private val pendingRestoreFiles: List<Pair<File, File>>,
+    ) {
+        private val preservedTargetFiles = mutableListOf<Pair<File, File>>()
+        private var targetDbFile: String? = null
+        private var installed = false
+        private var canCleanUp = true
+
+        fun incomingFile(): File = File(recovery, "incoming.db")
+
+        fun prepareTarget(context: Context, dbFile: String) {
+            targetDbFile = dbFile
+            val target = context.getDatabasePath(dbFile)
+            val isOriginal = dbFile == previousDbFile
+            DB_SUFFIXES.forEachIndexed { index, suffix ->
+                val original = File(target.path + suffix)
+                if (original.exists()) {
+                    val saved = File(recovery, "target-$index")
+                    check(original.renameTo(saved)) { "Unable to preserve launcher database: $original" }
+                    if (!isOriginal) {
+                        preservedTargetFiles += original to saved
+                    }
+                }
+            }
+        }
+
+        fun markInstalled() {
+            installed = true
+        }
+
+        fun commit() {
+            runCatching { recovery.deleteRecursively() }
+        }
+
+        fun rollbackDatabases(context: Context, failure: Throwable) {
+            runRollback(failure) {
+                com.android.launcher3.LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
+            }
+            val dbNamesToClean = buildSet {
+                add(previousDbFile)
+                targetDbFile?.let { if (installed) add(it) }
+            }
+            dbNamesToClean.forEach { name ->
+                val database = context.getDatabasePath(name)
+                DB_SUFFIXES.forEach { suffix ->
+                    runRollback(failure) {
+                        val file = File(database.path + suffix)
+                        check(!file.exists() || file.delete()) { "Unable to remove launcher database file: $file" }
+                    }
+                }
+            }
+            preservedTargetFiles.asReversed().forEach { (original, saved) ->
+                runRollback(failure) { check(saved.renameTo(original)) { "Unable to recover $original" } }
+            }
+            originalFiles.asReversed().forEach { (original, saved) ->
+                runRollback(failure) { check(saved.renameTo(original)) { "Unable to recover $original" } }
+            }
+        }
+
+        fun finishRollback(failure: Throwable) {
+            pendingRestoreFiles.asReversed().forEach { (original, saved) ->
+                runRollback(failure) { check(saved.renameTo(original)) { "Unable to recover pending restore: $original" } }
+            }
+            if (canCleanUp) {
+                runCatching { recovery.deleteRecursively() }
+            } else {
+                Log.e(TAG, "Launcher database rollback failed; recovery files kept at ${recovery.path}", failure)
+            }
+        }
+
+        private fun runRollback(failure: Throwable, action: () -> Unit) {
+            try {
+                action()
+            } catch (rollbackFailure: Throwable) {
+                canCleanUp = false
+                failure.addSuppressed(rollbackFailure)
+            }
+        }
+
+        companion object {
+            private val DB_SUFFIXES = listOf("", "-journal", "-wal", "-shm")
+
+            fun capture(context: Context, previousDbFile: String): DatabaseRecovery {
+                val directory = requireNotNull(context.getDatabasePath(previousDbFile).parentFile).apply { mkdirs() }
+                val recovery = kotlin.io.path.createTempDirectory(directory.toPath(), ".nova-install-").toFile()
+                val originalFiles = mutableListOf<Pair<File, File>>()
+                val pendingRestoreFiles = mutableListOf<Pair<File, File>>()
+                try {
+                    com.android.launcher3.LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
+                    val previousDatabase = context.getDatabasePath(previousDbFile)
+                    DB_SUFFIXES.forEachIndexed { index, suffix ->
+                        val original = File(previousDatabase.path + suffix)
+                        if (original.exists()) {
+                            val saved = File(recovery, "original-$index")
+                            original.copyTo(saved)
+                            originalFiles += original to saved
+                        }
+                    }
+                    if (previousDbFile != LawnchairBackup.RESTORED_DB_FILE_NAME) {
+                        val pendingRestore = context.getDatabasePath(LawnchairBackup.RESTORED_DB_FILE_NAME)
+                        DB_SUFFIXES.forEachIndexed { index, suffix ->
+                            val original = File(pendingRestore.path + suffix)
+                            if (original.exists()) {
+                                val saved = File(recovery, "pending-$index")
+                                check(original.renameTo(saved)) { "Unable to preserve pending restore: $original" }
+                                pendingRestoreFiles += original to saved
+                            }
+                        }
+                    }
+                    return DatabaseRecovery(previousDbFile, recovery, originalFiles, pendingRestoreFiles)
+                } catch (failure: Throwable) {
+                    DatabaseRecovery(previousDbFile, recovery, emptyList(), pendingRestoreFiles).finishRollback(failure)
+                    throw failure
+                }
+            }
+        }
+    }
+
+    private fun installRestoredDatabase(source: File, databaseName: String, recovery: DatabaseRecovery) {
+        val target = context.getDatabasePath(databaseName)
+        val incoming = recovery.incomingFile()
+        source.copyTo(incoming, overwrite = true)
+        com.android.launcher3.LauncherAppState.getInstance(context).model.modelDbController.closeOpenHelper()
+        recovery.prepareTarget(context, databaseName)
+        check(incoming.renameTo(target)) { "Unable to install imported launcher database" }
+        recovery.markInstalled()
+        val controller = ModelDbController(context)
+        try {
+            check(RestoreDbTask.performRestore(context, controller)) { "Unable to restore imported layout" }
+            controller.clearEmptyDbFlag()
+        } finally {
+            controller.closeOpenHelper()
         }
     }
 
@@ -193,15 +397,24 @@ class NovaBackupConverter(
         packageName
     }
 
-    private fun writeGridToLawnchairPrefs(info: NovaBackupInfo) {
+    private fun applyGridToLawnchairPrefs(
+        columns: Int,
+        rows: Int,
+        hotseatCount: Int,
+        gridState: DeviceGridState,
+    ) {
         val prefs = PreferenceManager2.getInstance(context)
         prefs.batchEdit {
-            info.columns?.let { this[prefs.workspaceColumns.key] = it }
-            info.rows?.let { this[prefs.workspaceRows.key] = it }
-            info.hotseatCount?.let { this[prefs.hotseatColumns.key] = it }
-            info.iconPackPackage?.let { this[prefs.iconPackPackage.key] = it }
+            this[prefs.workspaceColumns.key] = columns
+            this[prefs.workspaceRows.key] = rows
+            this[prefs.hotseatColumns.key] = hotseatCount
         }
         prefs.flushBlocking()
+        val idp = InvariantDeviceProfile.INSTANCE.get(context)
+        idp.onPreferencesChanged(context)
+        idp.dbFile = gridState.dbFile
+        gridState.writeToPrefs(context, true)
+        gridState.writeToPrefs(context)
     }
 
     private fun parseNovaConfig(xmlFile: File): NovaConfig {
@@ -347,6 +560,12 @@ class NovaBackupConverter(
                  *           X being category ID that are defined in drawer_group table
                  */
                 val rawIntent = getStringOrNull(cursor, NOVA_COL_INTENT)
+                val component = rawIntent?.let { runCatching { Intent.parseUri(it, 0).component }.getOrNull() }
+                if (component?.packageName == "com.teslacoilsw.launcher" &&
+                    component.className == "com.teslacoilsw.launcher.preferences.SettingsActivity"
+                ) {
+                    continue
+                }
                 val importedDeepShortcut = if (itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
                     parseNovaDeepShortcut(rawIntent)?.also { shortcut ->
                         importedDeepShortcuts.getOrPut(shortcut.packageName) { mutableSetOf() }
@@ -435,24 +654,39 @@ class NovaBackupConverter(
     }
 
     private fun extractFromZip(uri: Uri, destDir: File, fileNames: Set<String>) {
-        val pfd = context.contentResolver.openFileDescriptor(uri, "r")
-            ?: throw IllegalStateException("Unable to open backup URI")
+        val normalizedTargets = fileNames.associateBy { it.lowercase() }
+        val stream = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
+            ?: run {
+                val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+                    ?: throw IllegalStateException("Unable to open backup URI")
+                object : FileInputStream(pfd.fileDescriptor) {
+                    override fun close() {
+                        try {
+                            super.close()
+                        } finally {
+                            runCatching { pfd.close() }
+                        }
+                    }
+                }
+            }
         val destCanonical = destDir.canonicalPath
-        pfd.use {
-            FileInputStream(it.fileDescriptor).use { fis ->
-                ZipInputStream(fis).use { zis ->
-                    var entry = zis.nextEntry
-                    while (entry != null) {
-                        if (!entry.isDirectory && entry.name in fileNames) {
-                            val outFile = File(destDir, entry.name)
+        stream.use { fis ->
+            ZipInputStream(fis.buffered()).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory) {
+                        val baseName = entry.name.substringAfterLast('/').lowercase()
+                        val targetName = normalizedTargets[baseName]
+                        if (targetName != null) {
+                            val outFile = File(destDir, targetName)
                             require(outFile.canonicalPath.startsWith(destCanonical + File.separator)) {
                                 "Zip entry outside target dir: ${entry.name}"
                             }
                             outFile.parentFile?.mkdirs()
                             FileOutputStream(outFile).use { fos -> zis.copyTo(fos) }
                         }
-                        entry = zis.nextEntry
                     }
+                    entry = zis.nextEntry
                 }
             }
         }

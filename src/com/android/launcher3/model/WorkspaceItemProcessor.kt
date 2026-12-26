@@ -384,24 +384,39 @@ class WorkspaceItemProcessor(
                     val pinnedShortcut =
                         shortcutKeyToPinnedShortcuts[key] ?: retryDeepShortcutById(key)
                     if (pinnedShortcut == null) {
-                        // The shortcut is no longer valid.
-                        c.markDeleted(
-                            "Pinned shortcut not found from request. package=${key.packageName}, user=${c.user}",
-                            RestoreError.SHORTCUT_NOT_FOUND,
-                        )
-                        return
+                        val hasHostPermission =
+                            try {
+                                launcherApps.hasShortcutHostPermission()
+                            } catch (_: Exception) {
+                                false
+                            }
+                        if (!hasHostPermission) {
+                            // Lawnchair is not the default launcher yet (e.g. Nightly -> Beta
+                            // migration); keep the shortcut placeholder intact until it is.
+                            info = c.loadSimpleWorkspaceItem()
+                            info.runtimeStatusFlags =
+                                info.runtimeStatusFlags or ItemInfoWithIcon.FLAG_DISABLED_NOT_AVAILABLE
+                        } else {
+                            // The shortcut is no longer valid.
+                            c.markDeleted(
+                                "Pinned shortcut not found from request. package=${key.packageName}, user=${c.user}",
+                                RestoreError.SHORTCUT_NOT_FOUND,
+                            )
+                            return
+                        }
+                    } else {
+                        info = WorkspaceItemInfo(pinnedShortcut, context)
+                        // If the pinned deep shortcut is no longer published,
+                        // use the last saved icon instead of the default.
+                        val csi = CacheableShortcutInfo(pinnedShortcut, appInfoWrapper)
+                        iconCache.getShortcutIcon(info, csi, c::loadIconFromDb)
+                        if (appInfoWrapper.isSuspended()) {
+                            info.runtimeStatusFlags =
+                                info.runtimeStatusFlags or ItemInfoWithIcon.FLAG_DISABLED_SUSPENDED
+                        }
+                        intent = info.getIntent()
+                        allDeepShortcuts.add(csi)
                     }
-                    info = WorkspaceItemInfo(pinnedShortcut, context)
-                    // If the pinned deep shortcut is no longer published,
-                    // use the last saved icon instead of the default.
-                    val csi = CacheableShortcutInfo(pinnedShortcut, appInfoWrapper)
-                    iconCache.getShortcutIcon(info, csi, c::loadIconFromDb)
-                    if (appInfoWrapper.isSuspended()) {
-                        info.runtimeStatusFlags =
-                            info.runtimeStatusFlags or ItemInfoWithIcon.FLAG_DISABLED_SUSPENDED
-                    }
-                    intent = info.getIntent()
-                    allDeepShortcuts.add(csi)
                 } else {
                     // Create a shortcut info in disabled mode for now.
                     info = c.loadSimpleWorkspaceItem()
@@ -498,16 +513,44 @@ class WorkspaceItemProcessor(
      */
     private fun retryDeepShortcutById(key: ShortcutKey): ShortcutInfo? {
         FileLog.d(TAG, "retryDeepShortcutById: package=${key.packageName}, shortcutId=${key.id}")
-        return launcherApps
-            .getShortcuts(
-                ShortcutQuery().apply {
-                    setPackage(key.packageName)
-                    setShortcutIds(listOf(key.id))
-                    setQueryFlags(ShortcutRequest.ALL)
-                },
-                key.user,
-            )
-            ?.firstOrNull()
+        var queryFlags = ShortcutRequest.ALL
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            queryFlags = queryFlags or
+                ShortcutQuery.FLAG_MATCH_PINNED_BY_ANY_LAUNCHER or
+                ShortcutQuery.FLAG_MATCH_CACHED
+        }
+        val shortcut =
+            try {
+                launcherApps
+                    .getShortcuts(
+                        ShortcutQuery().apply {
+                            setPackage(key.packageName)
+                            setShortcutIds(listOf(key.id))
+                            setQueryFlags(queryFlags)
+                        },
+                        key.user,
+                    )
+                    ?.firstOrNull()
+            } catch (e: Exception) {
+                FileLog.w(TAG, "retryDeepShortcutById failed for ${key.packageName}/${key.id}", e)
+                null
+            }
+        if (shortcut != null && !shortcut.isPinned) {
+            try {
+                val existingIds =
+                    ShortcutRequest(context, key.user)
+                        .forPackage(key.packageName)
+                        .query(
+                            ShortcutRequest.PINNED or ShortcutQuery.FLAG_GET_KEY_FIELDS_ONLY
+                        )
+                        .mapTo(linkedSetOf()) { it.id }
+                existingIds.add(key.id)
+                launcherApps.pinShortcuts(key.packageName, existingIds.toList(), key.user)
+            } catch (e: Exception) {
+                FileLog.w(TAG, "Failed to re-pin recovered shortcut ${key.packageName}/${key.id}", e)
+            }
+        }
+        return shortcut
     }
 
     /**
@@ -741,6 +784,17 @@ class WorkspaceItemProcessor(
                 .put(Favorites.APPWIDGET_ID, appWidgetInfo.appWidgetId)
                 .put(Favorites.RESTORED, appWidgetInfo.restoreStatus)
                 .commit()
+            val stackId = appWidgetInfo.widgetStackId
+            if (stackId != null && c.appWidgetId != appWidgetInfo.appWidgetId) {
+                LauncherAppState.getInstance(context).model.modelDbController.db?.let { db ->
+                    WidgetStackManager.remapWidgetIdInStack(
+                        db,
+                        stackId,
+                        c.appWidgetId,
+                        appWidgetInfo.appWidgetId,
+                    )
+                }
+            }
         }
         if (lapi != null) {
             if (appWidgetInfo.spanX < lapi.minSpanX || appWidgetInfo.spanY < lapi.minSpanY) {

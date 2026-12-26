@@ -478,6 +478,12 @@ public class LoaderTask implements Runnable {
             mFirstScreenBroadcast = new FirstScreenBroadcast(installingPkgs);
 
             mShortcutKeyToPinnedShortcuts = new HashMap<>();
+            // Ensure custom icon overrides and WebApps are loaded BEFORE workspace icons are
+            // queried so cold starts immediately after backup restore show custom icons on pass 1.
+            app.lawnchair.data.iconoverride.IconOverrideRepository.INSTANCE.get(mContext)
+                    .ensureLoadedBlocking();
+            app.lawnchair.data.webapp.WebAppRepository.INSTANCE.get(mContext)
+                    .ensureLoadedBlocking();
             final LoaderCursor c = mLoaderCursorFactory.createLoaderCursor(
                     dbController.query(null, selection, null, null),
                     mUserManagerState,

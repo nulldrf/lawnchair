@@ -136,7 +136,11 @@ public class DeviceGridState implements Comparable<DeviceGridState> {
         SharedPreferences.Editor editor = LauncherPrefs.getPrefs(context).edit()
                 .putString(KEY_WORKSPACE_SIZE, mGridSizeString)
                 .putInt(KEY_HOTSEAT_COUNT, mNumHotseat)
-                .putInt(KEY_DEVICE_TYPE, mDeviceType);
+                .putInt(KEY_DEVICE_TYPE, mDeviceType)
+                .putInt(KEY_GRID_TYPE, mGridType);
+        if (mDbFile != null && !mDbFile.isEmpty()) {
+            editor.putString(KEY_DB_FILE, mDbFile);
+        }
         if (commit) {
             editor.commit();
         } else {

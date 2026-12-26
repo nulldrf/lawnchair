@@ -186,6 +186,7 @@ class SharedPreferencesMigration(private val context: Context) {
         "pref_colorizedLegacyTreatment" to KeySpec("colorized_backgrounds", TargetType.BOOLEAN),
         "pref_enableWhiteOnlyTreatment" to KeySpec("treat_white_adaptive_icons", TargetType.BOOLEAN),
         "pref_colorizeIconPackBackground" to KeySpec("colorize_icon_pack_background", TargetType.BOOLEAN),
+        "tint_icon_pack_backgrounds" to KeySpec("colorize_icon_pack_background", TargetType.BOOLEAN),
         "pref_appNameMap" to KeySpec("custom_app_name", TargetType.STRING),
     )
 

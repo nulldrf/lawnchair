@@ -79,6 +79,8 @@ constructor(
             prefs2.launcherTheme.get().distinctUntilChanged().drop(1),
             prefs2.colorizedBackgrounds.get().distinctUntilChanged().drop(1),
             prefs2.treatWhiteAdaptiveIcons.get().distinctUntilChanged().drop(1),
+            prefs2.prioritizeThemedIconSource.get().distinctUntilChanged().drop(1),
+            prefs2.colorizeIconPackBackground.get().distinctUntilChanged().drop(1),
         ).onEach { verifyIconState() }
             .launchIn(scope)
 

@@ -1923,7 +1923,7 @@ class PreferenceManager2 @Inject constructor(
      * (e.g. after restoring a DataStore backup). Only writes keys that exist in DataStore and
      * differ from SharedPreferences, so normal startups perform zero SharedPreferences writes.
      */
-    private fun syncMirroredPreferences() {
+    internal fun syncMirroredPreferences(commit: Boolean = false) {
         val cached = getCachedPreferences()
         val launcherPrefs = LauncherPrefs.get(context)
 
@@ -1931,14 +1931,22 @@ class PreferenceManager2 @Inject constructor(
             if (!legacyPrefs.contains(SP_ALLOW_ROTATION) ||
                 legacyPrefs.getBoolean(SP_ALLOW_ROTATION, !value) != value
             ) {
-                launcherPrefs.put(LauncherPrefs.ALLOW_ROTATION, value)
+                if (commit) {
+                    launcherPrefs.putSync(LauncherPrefs.ALLOW_ROTATION.to(value))
+                } else {
+                    launcherPrefs.put(LauncherPrefs.ALLOW_ROTATION, value)
+                }
             }
         }
         cached[themedIcons.key]?.let { value ->
             if (!legacyPrefs.contains(SP_THEMED_ICONS) ||
                 legacyPrefs.getBoolean(SP_THEMED_ICONS, !value) != value
             ) {
-                launcherPrefs.put(L3ThemeManager.THEMED_ICONS, value)
+                if (commit) {
+                    launcherPrefs.putSync(L3ThemeManager.THEMED_ICONS.to(value))
+                } else {
+                    launcherPrefs.put(L3ThemeManager.THEMED_ICONS, value)
+                }
             }
         }
 
@@ -1979,7 +1987,11 @@ class PreferenceManager2 @Inject constructor(
             }
         }
 
-        editor?.apply()
+        if (commit) {
+            editor?.commit()
+        } else {
+            editor?.apply()
+        }
     }
 
     private val launcherPrefChangeListener = LauncherPrefChangeListener { key ->
@@ -2006,7 +2018,7 @@ class PreferenceManager2 @Inject constructor(
     }
 
     init {
-        syncMirroredPreferences()
+        syncMirroredPreferences(commit = true)
         LauncherPrefs.get(context).addListener(
             launcherPrefChangeListener,
             L3ThemeManager.THEMED_ICONS,

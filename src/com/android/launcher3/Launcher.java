@@ -792,10 +792,23 @@ public class Launcher extends StatefulActivity<LauncherState>
             case REQUEST_CREATE_APPWIDGET:
                 completeAddAppWidget(appWidgetId, info, null, null, false, true, null);
                 break;
-            case REQUEST_RECONFIGURE_APPWIDGET:
+            case REQUEST_RECONFIGURE_APPWIDGET: {
                 getStatsLogManager().logger().withItemInfo(info).log(LAUNCHER_WIDGET_RECONFIGURED);
-                completeRestoreAppWidget(appWidgetId, LauncherAppWidgetInfo.RESTORE_COMPLETED);
+                LauncherAppWidgetInfo restored = completeRestoreAppWidget(
+                        appWidgetId, LauncherAppWidgetInfo.RESTORE_COMPLETED);
+                // LC-Note: A restored widget set up by tapping it never got its size; report it
+                // right after setup completes instead of waiting for a launcher restart.
+                if (restored != null) {
+                    LauncherAppWidgetProviderInfo restoredProvider =
+                            mAppWidgetManager.getLauncherAppWidgetInfo(
+                                    appWidgetId, restored.providerName);
+                    if (restoredProvider != null) {
+                        WidgetSizes.updateWidgetSizeRangesAsync(appWidgetId,
+                                restoredProvider, this, restored.spanX, restored.spanY);
+                    }
+                }
                 break;
+            }
             case REQUEST_BIND_PENDING_APPWIDGET: {
                 int widgetId = appWidgetId;
                 LauncherAppWidgetProviderInfo provider = mAppWidgetManager
@@ -809,9 +822,20 @@ public class Launcher extends StatefulActivity<LauncherState>
                                 ? LauncherAppWidgetInfo.FLAG_UI_NOT_READY
                                 : LauncherAppWidgetInfo.RESTORE_COMPLETED);
                 if (widgetInfo != null && needsConfigure) {
-                    // Since the view was just bound, also launch the configure activity if needed
-                    flowHandler.startConfigActivity(this, widgetInfo,
-                            REQUEST_RECONFIGURE_APPWIDGET);
+                    // Since the view was just bound, also launch the configure activity if needed.
+                    // If it doesn't launch (e.g. optional/reconfigurable), complete restore now.
+                    if (!flowHandler.startConfigActivity(this, widgetInfo,
+                            REQUEST_RECONFIGURE_APPWIDGET)) {
+                        LauncherAppWidgetInfo completed = completeRestoreAppWidget(
+                                widgetId, LauncherAppWidgetInfo.RESTORE_COMPLETED);
+                        if (completed != null && provider != null) {
+                            WidgetSizes.updateWidgetSizeRangesAsync(widgetId,
+                                    provider, this, completed.spanX, completed.spanY);
+                        }
+                    }
+                } else if (widgetInfo != null && provider != null) {
+                    WidgetSizes.updateWidgetSizeRangesAsync(widgetId,
+                            provider, this, widgetInfo.spanX, widgetInfo.spanY);
                 }
                 break;
             }
@@ -2470,6 +2494,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         getModelWriter().updateItemInDatabase(info);
+        if (info.widgetStackId != null
+                && finalRestoreFlag == LauncherAppWidgetInfo.RESTORE_COMPLETED) {
+            app.lawnchair.widget.helper.WidgetStackWorkspaceHelper
+                    .onAppWidgetConfigureCompletedInStack(mWorkspace, appWidgetId);
+        }
         return info;
     }
 

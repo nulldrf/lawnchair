@@ -254,9 +254,22 @@ public class RestoreDbTask {
 
         // Build mapping of restored profile ids to their new profile ids.
         profileMapping.put(oldProfileId, myProfileId);
+        app.lawnchair.backup.LegacyBackupCompat.RestoreProfileContext restoreProfileContext =
+                app.lawnchair.backup.LegacyBackupCompat.getActiveRestoreProfileContext();
+        app.lawnchair.backup.LegacyBackupCompat.recordMainProfileMapping(
+                oldProfileId,
+                myProfileId,
+                restoreProfileContext != null ? restoreProfileContext.getBackupInfo() : null);
+        int totalOldManagedProfiles = oldManagedProfileIds.size();
         for (int i = oldManagedProfileIds.size() - 1; i >= 0; --i) {
             long oldManagedProfileId = oldManagedProfileIds.keyAt(i);
-            UserHandle user = getUserForAncestralSerialNumber(backupManager, oldManagedProfileId);
+            UserHandle user = app.lawnchair.backup.LegacyBackupCompat.resolveManagedProfileUser(
+                    context,
+                    backupManager,
+                    oldManagedProfileId,
+                    oldProfileId,
+                    myProfileId,
+                    totalOldManagedProfiles);
             if (user != null) {
                 long newManagedProfileId = controller.getSerialNumberForUser(user);
                 profileMapping.put(oldManagedProfileId, newManagedProfileId);
@@ -336,6 +349,9 @@ public class RestoreDbTask {
             removeScreenIdGaps(db);
         }
 
+        // Reconcile any widget stack metadata after screen-gap compaction and profile migration.
+        app.lawnchair.widget.model.WidgetStackManager.reconcileAllStacks(db);
+
         // Override shortcuts
         maybeOverrideShortcuts(context, controller, db, myProfileId);
         return itemsDeletedCount;
@@ -381,13 +397,40 @@ public class RestoreDbTask {
 
 
     /**
-     * Changes the default value for the column.
+     * Changes the default value for the column. Uses the explicit intersection of column names
+     * so cross-version databases with added/reordered columns never fail.
      */
     protected void changeDefaultColumn(SQLiteDatabase db, long newProfileId) {
         db.execSQL("ALTER TABLE favorites RENAME TO favorites_old;");
         Favorites.addTableToDb(db, newProfileId, false);
-        db.execSQL("INSERT INTO favorites SELECT * FROM favorites_old;");
+        java.util.LinkedHashSet<String> oldColumns = getTableColumns(db, "favorites_old");
+        java.util.LinkedHashSet<String> newColumns = getTableColumns(db, Favorites.TABLE_NAME);
+        java.util.ArrayList<String> sharedColumns = new java.util.ArrayList<>();
+        for (String col : newColumns) {
+            if (oldColumns.contains(col)) {
+                sharedColumns.add(col);
+            }
+        }
+        if (!sharedColumns.isEmpty()) {
+            String colsSql = TextUtils.join(", ", sharedColumns);
+            db.execSQL("INSERT INTO " + Favorites.TABLE_NAME + " (" + colsSql
+                    + ") SELECT " + colsSql + " FROM favorites_old;");
+        }
         dropTable(db, "favorites_old");
+    }
+
+    private java.util.LinkedHashSet<String> getTableColumns(SQLiteDatabase db, String tableName) {
+        java.util.LinkedHashSet<String> cols = new java.util.LinkedHashSet<>();
+        try (Cursor c = db.rawQuery("PRAGMA table_info(" + tableName + ")", null)) {
+            int nameIndex = c.getColumnIndex(INFO_COLUMN_NAME);
+            while (c.moveToNext()) {
+                String name = c.getString(nameIndex);
+                if (name != null) {
+                    cols.add(name);
+                }
+            }
+        }
+        return cols;
     }
 
     /**

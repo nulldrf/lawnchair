@@ -817,6 +817,20 @@ public class IconCache extends BaseIconCache {
             info.bitmap = getDefaultIcon(info.user);
         }
 
+        // Always apply the user's custom app name override from DataStore for normal apps so a
+        // stale icon cache DB row or memory entry never reverts a rename on reload (e.g. changing
+        // drawer icon size or label size).
+        if (info.itemType == Favorites.ITEM_TYPE_APPLICATION
+                && info.getTargetComponent() != null
+                && info.user != null) {
+            String customAppTitle = PreferenceManager2.getInstance(context)
+                    .getCustomAppName(new ComponentKey(info.getTargetComponent(), info.user));
+            if (!TextUtils.isEmpty(customAppTitle)) {
+                info.title = Utilities.trim(customAppTitle);
+                info.contentDescription = getUserBadgedLabel(info.title, info.user);
+            }
+        }
+
         // apply package override
         if (!Flags.enableSupportForArchiving() || !info.isArchived()) {
             return;

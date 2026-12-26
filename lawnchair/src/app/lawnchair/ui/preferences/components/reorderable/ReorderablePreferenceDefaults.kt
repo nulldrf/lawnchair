@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -34,6 +30,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.layout.LocalPreferenceContainerColor
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
@@ -127,13 +124,13 @@ fun ReorderableSwitchPreference(
                 thumbContent = {
                     if (checked) {
                         Icon(
-                            imageVector = Icons.Filled.Check,
+                            imageVector = Symbols.Check,
                             contentDescription = null,
                             modifier = Modifier.size(SwitchDefaults.IconSize),
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            imageVector = Symbols.Close,
                             contentDescription = null,
                             modifier = Modifier.size(SwitchDefaults.IconSize),
                         )
@@ -161,7 +158,7 @@ fun ReorderableDragHandle(
         interactionSource = interactionSource,
     ) {
         Icon(
-            imageVector = Icons.Rounded.DragHandle,
+            imageVector = Symbols.DragHandle,
             contentDescription = null,
             modifier = Modifier.width(24.dp),
         )

@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -49,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.ui.LawnchairAlertDialog
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
@@ -468,7 +466,7 @@ fun PermissionRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
+                imageVector = if (isChecked) Symbols.Check else Symbols.Close,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = contentColorFor(color),

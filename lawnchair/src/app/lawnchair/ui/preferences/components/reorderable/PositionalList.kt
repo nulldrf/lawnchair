@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -53,6 +49,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
 import com.android.launcher3.util.LabelComparator
@@ -571,7 +568,7 @@ private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                imageVector = if (active) Icons.Rounded.Remove else Icons.Rounded.Add,
+                                imageVector = if (active) Symbols.Remove else Symbols.Add,
                                 contentDescription = stringResource(if (active) R.string.dialog_remove else R.string.add_label),
                             )
                         }
@@ -622,7 +619,7 @@ fun <T, K : Any> PositionalListOverflowMenu(
                 text = { Text(stringResource(R.string.sort_active_items_action)) },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.SortByAlpha,
+                        imageVector = Symbols.SortByAlpha,
                         contentDescription = null,
                     )
                 },

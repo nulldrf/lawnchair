@@ -22,11 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -64,6 +59,7 @@ import app.lawnchair.search.algorithms.data.UnitConverter
 import app.lawnchair.search.algorithms.data.UnitDef
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
@@ -217,7 +213,7 @@ private fun UnitConverterCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.SwapVert,
+                        imageVector = Symbols.SwapVert,
                         contentDescription = stringResource(id = R.string.unit_converter_swap),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -234,7 +230,7 @@ private fun UnitConverterCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
+                        imageVector = Symbols.ContentCopy,
                         contentDescription = stringResource(id = R.string.unit_converter_copy),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
@@ -327,7 +323,7 @@ private fun TargetUnitDropdownPill(
                 maxLines = 1,
             )
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                imageVector = Symbols.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
@@ -361,7 +357,7 @@ private fun TargetUnitDropdownPill(
                         colors = MenuDefaults.selectableItemColors(),
                         selectedLeadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.Check,
+                                imageVector = Symbols.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                             )

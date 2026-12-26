@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -56,6 +52,7 @@ import app.lawnchair.ui.preferences.components.reorderable.PositionalList
 import app.lawnchair.ui.preferences.components.reorderable.PositionalListOverflowMenu
 import app.lawnchair.ui.preferences.components.reorderable.PositionalListState
 import app.lawnchair.ui.preferences.components.reorderable.rememberPositionalListState
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.util.App
 import app.lawnchair.util.appsState
 import com.android.launcher3.R
@@ -167,7 +164,7 @@ fun SelectAppsForDrawerFolder(
                             hideMenu()
                         },
                         trailingIcon = {
-                            if (filterNonUniqueItems) Icon(Icons.Rounded.Check, null)
+                            if (filterNonUniqueItems) Icon(Symbols.Check, null)
                         },
                         text = { Text(stringResource(R.string.folders_filter_duplicates)) },
                     )
@@ -245,7 +242,7 @@ fun SelectAppsForDrawerFolder(
                                             modifier = Modifier.clearAndSetSemantics {},
                                         ) {
                                             Icon(
-                                                imageVector = if (isActive) Icons.Rounded.Remove else Icons.Rounded.Add,
+                                                imageVector = if (isActive) Symbols.Remove else Symbols.Add,
                                                 contentDescription = null,
                                             )
                                         }

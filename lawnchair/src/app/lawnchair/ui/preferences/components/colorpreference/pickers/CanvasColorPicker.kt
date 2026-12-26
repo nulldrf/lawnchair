@@ -23,9 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -62,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lawnchair.ui.LawnchairDialog
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -313,14 +311,14 @@ private fun HexInputRow(
         )
         IconButton(onClick = onCopy, modifier = Modifier.size(40.dp)) {
             Icon(
-                imageVector = Icons.Rounded.ContentCopy,
+                imageVector = Symbols.ContentCopy,
                 contentDescription = stringResource(id = R.string.action_copy),
                 modifier = Modifier.size(16.dp),
             )
         }
         IconButton(onClick = onPaste, modifier = Modifier.size(40.dp)) {
             Icon(
-                imageVector = Icons.Rounded.ContentPaste,
+                imageVector = Symbols.ContentPaste,
                 contentDescription = stringResource(id = R.string.action_paste),
                 modifier = Modifier.size(16.dp),
             )

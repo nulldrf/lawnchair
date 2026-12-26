@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -48,6 +45,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.blur.glassTexture
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.R
 
@@ -131,7 +129,7 @@ private fun SearchBar(
             ),
     ) {
         ClickableIcon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            imageVector = Symbols.ArrowBack,
             onClick = { backDispatcher?.onBackPressed() },
             contentDescription = stringResource(id = R.string.a11y_navigate_up),
         )
@@ -154,7 +152,7 @@ private fun SearchBar(
                 Crossfade(value != "", label = "Close button animation") {
                     if (it) {
                         ClickableIcon(
-                            imageVector = Icons.Rounded.Clear,
+                            imageVector = Symbols.Clear,
                             onClick = { onValueChange("") },
                             contentDescription = stringResource(id = R.string.search_input_action_clear_results),
                         )

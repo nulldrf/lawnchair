@@ -28,14 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -88,6 +80,7 @@ import app.lawnchair.ui.preferences.components.controls.rememberInsetAwareToolti
 import app.lawnchair.ui.theme.EdgeToEdge
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.theme.Shapes
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.Typography
 import app.lawnchair.ui.theme.isAutoThemeDark
 import app.lawnchair.ui.theme.rememberLawnchairColorScheme
@@ -502,7 +495,7 @@ private fun BugReportScreen(
                             enabled = selectedIndex > 0,
                             onClick = { onSelectIndex(selectedIndex - 1) },
                         ) {
-                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null)
+                            Icon(Symbols.ChevronLeft, contentDescription = null)
                         }
                         Text(
                             text = "${selectedIndex + 1}/${reports.size}",
@@ -513,7 +506,7 @@ private fun BugReportScreen(
                             enabled = selectedIndex < reports.lastIndex,
                             onClick = { onSelectIndex(selectedIndex + 1) },
                         ) {
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = null)
+                            Icon(Symbols.ChevronRight, contentDescription = null)
                         }
                         TextButton(onClick = onClearAll) {
                             Text(stringResource(R.string.crash_report_clear_all))
@@ -632,7 +625,7 @@ private fun BugReportScreen(
                             onClick = { onShare(report) },
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Share,
+                                imageVector = Symbols.Share,
                                 contentDescription = shareLabel,
                             )
                         }
@@ -649,7 +642,7 @@ private fun BugReportScreen(
                     ToolbarTooltip(text = openLinkLabel) {
                         IconButton(onClick = { onOpenLink(report.link) }) {
                             Icon(
-                                imageVector = Icons.Rounded.OpenInBrowser,
+                                imageVector = Symbols.OpenInBrowser,
                                 contentDescription = openLinkLabel,
                             )
                         }
@@ -668,7 +661,7 @@ private fun BugReportScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Rounded.CloudUpload,
+                                    imageVector = Symbols.CloudUpload,
                                     contentDescription = uploadLabel,
                                 )
                             }
@@ -682,7 +675,7 @@ private fun BugReportScreen(
                 ToolbarTooltip(text = copyLabel) {
                     IconButton(onClick = { onCopyText(report.link ?: report.contents) }) {
                         Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
+                            imageVector = Symbols.ContentCopy,
                             contentDescription = copyLabel,
                         )
                     }
@@ -692,7 +685,7 @@ private fun BugReportScreen(
                 ToolbarTooltip(text = dismissLabel) {
                     IconButton(onClick = { onDismissReport(report) }) {
                         Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
+                            imageVector = Symbols.DeleteOutline,
                             contentDescription = dismissLabel,
                         )
                     }

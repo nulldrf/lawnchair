@@ -43,12 +43,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilterChip
@@ -99,6 +93,7 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.controls.ResetActionButton
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
@@ -578,7 +573,7 @@ private fun FontSourceFilterRow(
                 leadingIcon = if (selected) {
                     {
                         Icon(
-                            imageVector = Icons.Rounded.Check,
+                            imageVector = Symbols.Check,
                             contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize),
                         )
@@ -714,7 +709,7 @@ private fun FontSelectionRow(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Delete,
+                    imageVector = Symbols.Delete,
                     contentDescription = stringResource(id = R.string.action_delete),
                     tint = if (selected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -740,7 +735,7 @@ private fun FontSelectionRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = Symbols.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp),
@@ -830,7 +825,7 @@ private fun BottomFontToolbar(
                         onClick = { onQueryChange("") },
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Clear,
+                            imageVector = Symbols.Clear,
                             contentDescription = stringResource(id = android.R.string.cancel),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -846,7 +841,7 @@ private fun BottomFontToolbar(
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
         ) {
             Icon(
-                imageVector = Icons.Rounded.Add,
+                imageVector = Symbols.Add,
                 contentDescription = stringResource(id = R.string.pref_fonts_add_fonts),
             )
         }
@@ -938,7 +933,7 @@ private fun VariantModePill(
                 overflow = TextOverflow.Ellipsis,
             )
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                imageVector = Symbols.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
@@ -978,7 +973,7 @@ private fun VariantModePill(
                         colors = MenuDefaults.selectableItemColors(),
                         selectedLeadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.Check,
+                                imageVector = Symbols.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                             )

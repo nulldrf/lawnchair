@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -76,6 +74,7 @@ import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.util.getAllAppsBackgroundColor
 import com.android.launcher3.AppFilter
@@ -631,7 +630,7 @@ private fun PreviewAppDrawerSearchBar(
             )
         } else {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = Symbols.Search,
                 contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(11.dp),

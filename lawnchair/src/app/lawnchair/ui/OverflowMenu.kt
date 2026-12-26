@@ -1,8 +1,6 @@
 package app.lawnchair.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -14,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 
 @Composable
@@ -28,7 +27,7 @@ fun OverflowMenu(
         modifier = modifier,
     ) {
         ClickableIcon(
-            imageVector = Icons.Rounded.MoreVert,
+            imageVector = Symbols.MoreVert,
             onClick = { showMenu.value = true },
             contentDescription = stringResource(id = R.string.a11y_more_options),
         )

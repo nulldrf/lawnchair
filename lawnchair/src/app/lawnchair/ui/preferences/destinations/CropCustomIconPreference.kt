@@ -25,12 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.RotateRight
-import androidx.compose.material.icons.rounded.ZoomIn
-import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -93,6 +87,7 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.layout.BottomSpacer
 import app.lawnchair.ui.preferences.components.layout.ConnectedButtonGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.resultSender
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -231,7 +226,7 @@ fun CropCustomIconPreference(
                 modifier = Modifier.padding(end = 8.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.PhotoLibrary,
+                    imageVector = Symbols.PhotoLibrary,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -464,7 +459,7 @@ fun CropCustomIconPreference(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.RotateRight,
+                                    imageVector = Symbols.RotateRight,
                                     contentDescription = stringResource(
                                         id = R.string.crop_custom_icon_rotate,
                                     ),
@@ -553,7 +548,7 @@ private fun CropResetButton(
         ),
     ) {
         Icon(
-            imageVector = Icons.Rounded.RestartAlt,
+            imageVector = Symbols.RestartAlt,
             contentDescription = stringResource(id = R.string.crop_custom_icon_reset),
         )
     }
@@ -572,7 +567,7 @@ private fun CropZoomSliderRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            imageVector = Icons.Rounded.ZoomOut,
+            imageVector = Symbols.ZoomOut,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
@@ -592,7 +587,7 @@ private fun CropZoomSliderRow(
                 },
         )
         Icon(
-            imageVector = Icons.Rounded.ZoomIn,
+            imageVector = Symbols.ZoomIn,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

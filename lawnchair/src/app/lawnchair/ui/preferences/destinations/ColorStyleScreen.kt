@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -59,6 +57,7 @@ import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.theme.color.resolveEffectiveSpec
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -366,7 +365,7 @@ private fun ColorStyleRow(
                     .background(MaterialTheme.colorScheme.primary),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = Symbols.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp),

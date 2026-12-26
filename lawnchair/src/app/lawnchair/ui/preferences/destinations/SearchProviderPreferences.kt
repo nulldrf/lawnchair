@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
@@ -68,6 +65,7 @@ import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.LocalBottomSheetHandler
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -262,7 +260,7 @@ fun SearchProviderPreferences(
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            imageVector = Symbols.KeyboardArrowDown,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
@@ -494,7 +492,7 @@ private fun AvailableProviderRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = Symbols.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp),
@@ -541,7 +539,7 @@ private fun ProviderModePill(
                 maxLines = 1,
             )
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                imageVector = Symbols.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
@@ -590,7 +588,7 @@ private fun ProviderModePill(
                     },
                     selectedLeadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.Check,
+                            imageVector = Symbols.Check,
                             contentDescription = null,
                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                         )
@@ -608,7 +606,7 @@ private fun ProviderModePill(
                     colors = MenuDefaults.selectableItemColors(),
                     selectedLeadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.Check,
+                            imageVector = Symbols.Check,
                             contentDescription = null,
                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                         )

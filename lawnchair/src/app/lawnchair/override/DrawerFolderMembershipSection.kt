@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -43,6 +41,7 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
@@ -136,7 +135,7 @@ fun DrawerFolderMembershipSection(
             },
             startWidget = {
                 Icon(
-                    imageVector = Icons.Rounded.Add,
+                    imageVector = Symbols.Add,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -232,7 +231,7 @@ private fun CustomTabFolderMembershipSection(
             },
             startWidget = {
                 Icon(
-                    imageVector = Icons.Rounded.Add,
+                    imageVector = Symbols.Add,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )

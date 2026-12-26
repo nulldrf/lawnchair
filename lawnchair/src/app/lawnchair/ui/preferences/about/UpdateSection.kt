@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -40,6 +37,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.LawnchairAlertDialog
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.util.getApkVersionComparison
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -155,7 +153,7 @@ fun UpdateSection(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Refresh,
+                        imageVector = Symbols.Refresh,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp),
@@ -176,7 +174,7 @@ fun UpdateSection(
                     onDismissRequest = { showMajorDialog = false },
                     title = { Text(stringResource(R.string.major_update_label)) },
                     text = { Text(stringResource(R.string.major_update_description, "$currentMajor", "$apkMajor")) },
-                    icon = { Icon(Icons.Rounded.Warning, null) },
+                    icon = { Icon(Symbols.Warning, null) },
                     confirmButton = {
                         Button(
                             onClick = {

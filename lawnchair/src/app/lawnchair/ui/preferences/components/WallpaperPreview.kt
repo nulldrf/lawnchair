@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -32,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
@@ -75,7 +74,7 @@ fun ColumnScope.WithWallpaper(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Wallpaper,
+                    imageVector = Symbols.Wallpaper,
                     contentDescription = null,
                 )
                 Spacer(Modifier.width(4.dp))

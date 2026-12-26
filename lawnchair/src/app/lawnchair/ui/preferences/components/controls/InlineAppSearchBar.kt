@@ -23,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.util.App
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -130,7 +129,7 @@ fun InlineAppSearchBar(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = Symbols.Close,
                         contentDescription = stringResource(android.R.string.cancel),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),

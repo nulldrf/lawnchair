@@ -17,10 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -37,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 import com.android.launcher3.model.WidgetItem
 import com.android.launcher3.widget.WidgetCell
@@ -99,7 +96,7 @@ fun WidgetStackPreviewCard(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Widgets,
+                        imageVector = Symbols.Widgets,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(36.dp),
@@ -130,7 +127,7 @@ fun WidgetStackPreviewCard(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Delete,
+                        imageVector = Symbols.Delete,
                         contentDescription = stringResource(R.string.remove_widget_from_stack),
                         modifier = Modifier.size(18.dp),
                     )
@@ -176,7 +173,7 @@ fun WidgetStackAddCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = Symbols.Add,
                         contentDescription = stringResource(R.string.add_widget_to_stack),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(28.dp),

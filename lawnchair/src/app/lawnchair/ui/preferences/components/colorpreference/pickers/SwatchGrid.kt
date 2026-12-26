@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +55,7 @@ import app.lawnchair.theme.color.TonalSpot
 import app.lawnchair.theme.color.resolveEffectiveSpec
 import app.lawnchair.theme.toAndroidColor
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceEntry
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.systemui.monet.SpecVersion
@@ -438,7 +437,7 @@ fun <T> ColorSwatch(
         ) {
             if (checkScale > 0.01f) {
                 Icon(
-                    imageVector = Icons.Rounded.Done,
+                    imageVector = Symbols.Done,
                     contentDescription = null,
                     tint = checkTint,
                     modifier = Modifier

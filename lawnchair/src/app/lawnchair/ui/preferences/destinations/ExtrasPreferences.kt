@@ -1,8 +1,6 @@
 package app.lawnchair.ui.preferences.destinations
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +22,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.navigation.DebugMenu
 import app.lawnchair.ui.preferences.navigation.ExperimentalFeatures
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.util.restartLauncher
 import com.android.launcher3.R
 
@@ -62,7 +61,7 @@ fun ExtrasPreferences(
                     title = { Text(text = stringResource(id = R.string.debug_restart_launcher)) },
                     startWidget = {
                         Icon(
-                            imageVector = Icons.Rounded.Refresh,
+                            imageVector = Symbols.Refresh,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onBackground,
                         )

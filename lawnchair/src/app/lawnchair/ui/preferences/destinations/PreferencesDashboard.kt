@@ -71,12 +71,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -182,6 +176,7 @@ import app.lawnchair.ui.preferences.navigation.PreferenceRoute
 import app.lawnchair.ui.preferences.navigation.Quickstep
 import app.lawnchair.ui.preferences.navigation.Search
 import app.lawnchair.ui.preferences.navigation.Smartspace
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.util.collectAsStateBlocking
 import app.lawnchair.util.isDefaultLauncher
@@ -1330,7 +1325,7 @@ private fun SearchOverlay(
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = Symbols.Close,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1415,13 +1410,13 @@ private fun SearchOverlay(
                                             thumbContent = {
                                                 if (toggle.checked) {
                                                     Icon(
-                                                        imageVector = Icons.Filled.Check,
+                                                        imageVector = Symbols.Check,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(SwitchDefaults.IconSize),
                                                     )
                                                 } else {
                                                     Icon(
-                                                        imageVector = Icons.Filled.Close,
+                                                        imageVector = Symbols.Close,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(SwitchDefaults.IconSize),
                                                     )
@@ -1510,7 +1505,7 @@ fun PreferencesSetDefaultLauncherCard(modifier: Modifier = Modifier) {
                     .background(MaterialTheme.colorScheme.primary),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.TipsAndUpdates,
+                    imageVector = Symbols.TipsAndUpdates,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -1526,7 +1521,7 @@ fun PreferencesSetDefaultLauncherCard(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                imageVector = Symbols.KeyboardArrowRight,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),

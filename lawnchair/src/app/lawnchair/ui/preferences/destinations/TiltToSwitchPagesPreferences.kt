@@ -1,7 +1,5 @@
 package app.lawnchair.ui.preferences.destinations
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +18,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 
 @Composable
@@ -66,7 +65,7 @@ fun TiltToSwitchPagesPreferences(
                 },
                 startWidget = {
                     Icon(
-                        imageVector = Icons.Outlined.Info,
+                        imageVector = Symbols.Info,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         contentDescription = null,
                     )

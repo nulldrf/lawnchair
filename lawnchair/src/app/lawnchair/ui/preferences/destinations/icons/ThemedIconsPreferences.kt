@@ -33,9 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -86,6 +83,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.components.reorderable.a11yDrag
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.addIf
 import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.util.Constants
@@ -516,7 +514,7 @@ private fun SegmentedSystemThemedIconsRow(
                         .then(handleModifier),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DragHandle,
+                        imageVector = Symbols.DragHandle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -540,7 +538,7 @@ private fun SegmentedSystemThemedIconsRow(
                 ),
                 thumbContent = {
                     Icon(
-                        imageVector = Icons.Filled.Check,
+                        imageVector = Symbols.Check,
                         contentDescription = null,
                         modifier = Modifier.size(SwitchDefaults.IconSize),
                     )
@@ -634,7 +632,7 @@ private fun SegmentedThemedIconPackRow(
                         .then(handleModifier),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DragHandle,
+                        imageVector = Symbols.DragHandle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier

@@ -38,9 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +84,7 @@ import app.lawnchair.ui.preferences.components.layout.ProvideDescriptionTextStyl
 import app.lawnchair.ui.preferences.components.layout.ProvideTitleTextStyle
 import app.lawnchair.ui.preferences.components.reorderable.ReorderHapticFeedbackType
 import app.lawnchair.ui.preferences.components.reorderable.rememberReorderHapticFeedback
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -541,7 +539,7 @@ private fun ReorderableCollectionItemScope.SegmentedDraggableIconPackRow(
                             ),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.DragHandle,
+                            imageVector = Symbols.DragHandle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(24.dp),
@@ -727,7 +725,7 @@ private fun SegmentedGetMoreIconPacksRow(
                         modifier = Modifier.size(38.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Storefront,
+                            imageVector = Symbols.Storefront,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(26.dp),

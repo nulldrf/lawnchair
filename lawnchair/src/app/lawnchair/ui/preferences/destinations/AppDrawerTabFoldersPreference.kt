@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -43,6 +40,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.reorderable.ReorderableDragHandle
 import app.lawnchair.ui.preferences.components.reorderable.ReorderablePreferenceGroup
 import app.lawnchair.ui.preferences.navigation.AppDrawerAppListToTab
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.bottomSheetHandler
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -84,7 +82,7 @@ fun AppDrawerTabFoldersPreference(
                 },
                 startWidget = {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = Symbols.Add,
                         contentDescription = null,
                     )
                 },
@@ -202,7 +200,7 @@ private fun TabFolderItem(
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Delete,
+                        imageVector = Symbols.Delete,
                         contentDescription = stringResource(id = R.string.action_delete),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

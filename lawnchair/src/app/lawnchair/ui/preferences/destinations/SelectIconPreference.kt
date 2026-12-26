@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +66,7 @@ import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import app.lawnchair.ui.preferences.destinations.icons.IconPackInfo
 import app.lawnchair.ui.preferences.navigation.CropCustomIcon
 import app.lawnchair.ui.preferences.navigation.IconPicker
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.OnResult
 import app.lawnchair.util.requireSystemService
 import com.android.launcher3.LauncherAppState
@@ -577,7 +576,7 @@ fun SelectIconPreference(
                             .background(MaterialTheme.colorScheme.primaryContainer),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Image,
+                            imageVector = Symbols.Image,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(22.dp),

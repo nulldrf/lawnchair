@@ -1,7 +1,5 @@
 package app.lawnchair.ui.preferences.components.controls
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
@@ -18,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.layout.ProvideDescriptionTextStyle
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 
@@ -64,7 +63,7 @@ fun WarningPreference(
         },
         startWidget = {
             Icon(
-                imageVector = Icons.Rounded.Warning,
+                imageVector = Symbols.Warning,
                 tint = iconTint,
                 contentDescription = null,
             )

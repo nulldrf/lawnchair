@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LargeTopAppBar
@@ -42,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -93,7 +92,7 @@ fun TopBar(
                 if (backArrowVisible) {
                     Box(modifier = Modifier.padding(buttonPadding)) {
                         ClickableIcon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = Symbols.ArrowBack,
                             onClick = { backDispatcher?.onBackPressed() },
                             contentDescription = navigateUpDescription,
                         )
@@ -138,7 +137,7 @@ fun TopBar(
                 if (backArrowVisible) {
                     Box(modifier = Modifier.padding(horizontal = buttonPadding)) {
                         ClickableIcon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = Symbols.ArrowBack,
                             onClick = { backDispatcher?.onBackPressed() },
                             contentDescription = navigateUpDescription,
                         )

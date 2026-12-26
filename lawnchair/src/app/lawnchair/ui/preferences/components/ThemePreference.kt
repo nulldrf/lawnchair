@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.components.layout.ConnectedButtonGroup
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.getColorScheme
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -569,7 +566,7 @@ private fun SettingsMiniPhoneTile(
                     surfaceColor = palette.surface,
                     badgeContainer = palette.primaryContainer,
                     badgeContent = palette.onPrimaryContainer,
-                    icon = Icons.Rounded.Tune,
+                    icon = Symbols.Tune,
                     barColor = palette.subtle,
                     shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
                 )
@@ -577,7 +574,7 @@ private fun SettingsMiniPhoneTile(
                     surfaceColor = palette.surface,
                     badgeContainer = palette.tertiaryContainer,
                     badgeContent = palette.onTertiaryContainer,
-                    icon = Icons.Rounded.Home,
+                    icon = Symbols.Home,
                     barColor = palette.subtle,
                     shape = RoundedCornerShape(4.dp),
                 )
@@ -585,7 +582,7 @@ private fun SettingsMiniPhoneTile(
                     surfaceColor = palette.surface,
                     badgeContainer = palette.secondaryContainer,
                     badgeContent = palette.onSecondaryContainer,
-                    icon = Icons.Rounded.Palette,
+                    icon = Symbols.Palette,
                     barColor = palette.subtle,
                     shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
                 )

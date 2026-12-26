@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +56,7 @@ import app.lawnchair.ui.preferences.components.layout.ScrollAnchor
 import app.lawnchair.ui.preferences.components.layout.ScrollKeys
 import app.lawnchair.ui.preferences.components.layout.rememberPreferenceScrollState
 import app.lawnchair.ui.preferences.navigation.DockSearchProvider
+import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
@@ -86,7 +85,7 @@ fun DockSearchPreference(
             },
             startWidget = {
                 Icon(
-                    imageVector = Icons.Rounded.TipsAndUpdates,
+                    imageVector = Symbols.TipsAndUpdates,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     contentDescription = null,
                 )
@@ -212,7 +211,7 @@ fun DockSearchPreference(
                 },
                 startWidget = {
                     Icon(
-                        imageVector = Icons.Rounded.TipsAndUpdates,
+                        imageVector = Symbols.TipsAndUpdates,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         contentDescription = null,
                     )

@@ -81,9 +81,10 @@ object DrawerWallpaperBlurHelper {
     /**
      * Returns whether HokoBlur drawer background should run:
      * - Off whenever Glass & blur or its App drawer surface is disabled.
-     * - Active when Glass style is set to HokoBlur.
-     * - Active as an automatic fallback when Standard/Liquid glass is chosen on Android < 12
-     *   or when neither compositor blur nor in-app [HomeBackdrop] blur is active.
+     * - Active when Glass style is explicitly set to HokoBlur.
+     * - Active as an automatic fallback ONLY on Android < 12 where API 31+ Glass
+     *   (compositor / HomeBackdrop) is unavailable. On API 31+ with Standard/Liquid
+     *   style, HokoBlur never runs so the two engines stay strictly isolated.
      */
     @JvmStatic
     fun shouldUseHokoDrawerBlur(context: Context): Boolean {
@@ -92,9 +93,7 @@ object DrawerWallpaperBlurHelper {
             return false
         }
         if (prefs2.isHokoBlurStyle()) return true
-        val glassDrawerNative = BlurTokens.isGlass(context, GlassSurface.DRAWER) &&
-            (BlurUtils.supportsBlursOnWindows() || isHomeBackdropDrawingDepthBlur())
-        return !glassDrawerNative
+        return !BlurTokens.isGlass(context, GlassSurface.DRAWER)
     }
 
     /**

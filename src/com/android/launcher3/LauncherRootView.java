@@ -17,7 +17,6 @@ import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.launcher3.util.Executors;
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.ActivityContext;
-import com.android.systemui.shared.system.BlurUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -65,17 +64,13 @@ public class LauncherRootView extends InsettableFrameLayout {
         prefs2 = PreferenceManager2.getInstance(context);
         mEnableTaskbarOnPhone = PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableTaskbarOnPhone());
 
-        // Use HokoBlur for home screen wallpaper when Glass & blur's Home wallpaper is enabled
-        // with HokoBlur style, or as automatic fallback on Android < 12. On API 31+ with Standard
-        // or Liquid glass, HomeBackdropView handles the live-panning/zooming blurred wallpaper.
+        // Use HokoBlur for home screen wallpaper only when HokoBlur style is selected, or as an
+        // automatic fallback on Android < 12 where API 31+ Glass / HomeBackdrop is unavailable.
         boolean glassWallpaperEnabled = PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassBlurEnabled())
                 && PreferenceCacheExtensionsKt.firstCached(prefs2.getGlassSurfaceWallpaper());
-        boolean glassWallpaperNative = BlurTokens.isGlass(context, GlassSurface.WALLPAPER)
-                && (BlurUtils.supportsBlursOnWindows()
-                        || (Utilities.ATLEAST_S
-                                && app.lawnchair.theme.blur.HomeBackdrop.isBackdropAllowed(context)));
         boolean wantsHokoWallpaperBlur = glassWallpaperEnabled
-                && (GlassBlurKt.isHokoBlurStyle(prefs2) || !glassWallpaperNative);
+                && (GlassBlurKt.isHokoBlurStyle(prefs2)
+                        || !BlurTokens.isGlass(context, GlassSurface.WALLPAPER));
 
         FileAccessManager fileAccessManager = FileAccessManager.getInstance(context);
         FileAccessState wallpaperAccessState = fileAccessManager.getWallpaperAccessState().getValue();

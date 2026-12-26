@@ -599,8 +599,13 @@ private constructor(
             current = null
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
             val prefs = PreferenceManager2.getInstance(launcher)
-            val surfaces = if (BlurUtils.supportsBlursOnWindows()) HOME_SURFACES else FALLBACK_SURFACES
+            val hasCompositorBlur = BlurUtils.supportsBlursOnWindows()
+            val surfaces = if (hasCompositorBlur) HOME_SURFACES else FALLBACK_SURFACES
             val homeGlass = surfaces.firstNotNullOfOrNull { prefs.glassConfigFor(it) }
+            // On devices without SurfaceFlinger cross-window blur, never start HomeBackdrop when
+            // Glass & blur is OFF (or HokoBlur style is selected); otherwise turning Glass & blur
+            // off would still blur behind the drawer/folders.
+            if (!hasCompositorBlur && homeGlass == null) return null
             // With Glass & blur on, its radius drives the depth blur too, so they match.
             val radius = homeGlass?.let { it.radiusDp * launcher.resources.displayMetrics.density }
                 ?: depthRadiusPx.takeIf { it > 0 }?.toFloat()

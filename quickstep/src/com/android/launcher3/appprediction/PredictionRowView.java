@@ -37,7 +37,6 @@ import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
-import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.FloatingHeaderRow;
 import com.android.launcher3.allapps.FloatingHeaderView;
 import com.android.launcher3.anim.AlphaUpdateListener;
@@ -59,11 +58,6 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     private final T mActivityContext;
     private int mNumPredictedAppsPerRow;
-    // Vertical padding of the icon that contributes to the expected cell height.
-    private final int mVerticalPadding;
-    // Extra padding that is used in the top app rows (prediction and search) that is not used in
-    // the regular A-Z list.
-    private final int mTopRowExtraHeight;
 
     // Helper to drawing the focus indicator.
     private final FocusIndicatorHelper mFocusHelper;
@@ -90,10 +84,6 @@ public class PredictionRowView<T extends Context & ActivityContext>
         mFocusHelper = new SimpleFocusIndicatorHelper(this);
         mActivityContext = ActivityContext.lookupContext(context);
         mNumPredictedAppsPerRow = mActivityContext.getDeviceProfile().numShownAllAppsColumns;
-        mTopRowExtraHeight = getResources().getDimensionPixelSize(
-                R.dimen.all_apps_search_top_row_extra_height);
-        mVerticalPadding = getResources().getDimensionPixelSize(
-                R.dimen.all_apps_predicted_icon_vertical_padding);
         updateVisibility();
     }
 
@@ -153,18 +143,11 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     @Override
     public int getExpectedHeight() {
-        DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
-        int iconHeight = deviceProfile.getAllAppsProfile().getIconSizePx();
-        int iconPadding = deviceProfile.getAllAppsProfile().getIconDrawablePaddingPx();
-        int textHeight = Utilities.calculateTextHeight(
-                deviceProfile.getAllAppsProfile().getIconTextSizePx());
-        int totalHeight = iconHeight + iconPadding + textHeight + mVerticalPadding * 2;
-        // Prediction row height will be 4dp bigger than the regular apps in A-Z list when two line
-        // is not enabled. Otherwise, the extra height will increase by just the textHeight.
-        int extraHeight = deviceProfile.inv.enableTwoLinesInAllApps
-                ? (textHeight + mTopRowExtraHeight) : mTopRowExtraHeight;
-        totalHeight += extraHeight;
-        return getVisibility() == GONE ? 0 : totalHeight + getPaddingTop() + getPaddingBottom();
+        if (getVisibility() == GONE) {
+            return 0;
+        }
+        int cellHeight = mActivityContext.getDeviceProfile().getAllAppsProfile().getCellHeightPx();
+        return cellHeight + getPaddingTop() + getPaddingBottom();
     }
 
     @Override

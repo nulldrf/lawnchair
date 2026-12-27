@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.widget.ImageView
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RawRes
@@ -59,6 +60,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,6 +74,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -106,6 +109,8 @@ import com.airbnb.lottie.model.KeyPath
 import com.airbnb.lottie.value.LottieValueCallback
 import com.android.launcher3.R
 import com.android.launcher3.notification.NotificationListener
+import com.android.launcher3.util.MSDLPlayerWrapper
+import com.google.android.msdl.data.model.MSDLToken
 import java.util.Base64
 import kotlinx.coroutines.delay
 
@@ -261,19 +266,34 @@ fun OnboardingScreen(
                     context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 },
                 onBack = { currentStep = OnboardingStep.SetupLayout },
-                onContinue = { currentStep = OnboardingStep.Loading },
+                onContinue = {
+                    if (isDefault) {
+                        currentStep = OnboardingStep.Loading
+                    } else {
+                        onFinish(false)
+                    }
+                },
             )
 
             OnboardingStep.Loading -> LoadingStep(
                 onBack = { currentStep = OnboardingStep.Features },
-                onFinish = { currentStep = OnboardingStep.AllSet },
+                onFinish = {
+                    preferenceManager2.hasCompletedOnboarding.setCached(true)
+                    currentStep = OnboardingStep.AllSet
+                },
             )
 
-            OnboardingStep.AllSet -> AllSetStep(
-                isGestureNav = isGestureNavigationEnabled(context),
-                onOpenSettings = { onFinish(true) },
-                onGoHome = { onFinish(false) },
-            )
+            OnboardingStep.AllSet -> {
+                LaunchedEffect(Unit) {
+                    preferenceManager2.hasCompletedOnboarding.setCached(true)
+                }
+                BackHandler { onFinish(false) }
+                AllSetStep(
+                    isGestureNav = isGestureNavigationEnabled(context),
+                    onOpenSettings = { onFinish(true) },
+                    onGoHome = { onFinish(false) },
+                )
+            }
         }
     }
 }
@@ -906,8 +926,15 @@ private fun SegmentedToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
+    val wrappedOnCheckedChange: (Boolean) -> Unit = { newValue ->
+        msdlPlayer.playToken(if (newValue) MSDLToken.SWITCH_ON else MSDLToken.SWITCH_OFF)
+        onCheckedChange(newValue)
+    }
+
     SegmentedListItem(
-        onClick = { onCheckedChange(!checked) },
+        onClick = { wrappedOnCheckedChange(!checked) },
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -918,7 +945,17 @@ private fun SegmentedToggleRow(
         trailingContent = {
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = wrappedOnCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedIconColor = MaterialTheme.colorScheme.primary,
+                ),
+                thumbContent = {
+                    Icon(
+                        imageVector = if (checked) Symbols.Check else Symbols.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                },
             )
         },
         content = {
@@ -960,8 +997,16 @@ private fun WelcomeBackgroundLottieSequence(
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
 
-    val primaryContainerColor = colorScheme.primaryContainer.copy(alpha = 0.52f).toArgb()
-    val secondaryContainerColor = colorScheme.secondaryContainer.copy(alpha = 0.45f).toArgb()
+    val primaryContainerColor = colorScheme.primaryContainer.toArgb()
+    val secondaryContainerColor = colorScheme.secondaryContainer.toArgb()
+
+    val applyColors: (LottieAnimationView) -> Unit = remember(primaryContainerColor, secondaryContainerColor) {
+        { view ->
+            bindM3LottieColor(view, ".primaryContainer", primaryContainerColor)
+            bindM3LottieColor(view, ".secondaryContainer", secondaryContainerColor)
+            view.invalidate()
+        }
+    }
 
     val lottieView = remember(context) {
         LottieAnimationView(context).apply {
@@ -984,17 +1029,24 @@ private fun WelcomeBackgroundLottieSequence(
         }
     }
 
-    LaunchedEffect(lottieView, primaryContainerColor, secondaryContainerColor) {
-        bindM3LottieColor(lottieView, ".primaryContainer", primaryContainerColor)
-        bindM3LottieColor(lottieView, ".secondaryContainer", secondaryContainerColor)
-        lottieView.invalidate()
+    DisposableEffect(lottieView, applyColors) {
+        val listener = com.airbnb.lottie.LottieOnCompositionLoadedListener {
+            applyColors(lottieView)
+        }
+        lottieView.addLottieOnCompositionLoadedListener(listener)
+        if (lottieView.composition != null) {
+            applyColors(lottieView)
+        }
+        onDispose {
+            lottieView.removeLottieOnCompositionLoadedListener(listener)
+        }
     }
 
     BindLottieLifecycle(lottieView)
 
     AndroidView(
         factory = { lottieView },
-        modifier = modifier,
+        modifier = modifier.alpha(0.65f),
     )
 }
 
@@ -1008,6 +1060,21 @@ private fun ThemedLottieView(
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
 
+    val applyColors: (LottieAnimationView) -> Unit = remember(colorScheme) {
+        { view ->
+            bindM3LottieColor(view, ".primary", colorScheme.primary.toArgb())
+            bindM3LottieColor(view, ".primaryFixedDim", colorScheme.primary.toArgb())
+            bindM3LottieColor(view, ".primaryContainer", colorScheme.primaryContainer.toArgb())
+            bindM3LottieColor(view, ".secondary", colorScheme.secondary.toArgb())
+            bindM3LottieColor(view, ".secondaryContainer", colorScheme.secondaryContainer.toArgb())
+            bindM3LottieColor(view, ".onSecondaryContainer", colorScheme.onSecondaryContainer.toArgb())
+            bindM3LottieColor(view, ".tertiary", colorScheme.tertiary.toArgb())
+            bindM3LottieColor(view, ".tertiaryFixed", colorScheme.tertiaryContainer.toArgb())
+            bindM3LottieColor(view, ".outlineVariant", colorScheme.outlineVariant.toArgb())
+            view.invalidate()
+        }
+    }
+
     val lottieView = remember(context, resId, loop) {
         LottieAnimationView(context).apply {
             this.scaleType = scaleType
@@ -1016,17 +1083,17 @@ private fun ThemedLottieView(
         }
     }
 
-    LaunchedEffect(lottieView, colorScheme) {
-        bindM3LottieColor(lottieView, ".primary", colorScheme.primary.copy(alpha = 0.85f).toArgb())
-        bindM3LottieColor(lottieView, ".primaryFixedDim", colorScheme.primary.copy(alpha = 0.62f).toArgb())
-        bindM3LottieColor(lottieView, ".primaryContainer", colorScheme.primaryContainer.copy(alpha = 0.72f).toArgb())
-        bindM3LottieColor(lottieView, ".secondary", colorScheme.secondary.copy(alpha = 0.78f).toArgb())
-        bindM3LottieColor(lottieView, ".secondaryContainer", colorScheme.secondaryContainer.copy(alpha = 0.65f).toArgb())
-        bindM3LottieColor(lottieView, ".onSecondaryContainer", colorScheme.onSecondaryContainer.toArgb())
-        bindM3LottieColor(lottieView, ".tertiary", colorScheme.tertiary.copy(alpha = 0.72f).toArgb())
-        bindM3LottieColor(lottieView, ".tertiaryFixed", colorScheme.tertiaryContainer.copy(alpha = 0.75f).toArgb())
-        bindM3LottieColor(lottieView, ".outlineVariant", colorScheme.outlineVariant.toArgb())
-        lottieView.invalidate()
+    DisposableEffect(lottieView, applyColors) {
+        val listener = com.airbnb.lottie.LottieOnCompositionLoadedListener {
+            applyColors(lottieView)
+        }
+        lottieView.addLottieOnCompositionLoadedListener(listener)
+        if (lottieView.composition != null) {
+            applyColors(lottieView)
+        }
+        onDispose {
+            lottieView.removeLottieOnCompositionLoadedListener(listener)
+        }
     }
 
     BindLottieLifecycle(lottieView)
@@ -1065,7 +1132,7 @@ private fun BindLottieLifecycle(lottieView: LottieAnimationView) {
 }
 
 private fun bindM3LottieColor(view: LottieAnimationView, layerName: String, color: Int) {
-    val path = KeyPath("**", layerName)
+    val path = KeyPath(layerName, "**")
     val callback = LottieValueCallback(color)
     view.addValueCallback(path, LottieProperty.COLOR, callback)
     view.addValueCallback(path, LottieProperty.STROKE_COLOR, callback)

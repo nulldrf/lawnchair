@@ -191,6 +191,8 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     private lateinit var colorScheme: ColorScheme
     private var hasBackGesture = false
+    private var onboardingCoverView: View? = null
+    private var onboardingLaunchedInCreate = false
 
     val gestureController by unsafeLazy { GestureController(this) }
     private val shakeGestureController by unsafeLazy { ShakeGestureController(this, gestureController) }
@@ -204,6 +206,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         colorScheme = themeProvider.colorScheme
 
         if (savedInstanceState == null && !preferenceManager2.hasCompletedOnboarding.firstCached()) {
+            onboardingLaunchedInCreate = true
             redirectToOnboarding()
         }
 
@@ -566,6 +569,15 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onStart() {
         super.onStart()
+        if (app.lawnchair.ui.onboarding.OnboardingActivity.isActive &&
+            !preferenceManager2.hasCompletedOnboarding.firstCached()
+        ) {
+            showOnboardingCover()
+            if (!onboardingLaunchedInCreate) {
+                redirectToOnboarding()
+            }
+            return
+        }
         appTransitionController.overrideResumeAnimation()
         if (!LawnchairApp.isRecentsEnabled && !iconPackSwitchPending) {
             appTransitionController.playCloseAnimationIfPending()
@@ -607,8 +619,33 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
 
+    private fun showOnboardingCover() {
+        if (onboardingCoverView != null) return
+        val decor = window?.decorView as? ViewGroup ?: return
+        val cover = View(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            isClickable = true
+            elevation = Float.MAX_VALUE
+        }
+        decor.addView(
+            cover,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        onboardingCoverView = cover
+    }
+
+    private fun removeOnboardingCover() {
+        val cover = onboardingCoverView ?: return
+        (cover.parent as? ViewGroup)?.removeView(cover)
+        onboardingCoverView = null
+    }
+
     private fun redirectToOnboarding() {
-        findViewById<View>(android.R.id.content)?.visibility = View.INVISIBLE
+        app.lawnchair.ui.onboarding.OnboardingActivity.markLaunching()
+        showOnboardingCover()
         startActivity(app.lawnchair.ui.onboarding.OnboardingActivity.createIntent(this))
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
@@ -623,10 +660,13 @@ class LawnchairLauncher : QuickstepLauncher() {
         if (app.lawnchair.ui.onboarding.OnboardingActivity.isActive &&
             !preferenceManager2.hasCompletedOnboarding.firstCached()
         ) {
-            redirectToOnboarding()
+            showOnboardingCover()
+            if (!onboardingLaunchedInCreate) {
+                redirectToOnboarding()
+            }
             return
         }
-        findViewById<View>(android.R.id.content)?.visibility = View.VISIBLE
+        removeOnboardingCover()
         restartIfPending()
         app.lawnchair.bugreport.LawnchairBugReporter.INSTANCE.get(this).openPendingReportIfNeeded(this)
         refreshPredictionContainersFromModel()
@@ -681,6 +721,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun onPause() {
+        onboardingLaunchedInCreate = false
         super.onPause()
         shakeGestureController.onPause()
         cancelFrozenRendererCheck()

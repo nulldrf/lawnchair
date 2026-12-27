@@ -104,6 +104,10 @@ class OnboardingActivity : ComponentActivity() {
         var isActive: Boolean = false
             private set
 
+        fun markLaunching() {
+            isActive = true
+        }
+
         fun createIntent(context: Context): Intent = Intent(context, OnboardingActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or

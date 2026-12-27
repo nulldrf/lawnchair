@@ -115,7 +115,7 @@
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Lawnchair"
+            android:theme="@style/Theme.Lawnchair.Onboarding"
             android:windowSoftInputMode="adjustResize" />
 
         <activity

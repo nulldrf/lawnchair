@@ -164,7 +164,7 @@ private fun AppErrorTrackerSplashOverlay(
             containerSize.height / iconSizePx,
         ) * 2f
 
-        delay(180L)
+        delay(60L)
         scale.animateTo(
             targetValue = 0.85f,
             animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),

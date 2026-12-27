@@ -991,9 +991,10 @@ private fun IconBox(icon: ImageVector) {
 }
 
 /**
- * Seamless 2-part Setup Wizard Welcome background:
- * preloads `onboarding_welcome_bg.json` behind `onboarding_pre_welcome_bg.json`
- * so the handoff on animation end has zero decode blink.
+ * Seamless Setup Wizard Welcome background:
+ * plays merged `onboarding_welcome_merged.json` (`0..300` intro once,
+ * then loops `300..840` infinitely) inside a single [LottieAnimationView]
+ * with zero decode delay or blink.
  */
 @Composable
 private fun WelcomeBackgroundLottieSequence(
@@ -1001,12 +1002,9 @@ private fun WelcomeBackgroundLottieSequence(
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
-    val lifecycleOwner = LocalLifecycleOwner.current
 
     val primaryContainerColor = colorScheme.primaryContainer.toArgb()
     val secondaryContainerColor = colorScheme.secondaryContainer.toArgb()
-
-    var showLoop by remember { mutableStateOf(false) }
 
     val applyColors: (LottieAnimationView) -> Unit = remember(primaryContainerColor, secondaryContainerColor) {
         { view ->
@@ -1016,29 +1014,20 @@ private fun WelcomeBackgroundLottieSequence(
         }
     }
 
-    val loopView = remember(context) {
+    val lottieView = remember(context) {
         LottieAnimationView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setAnimation(R.raw.onboarding_welcome_bg)
-            repeatCount = LottieDrawable.INFINITE
-            alpha = 0f
-        }
-    }
-
-    val introView = remember(context, loopView) {
-        LottieAnimationView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            setAnimation(R.raw.onboarding_pre_welcome_bg)
+            setAnimation(R.raw.onboarding_welcome_merged)
             repeatCount = 0
             addAnimatorListener(
                 object : AnimatorListenerAdapter() {
+                    private var looping = false
                     override fun onAnimationEnd(animation: Animator) {
-                        if (!showLoop) {
-                            showLoop = true
-                            loopView.progress = 0f
-                            loopView.alpha = 1f
-                            loopView.playAnimation()
-                            alpha = 0f
+                        if (!looping) {
+                            looping = true
+                            setMinAndMaxFrame(WELCOME_LOOP_START_FRAME, WELCOME_LOOP_END_FRAME)
+                            repeatCount = LottieDrawable.INFINITE
+                            playAnimation()
                         }
                     }
                 },
@@ -1046,62 +1035,29 @@ private fun WelcomeBackgroundLottieSequence(
         }
     }
 
-    DisposableEffect(introView, loopView, applyColors) {
-        val introListener = com.airbnb.lottie.LottieOnCompositionLoadedListener {
-            applyColors(introView)
+    DisposableEffect(lottieView, applyColors) {
+        val listener = com.airbnb.lottie.LottieOnCompositionLoadedListener {
+            applyColors(lottieView)
         }
-        val loopListener = com.airbnb.lottie.LottieOnCompositionLoadedListener {
-            applyColors(loopView)
+        lottieView.addLottieOnCompositionLoadedListener(listener)
+        if (lottieView.composition != null) {
+            applyColors(lottieView)
         }
-        introView.addLottieOnCompositionLoadedListener(introListener)
-        loopView.addLottieOnCompositionLoadedListener(loopListener)
-        if (introView.composition != null) applyColors(introView)
-        if (loopView.composition != null) applyColors(loopView)
         onDispose {
-            introView.removeLottieOnCompositionLoadedListener(introListener)
-            loopView.removeLottieOnCompositionLoadedListener(loopListener)
+            lottieView.removeLottieOnCompositionLoadedListener(listener)
         }
     }
 
-    DisposableEffect(lifecycleOwner, introView, loopView) {
-        val observer = LifecycleEventObserver { _, event ->
-            val activeView = if (showLoop) loopView else introView
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    if (!activeView.isAnimating) {
-                        activeView.playAnimation()
-                    } else {
-                        activeView.resumeAnimation()
-                    }
-                }
+    BindLottieLifecycle(lottieView)
 
-                Lifecycle.Event.ON_PAUSE -> {
-                    introView.pauseAnimation()
-                    loopView.pauseAnimation()
-                }
-
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            introView.cancelAnimation()
-            loopView.cancelAnimation()
-        }
-    }
-
-    Box(modifier = modifier.alpha(0.65f)) {
-        AndroidView(
-            factory = { loopView },
-            modifier = Modifier.fillMaxSize(),
-        )
-        AndroidView(
-            factory = { introView },
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
+    AndroidView(
+        factory = { lottieView },
+        modifier = modifier.alpha(0.65f),
+    )
 }
+
+private const val WELCOME_LOOP_START_FRAME = 300
+private const val WELCOME_LOOP_END_FRAME = 840
 
 @Composable
 private fun ThemedLottieView(

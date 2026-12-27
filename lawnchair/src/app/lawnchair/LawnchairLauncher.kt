@@ -205,6 +205,12 @@ class LawnchairLauncher : QuickstepLauncher() {
 
         if (savedInstanceState == null && !preferenceManager2.hasCompletedOnboarding.firstCached()) {
             startActivity(app.lawnchair.ui.onboarding.OnboardingActivity.createIntent(this))
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            } else {
+                @Suppress("DEPRECATION")
+                overridePendingTransition(0, 0)
+            }
         }
 
         preferenceManager2.launcherTheme.get().distinctUntilChanged().drop(1).onEach {

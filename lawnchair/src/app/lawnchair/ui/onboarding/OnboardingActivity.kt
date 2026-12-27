@@ -92,7 +92,11 @@ class OnboardingActivity : ComponentActivity() {
 
     companion object {
         fun createIntent(context: Context): Intent = Intent(context, OnboardingActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            )
         }
     }
 }

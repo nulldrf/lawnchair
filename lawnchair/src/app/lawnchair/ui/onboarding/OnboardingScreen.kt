@@ -1,19 +1,3 @@
-/*
- * Copyright 2026, Lawnchair
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package app.lawnchair.ui.onboarding
 
 import android.Manifest
@@ -43,7 +27,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +81,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -325,9 +307,7 @@ private fun HelloStep(
         ) {
             Spacer(modifier = Modifier.weight(1f))
 
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_home),
-                contentDescription = null,
+            LawnchairAppIcon(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape),
@@ -421,9 +401,7 @@ private fun DefaultHomeStep(
             ),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             leadingContent = {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_home),
-                    contentDescription = null,
+                LawnchairAppIcon(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape),
@@ -1128,4 +1106,23 @@ private fun isGestureNavigationEnabled(context: Context): Boolean = try {
     Settings.Secure.getInt(context.contentResolver, "navigation_mode", 0) == 2
 } catch (_: Exception) {
     true
+}
+
+/**
+ * Renders the full-color adaptive Lawnchair icon via [ImageView] because
+ * Compose's `painterResource` does not support `AdaptiveIconDrawable` XMLs.
+ */
+@Composable
+internal fun LawnchairAppIcon(
+    modifier: Modifier = Modifier,
+) {
+    AndroidView(
+        factory = { context ->
+            ImageView(context).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(R.drawable.ic_launcher_home)
+            }
+        },
+        modifier = modifier,
+    )
 }

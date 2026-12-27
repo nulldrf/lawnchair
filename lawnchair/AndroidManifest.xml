@@ -109,6 +109,15 @@
         </activity>
 
         <activity
+            android:name="app.lawnchair.ui.onboarding.OnboardingActivity"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:theme="@style/Theme.Lawnchair"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:label="@string/lawnchair_actions"
             android:icon="@mipmap/ic_launcher_home"
             android:name="app.lawnchair.gestures.ui.LawnchairShortcutActivity"

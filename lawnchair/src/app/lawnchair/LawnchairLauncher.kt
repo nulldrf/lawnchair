@@ -203,6 +203,10 @@ class LawnchairLauncher : QuickstepLauncher() {
 
         colorScheme = themeProvider.colorScheme
 
+        if (savedInstanceState == null && !preferenceManager2.hasCompletedOnboarding.firstCached()) {
+            startActivity(app.lawnchair.ui.onboarding.OnboardingActivity.createIntent(this))
+        }
+
         preferenceManager2.launcherTheme.get().distinctUntilChanged().drop(1).onEach {
             updateTheme()
         }.launchIn(scope = lifecycleScope)

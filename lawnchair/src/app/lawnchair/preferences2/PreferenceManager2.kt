@@ -1918,6 +1918,11 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = false,
     )
 
+    val hasCompletedOnboarding = preference(
+        key = booleanPreferencesKey(name = "has_completed_onboarding"),
+        defaultValue = false,
+    )
+
     val lawnchairMajorVersion = preference(
         key = intPreferencesKey(name = "lawnchair_major_version"),
         defaultValue = context.getApkVersionComparison().first[0],

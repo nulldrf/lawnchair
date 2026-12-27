@@ -352,7 +352,13 @@ interface ShapeDelegate {
             val animator =
                 animatorBuilder
                     .setStiffness(SPRING_STIFFNESS_SHAPE_POSITION)
-                    .setDampingRatio(SPRING_DAMPING_SHAPE_POSITION)
+                    .setDampingRatio(
+                        if (isReversed) {
+                            SPRING_DAMPING_SHAPE_POSITION_CLOSE
+                        } else {
+                            SPRING_DAMPING_SHAPE_POSITION
+                        }
+                    )
                     .setStartValue(mStartValue)
                     .setEndValue(mEndValue)
                     .setMinimumVisibleChange(MIN_VISIBLE_CHANGE_SCALE)
@@ -368,6 +374,7 @@ interface ShapeDelegate {
         const val AREA_CALC_SIZE = 1000
         private const val SPRING_STIFFNESS_SHAPE_POSITION = 380f
         private const val SPRING_DAMPING_SHAPE_POSITION = 0.8f
+        private const val SPRING_DAMPING_SHAPE_POSITION_CLOSE = 1.0f
         // .1% error margin
         const val AREA_DIFF_THRESHOLD = AREA_CALC_SIZE * AREA_CALC_SIZE / 1000
 

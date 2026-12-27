@@ -2466,7 +2466,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             if (mRecyclerView != null) {
                 int bottomOffset = 0;
                 if (isWork() && mWorkManager.getWorkUtilityView() != null) {
-                    bottomOffset = mInsets.bottom + mWorkManager.getWorkUtilityView().getHeight();
+                    // mPadding.bottom already includes bottomInset (max of mInsets.bottom and nav bar scrim).
+                    bottomOffset = mWorkManager.getWorkUtilityView().getHeight();
                 } else if (isMain() && mPrivateProfileManager != null) {
                     Optional<AdapterItem> psHeader = mAppsList.getAdapterItems().stream()
                             .filter(item -> item.viewType == VIEW_TYPE_PRIVATE_SPACE_HEADER)

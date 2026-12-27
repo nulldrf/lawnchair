@@ -53,6 +53,7 @@ class OnboardingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isActive = true
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -73,6 +74,7 @@ class OnboardingActivity : ComponentActivity() {
                     OnboardingScreen(
                         onFinish = { openSettings ->
                             preferenceManager2.hasCompletedOnboarding.setCached(true)
+                            isActive = false
                             if (openSettings) {
                                 startActivity(Intent(this@OnboardingActivity, PreferenceActivity::class.java))
                             }
@@ -90,7 +92,18 @@ class OnboardingActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        if (isFinishing) {
+            isActive = false
+        }
+        super.onDestroy()
+    }
+
     companion object {
+        @Volatile
+        var isActive: Boolean = false
+            private set
+
         fun createIntent(context: Context): Intent = Intent(context, OnboardingActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or

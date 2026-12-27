@@ -204,13 +204,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         colorScheme = themeProvider.colorScheme
 
         if (savedInstanceState == null && !preferenceManager2.hasCompletedOnboarding.firstCached()) {
-            startActivity(app.lawnchair.ui.onboarding.OnboardingActivity.createIntent(this))
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
-            } else {
-                @Suppress("DEPRECATION")
-                overridePendingTransition(0, 0)
-            }
+            redirectToOnboarding()
         }
 
         preferenceManager2.launcherTheme.get().distinctUntilChanged().drop(1).onEach {
@@ -613,8 +607,26 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
 
+    private fun redirectToOnboarding() {
+        findViewById<View>(android.R.id.content)?.visibility = View.INVISIBLE
+        startActivity(app.lawnchair.ui.onboarding.OnboardingActivity.createIntent(this))
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        if (app.lawnchair.ui.onboarding.OnboardingActivity.isActive &&
+            !preferenceManager2.hasCompletedOnboarding.firstCached()
+        ) {
+            redirectToOnboarding()
+            return
+        }
+        findViewById<View>(android.R.id.content)?.visibility = View.VISIBLE
         restartIfPending()
         app.lawnchair.bugreport.LawnchairBugReporter.INSTANCE.get(this).openPendingReportIfNeeded(this)
         refreshPredictionContainersFromModel()

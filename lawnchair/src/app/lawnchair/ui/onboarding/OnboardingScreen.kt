@@ -28,6 +28,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +85,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -136,13 +140,13 @@ fun OnboardingScreen(
     val preferenceManager2 = preferenceManager2()
     val fileAccessManager = remember(context) { FileAccessManager.getInstance(context) }
 
-    var currentStep by remember { mutableStateOf(OnboardingStep.Hello) }
+    var currentStep by rememberSaveable { mutableStateOf(OnboardingStep.Hello) }
     var isDefault by remember { mutableStateOf(context.isDefaultLauncher()) }
     var notifEnabled by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
     var a11yEnabled by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
     val visualMediaState by fileAccessManager.visualMediaAccessState.collectAsStateWithLifecycle()
     val enableSmartspace by preferenceManager2.enableSmartspace.asState()
-    var restoreSelected by remember { mutableStateOf(false) }
+    var restoreSelected by rememberSaveable { mutableStateOf(false) }
 
     // Refresh live permission/role states whenever returning from system dialogs/settings
     DisposableEffect(lifecycleOwner) {
@@ -162,9 +166,6 @@ fun OnboardingScreen(
         contract = ActivityResultContracts.StartActivityForResult(),
     ) {
         isDefault = context.isDefaultLauncher()
-        if (isDefault) {
-            currentStep = OnboardingStep.SetupLayout
-        }
     }
 
     val backupPickerLauncher = rememberLauncherForActivityResult(
@@ -1176,20 +1177,17 @@ private fun isGestureNavigationEnabled(context: Context): Boolean = try {
 }
 
 /**
- * Renders the full-color adaptive Lawnchair icon via [ImageView] because
- * Compose's `painterResource` does not support `AdaptiveIconDrawable` XMLs.
+ * Renders the full-color Lawnchair icon from the full-bleed raster asset
+ * to avoid `AdaptiveIconDrawable` Compose crashes and OEM mask clipping.
  */
 @Composable
 internal fun LawnchairAppIcon(
     modifier: Modifier = Modifier,
 ) {
-    AndroidView(
-        factory = { context ->
-            ImageView(context).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setImageResource(R.drawable.ic_launcher_home)
-            }
-        },
+    Image(
+        painter = painterResource(id = R.drawable.ic_launcher_home_comp),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
         modifier = modifier,
     )
 }

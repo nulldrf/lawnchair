@@ -114,6 +114,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.Lawnchair"
             android:windowSoftInputMode="adjustResize" />
 

@@ -63,7 +63,7 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
         private const val LARGE_FOLDER_FOOTER_DURATION = 128
         private const val STIFFNESS_SHAPE_POSITION = 380f
         private const val DAMPING_SHAPE_POSITION = 0.8f
-        private const val DAMPING_SHAPE_POSITION_CLOSE = 1.0f
+        private const val DAMPING_SHAPE_POSITION_CLOSE = 0.99f
         private const val STIFFNESS_ALPHA = 1600f
         private const val DAMPING_ALPHA = 0.9f
         private const val STIFFNESS_LAUNCHER_SCRIM = 380f

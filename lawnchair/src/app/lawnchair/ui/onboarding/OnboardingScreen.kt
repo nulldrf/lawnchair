@@ -103,9 +103,15 @@ import app.lawnchair.preferences2.setCached
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.RestoreBackup
 import app.lawnchair.ui.theme.Symbols
+import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
+import app.lawnchair.util.OnPermissionRefreshEffect
 import app.lawnchair.util.isDefaultLauncher
+import app.lawnchair.util.openAppPermissionSettings
+import app.lawnchair.util.rememberRuntimePermissionState
+import app.lawnchair.util.rememberRuntimePermissionsState
+import app.lawnchair.util.requestManageAllFilesAccessPermission
 import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieDrawable
 import com.airbnb.lottie.LottieProperty
@@ -136,7 +142,6 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val preferenceManager2 = preferenceManager2()
     val fileAccessManager = remember(context) { FileAccessManager.getInstance(context) }
 
@@ -144,22 +149,39 @@ fun OnboardingScreen(
     var isDefault by remember { mutableStateOf(context.isDefaultLauncher()) }
     var notifEnabled by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
     var a11yEnabled by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
-    val visualMediaState by fileAccessManager.visualMediaAccessState.collectAsStateWithLifecycle()
+    val allFilesAccessState by fileAccessManager.allFilesAccessState.collectAsStateWithLifecycle()
     val enableSmartspace by preferenceManager2.enableSmartspace.asState()
     var restoreSelected by rememberSaveable { mutableStateOf(false) }
 
-    // Refresh live permission/role states whenever returning from system dialogs/settings
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isDefault = context.isDefaultLauncher()
-                notifEnabled = isNotificationListenerEnabled(context)
-                a11yEnabled = isAccessibilityServiceEnabled(context)
-                fileAccessManager.refresh()
-            }
+    val showAllFilesRow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !isPlayStoreFlavor()
+    val isModernMedia = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    val mediaPermission = rememberRuntimePermissionsState(
+        permissions = if (isModernMedia) {
+            listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        } else {
+            emptyList()
+        },
+    ) {
+        fileAccessManager.refresh()
+    }
+    val storagePermission = rememberRuntimePermissionState(
+        permission = Manifest.permission.READ_EXTERNAL_STORAGE,
+    ) {
+        fileAccessManager.refresh()
+    }
+
+    // Refresh live permission/role states on resume, window focus, and settle ticks
+    OnPermissionRefreshEffect {
+        isDefault = context.isDefaultLauncher()
+        notifEnabled = isNotificationListenerEnabled(context)
+        a11yEnabled = isAccessibilityServiceEnabled(context)
+        fileAccessManager.refresh()
+        if (isModernMedia) {
+            mediaPermission.refresh()
+        } else {
+            storagePermission.refresh()
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val roleLauncher = rememberLauncherForActivityResult(
@@ -179,12 +201,6 @@ fun OnboardingScreen(
             )
             context.startActivity(intent)
         }
-    }
-
-    val mediaPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        fileAccessManager.refresh()
     }
 
     AnimatedContent(
@@ -240,23 +256,32 @@ fun OnboardingScreen(
             OnboardingStep.Features -> FeaturesStep(
                 smartspaceEnabled = enableSmartspace,
                 onToggleSmartspace = { preferenceManager2.enableSmartspace.setCached(it) },
-                mediaGranted = visualMediaState != FileAccessState.Denied,
-                onRequestMedia = {
-                    val perms = when {
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
-                            Manifest.permission.READ_MEDIA_IMAGES,
-                            Manifest.permission.READ_MEDIA_VIDEO,
-                            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-                        )
-
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
-                            Manifest.permission.READ_MEDIA_IMAGES,
-                            Manifest.permission.READ_MEDIA_VIDEO,
-                        )
-
-                        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+                showAllFilesRow = showAllFilesRow,
+                allFilesGranted = allFilesAccessState == FileAccessState.Full,
+                onRequestAllFiles = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        context.requestManageAllFilesAccessPermission()
                     }
-                    mediaPermissionLauncher.launch(perms)
+                },
+                mediaGranted = if (isModernMedia) {
+                    mediaPermission.allPermissionsGranted
+                } else {
+                    storagePermission.allPermissionsGranted
+                },
+                onRequestMedia = {
+                    if (isModernMedia) {
+                        if (mediaPermission.allPermissionsGranted || mediaPermission.isPermanentlyDenied) {
+                            context.openAppPermissionSettings()
+                        } else {
+                            mediaPermission.launchPermissionRequest()
+                        }
+                    } else {
+                        if (storagePermission.allPermissionsGranted || storagePermission.isPermanentlyDenied) {
+                            context.openAppPermissionSettings()
+                        } else {
+                            storagePermission.launchPermissionRequest()
+                        }
+                    }
                 },
                 notifEnabled = notifEnabled,
                 onOpenNotifSettings = {
@@ -582,6 +607,9 @@ private fun SetupLayoutStep(
 private fun FeaturesStep(
     smartspaceEnabled: Boolean,
     onToggleSmartspace: (Boolean) -> Unit,
+    showAllFilesRow: Boolean,
+    allFilesGranted: Boolean,
+    onRequestAllFiles: () -> Unit,
     mediaGranted: Boolean,
     onRequestMedia: () -> Unit,
     notifEnabled: Boolean,
@@ -598,6 +626,8 @@ private fun FeaturesStep(
     val mediaDesc = stringResource(
         id = if (isModernMedia) R.string.onboarding_media_desc else R.string.onboarding_storage_desc,
     )
+    val totalCount = if (showAllFilesRow) 5 else 4
+    var rowIndex = 0
 
     GlifScaffold(
         icon = Symbols.PrivacyTip,
@@ -611,32 +641,42 @@ private fun FeaturesStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             SegmentedToggleRow(
-                index = 0,
-                count = 4,
+                index = rowIndex++,
+                count = totalCount,
                 title = stringResource(id = R.string.onboarding_smartspace_title),
                 subtitle = stringResource(id = R.string.onboarding_smartspace_desc),
                 checked = smartspaceEnabled,
                 onCheckedChange = onToggleSmartspace,
             )
+            if (showAllFilesRow) {
+                SegmentedToggleRow(
+                    index = rowIndex++,
+                    count = totalCount,
+                    title = stringResource(id = R.string.onboarding_all_files_title),
+                    subtitle = stringResource(id = R.string.onboarding_all_files_desc),
+                    checked = allFilesGranted,
+                    onCheckedChange = { onRequestAllFiles() },
+                )
+            }
             SegmentedToggleRow(
-                index = 1,
-                count = 4,
+                index = rowIndex++,
+                count = totalCount,
                 title = mediaTitle,
                 subtitle = mediaDesc,
                 checked = mediaGranted,
-                onCheckedChange = { if (!mediaGranted) onRequestMedia() },
+                onCheckedChange = { onRequestMedia() },
             )
             SegmentedToggleRow(
-                index = 2,
-                count = 4,
+                index = rowIndex++,
+                count = totalCount,
                 title = stringResource(id = R.string.onboarding_notifications_title),
                 subtitle = stringResource(id = R.string.onboarding_notifications_desc),
                 checked = notifEnabled,
                 onCheckedChange = { onOpenNotifSettings() },
             )
             SegmentedToggleRow(
-                index = 3,
-                count = 4,
+                index = rowIndex,
+                count = totalCount,
                 title = stringResource(id = R.string.onboarding_accessibility_title),
                 subtitle = stringResource(id = R.string.onboarding_accessibility_desc),
                 checked = a11yEnabled,

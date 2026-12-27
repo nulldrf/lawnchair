@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -21,8 +23,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,12 +48,18 @@ import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.theme.Shapes
 import app.lawnchair.ui.theme.Typography
 import app.lawnchair.ui.theme.rememberLawnchairColorScheme
+import app.lawnchair.util.FileAccessManager
+import app.lawnchair.util.LocalPermissionRefreshTick
 import com.android.launcher3.Utilities
 import com.android.systemui.monet.SpecVersion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class OnboardingActivity : ComponentActivity() {
+    private val permissionRefreshTick = mutableIntStateOf(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val permissionSettleRunnable = Runnable { dispatchPermissionRefresh() }
+    private val permissionLateSettleRunnable = Runnable { dispatchPermissionRefresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,42 +74,80 @@ class OnboardingActivity : ComponentActivity() {
 
         setContent {
             OnboardingTheme {
-                var showSplash by remember { mutableStateOf(playSplash) }
+                CompositionLocalProvider(LocalPermissionRefreshTick provides permissionRefreshTick.intValue) {
+                    var showSplash by remember { mutableStateOf(playSplash) }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black),
-                ) {
-                    OnboardingScreen(
-                        onFinish = { openSettings ->
-                            preferenceManager2.hasCompletedOnboarding.setCached(true)
-                            isActive = false
-                            if (openSettings) {
-                                startActivity(Intent(this@OnboardingActivity, PreferenceActivity::class.java))
-                            }
-                            finish()
-                        },
-                    )
-
-                    if (showSplash) {
-                        AppErrorTrackerSplashOverlay(
-                            onFinish = { showSplash = false },
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black),
+                    ) {
+                        OnboardingScreen(
+                            onFinish = { openSettings ->
+                                preferenceManager2.hasCompletedOnboarding.setCached(true)
+                                isActive = false
+                                if (openSettings) {
+                                    startActivity(Intent(this@OnboardingActivity, PreferenceActivity::class.java))
+                                }
+                                finish()
+                            },
                         )
+
+                        if (showSplash) {
+                            AppErrorTrackerSplashOverlay(
+                                onFinish = { showSplash = false },
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        cancelPendingPermissionRefreshes()
+        dispatchPermissionRefresh()
+        mainHandler.postDelayed(permissionSettleRunnable, PERMISSION_SETTLE_DELAY_MS)
+        mainHandler.postDelayed(permissionLateSettleRunnable, PERMISSION_LATE_SETTLE_DELAY_MS)
+    }
+
+    override fun onPause() {
+        cancelPendingPermissionRefreshes()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            dispatchPermissionRefresh()
+            mainHandler.removeCallbacks(permissionSettleRunnable)
+            mainHandler.postDelayed(permissionSettleRunnable, PERMISSION_SETTLE_DELAY_MS)
+        }
+    }
+
     override fun onDestroy() {
+        cancelPendingPermissionRefreshes()
         if (isFinishing) {
             isActive = false
         }
         super.onDestroy()
     }
 
+    private fun dispatchPermissionRefresh() {
+        FileAccessManager.getInstance(this).refresh()
+        permissionRefreshTick.intValue++
+    }
+
+    private fun cancelPendingPermissionRefreshes() {
+        mainHandler.removeCallbacks(permissionSettleRunnable)
+        mainHandler.removeCallbacks(permissionLateSettleRunnable)
+    }
+
     companion object {
+        private const val PERMISSION_SETTLE_DELAY_MS = 250L
+        private const val PERMISSION_LATE_SETTLE_DELAY_MS = 750L
+
         @Volatile
         var isActive: Boolean = false
             private set

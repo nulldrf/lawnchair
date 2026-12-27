@@ -31,6 +31,8 @@
     <string name="onboarding_features_subtitle">All optional. You can customize everything later inside Lawnchair Settings.</string>
     <string name="onboarding_smartspace_title">At a Glance</string>
     <string name="onboarding_smartspace_desc">Date, weather, and events at the top</string>
+    <string name="onboarding_all_files_title">All files access</string>
+    <string name="onboarding_all_files_desc">Allow access to manage files for wallpaper &amp; backups</string>
     <string name="onboarding_media_title">Photos and videos</string>
     <string name="onboarding_media_desc">Access photos &amp; videos for wallpaper &amp; icon backups</string>
     <string name="onboarding_storage_title">Storage access</string>

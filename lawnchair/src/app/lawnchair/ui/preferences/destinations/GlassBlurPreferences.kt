@@ -16,6 +16,7 @@
 
 package app.lawnchair.ui.preferences.destinations
 
+import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,11 +35,14 @@ import app.lawnchair.blur.BLUR_RADIUS_STEP_PERCENT
 import app.lawnchair.blur.GLASS_STYLE_HOKO
 import app.lawnchair.blur.GLASS_STYLE_LIQUID
 import app.lawnchair.blur.GLASS_STYLE_STANDARD
+import app.lawnchair.blur.LiveWallpaperCapture
+import app.lawnchair.blur.hasCompositorBlur
 import app.lawnchair.blur.isGlassBlurSupported
 import app.lawnchair.blur.isLauncherGlassSupported
+import app.lawnchair.blur.isLiveWallpaper
 import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.preferenceManager2
-import app.lawnchair.theme.blur.HomeBackdrop
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
 import app.lawnchair.ui.preferences.components.WallpaperPermissionToggleDialog
@@ -60,6 +64,10 @@ import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
 import com.android.launcher3.R
 
+/**
+ * Glass & blur settings, in the order a user needs them: what the wallpaper needs before glass
+ * can blur it (only when something is missing), how glass looks, then where it applies.
+ */
 @Composable
 fun GlassBlurPreferences(
     modifier: Modifier = Modifier,
@@ -104,6 +112,10 @@ fun GlassBlurPreferences(
                 label = stringResource(id = R.string.glass_blur_enable),
             ) {
                 val textureAdapter = prefs.glassTextureEnabled.getAdapter()
+
+                if (!isHokoStyle) {
+                    GlassWallpaperGroup(prefs)
+                }
 
                 PreferenceGroup(
                     heading = stringResource(id = R.string.style),
@@ -191,9 +203,6 @@ fun GlassBlurPreferences(
                             label = stringResource(id = R.string.glass_surface_wallpaper),
                             description = stringResource(id = R.string.glass_surface_wallpaper_description),
                         )
-                    }
-                    if (!isHokoStyle) {
-                        SmootherHomeBlurPreference()
                     }
                     ExpandAndShrink(visible = !isHokoStyle) {
                         ScrollAnchor(ScrollKeys.GLASS_SURFACE_DOCK, scrollState) {
@@ -293,18 +302,18 @@ fun GlassBlurPreferences(
 }
 
 /**
- * Offers wallpaper access when a wallpaper-backed blur surface is active. With it, the launcher
- * blurs the static wallpaper once itself (HomeBackdrop / blur-engine / HokoBlur fallback) instead
- * of the compositor blurring every frame.
+ * What glass needs from the wallpaper, shown only while something is missing. Without the
+ * compositor blur, launcher glass blurs its own copy of the wallpaper: a static one needs
+ * wallpaper access, and a live one a Shizuku capture. With the compositor, the copy is optional
+ * and only makes the home screen smoother (HomeBackdrop).
  */
 @Composable
-private fun SmootherHomeBlurPreference() {
-    val prefs = preferenceManager2()
+private fun GlassWallpaperGroup(prefs: PreferenceManager2) {
+    if (!isLauncherGlassSupported) return
     val context = LocalContext.current
-    // Without compositor blur (Android 10 and 11, or a device without window blur), the copy is
-    // the only way launcher glass can blur, so every launcher surface needs the access.
-    val noWindowBlur = remember { !HomeBackdrop.deviceHasWindowBlur(context) }
-    val needsWallpaper = listOfNotNull(
+    // Android 10 and 11, or a device without window blur.
+    val noWindowBlur = remember { !hasCompositorBlur() }
+    val launcherGlass = listOfNotNull(
         prefs.glassSurfaceSettings,
         prefs.glassSurfaceWallpaper,
         prefs.glassSurfaceDock,
@@ -317,30 +326,94 @@ private fun SmootherHomeBlurPreference() {
     val fileAccessManager = remember { FileAccessManager.getInstance(context) }
     val wallpaperAccess by fileAccessManager.wallpaperAccessState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }
+    var liveWallpaper by remember { mutableStateOf(isLiveWallpaper(refresh = true)) }
+    var shizukuRunning by remember { mutableStateOf(LiveWallpaperCapture.isShizukuRunning()) }
     LifecycleResumeEffect(Unit) {
         fileAccessManager.refresh()
+        liveWallpaper = isLiveWallpaper(refresh = true)
+        shizukuRunning = LiveWallpaperCapture.isShizukuRunning()
         onPauseOrDispose { }
     }
 
-    ExpandAndShrink(visible = needsWallpaper && wallpaperAccess == FileAccessState.Denied) {
-        ClickablePreference(
-            label = stringResource(
-                id = if (noWindowBlur) R.string.glass_wallpaper_access_label else R.string.glass_smoother_home_label,
-            ),
-            subtitle = stringResource(
-                id = if (noWindowBlur) {
-                    R.string.glass_wallpaper_access_required_description
-                } else {
-                    R.string.glass_smoother_home_description
-                },
-            ),
-            onClick = { showDialog = true },
-        )
+    val showCapture = launcherGlass && noWindowBlur && liveWallpaper
+    val showAccess = launcherGlass && wallpaperAccess == FileAccessState.Denied && !showCapture
+    ExpandAndShrink(visible = showCapture || showAccess) {
+        PreferenceGroup(heading = stringResource(id = R.string.wallpaper)) {
+            if (showCapture) {
+                LiveWallpaperCaptureSettings(prefs, shizukuRunning)
+            } else {
+                ClickablePreference(
+                    label = stringResource(
+                        id = if (noWindowBlur) R.string.glass_wallpaper_access_label else R.string.glass_smoother_home_label,
+                    ),
+                    subtitle = stringResource(
+                        id = if (noWindowBlur) {
+                            R.string.glass_wallpaper_access_required_description
+                        } else {
+                            R.string.glass_smoother_home_description
+                        },
+                    ),
+                    onClick = { showDialog = true },
+                )
+            }
+        }
     }
     if (showDialog) {
         WallpaperAccessPermissionDialog(
             onDismiss = { showDialog = false },
             onPermissionRequest = { fileAccessManager.refresh() },
+        )
+    }
+}
+
+/** The Shizuku capture of a live wallpaper, its frame rate, and why it's needed while it's off. */
+@Composable
+private fun LiveWallpaperCaptureSettings(prefs: PreferenceManager2, shizukuRunning: Boolean) {
+    val context = LocalContext.current
+    val capture = prefs.glassLiveWallpaperCapture.getAdapter()
+    val on = capture.state.value
+    ExpandAndShrink(visible = !on) {
+        WarningPreference(text = stringResource(id = R.string.glass_live_wallpaper_unsupported))
+    }
+    SwitchPreference(
+        checked = on,
+        onCheckedChange = { checked ->
+            when {
+                !checked -> {
+                    capture.onChange(false)
+                    LiveWallpaperCapture.disconnect()
+                }
+
+                LiveWallpaperCapture.hasPermission() -> capture.onChange(true)
+
+                // The result turns the setting on.
+                else -> LiveWallpaperCapture.requestPermission()
+            }
+        },
+        label = stringResource(id = R.string.glass_live_wallpaper_capture_label),
+        description = stringResource(
+            id = if (shizukuRunning || on) {
+                R.string.glass_live_wallpaper_capture_description
+            } else {
+                R.string.glass_live_wallpaper_capture_no_shizuku
+            },
+        ),
+        enabled = shizukuRunning || on,
+    )
+    // Frame by frame needs API 31; below it the capture runs twice a second.
+    ExpandAndShrink(visible = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val entries = remember {
+            listOf(
+                ListPreferenceEntry(0) { stringResource(id = R.string.glass_live_wallpaper_fps_display) },
+            ) + LiveWallpaperCapture.frameRateChoices(context).map { fps ->
+                ListPreferenceEntry(fps) { stringResource(id = R.string.glass_live_wallpaper_fps_value, fps) }
+            }
+        }
+        ListPreference(
+            adapter = prefs.glassLiveWallpaperFps.getAdapter(),
+            entries = entries,
+            // No description, so the row shows the chosen rate.
+            label = stringResource(id = R.string.glass_live_wallpaper_fps_label),
         )
     }
 }

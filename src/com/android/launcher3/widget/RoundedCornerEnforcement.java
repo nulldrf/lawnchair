@@ -30,6 +30,10 @@ import androidx.annotation.Nullable;
 import com.android.launcher3.R;
 
 import com.android.launcher3.Utilities;
+
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.preferences2.PreferenceManager2;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -70,6 +74,15 @@ public class RoundedCornerEnforcement {
      */
     public static boolean hasAppWidgetOptedOut(@NonNull View background) {
         return background.getId() == android.R.id.background && background.getClipToOutline();
+    }
+
+    /** LC-Note: Whether the user wants rounded corners to be enforced on app widgets. */
+    public static boolean isRoundedCornerEnabled(@NonNull Context context) {
+        if (!sRoundedCornerEnabled) {
+            return false;
+        }
+        PreferenceManager2 prefs = PreferenceManager2.getInstance(context);
+        return PreferenceCacheExtensionsKt.firstCached(prefs.getRoundedWidgets());
     }
 
     /**

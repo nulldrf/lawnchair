@@ -171,7 +171,7 @@ class LawnchairModelDelegate @Inject constructor(
             .launchIn(observerScope)
         prefs2.hiddenApps.get()
             .distinctUntilChanged()
-            .drop(1)
+            .drop(1) // Skip
             .onEach { MODEL_EXECUTOR.execute { syncPredictor() } }
             .launchIn(observerScope)
     }

@@ -613,7 +613,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mTouchHandler != null) mTouchHandler.endFastScrolling();
         if (mHeader != null && mHeader.getVisibility() == VISIBLE) mHeader.reset(animate);
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());
-        updateHeaderScroll(0);
+        // Reset the base recycler view after transitioning home.
+        int headerScrollOffset = mHeader != null
+                && PreferenceCacheExtensionsKt.firstCached(pref2.getRememberPosition())
+                ? mHeader.getCurrentRVScrollOffset() : 0;
+        if (mSearchUiManager.getEditText() != null && !isSearching()
+                && headerScrollOffset > 0 && headerScrollOffset <= mHeaderThreshold) {
+            float prog = Utilities.boundToRange(
+                    (float) headerScrollOffset / mHeaderThreshold, 0f, 1f);
+            mSearchUiManager.setBackgroundVisibility(true, 1 - prog);
+        }
+        updateHeaderScroll(headerScrollOffset);
         if (exitSearch) {
             MAIN_EXECUTOR.getHandler().post(mSearchUiManager::resetSearch);
         }

@@ -35,7 +35,6 @@ import kotlinx.coroutines.withContext
  * newly installed apps placed on the workspace while the deck is active.
  */
 class LawndeckManager(private val context: Context) {
-
     suspend fun enableLawndeck(
         onProgress: ((String) -> Unit)? = null,
     ) = withContext(Dispatchers.IO) {

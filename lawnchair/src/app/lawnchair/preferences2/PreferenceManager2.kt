@@ -1836,6 +1836,17 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    val glassLiveWallpaperCapture = preference(
+        key = booleanPreferencesKey(name = "glass_live_wallpaper_capture"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val glassLiveWallpaperFps = preference(
+        key = intPreferencesKey(name = "glass_live_wallpaper_fps"),
+        defaultValue = 0,
+    )
+
     val drawerListOrder = preference(
         key = stringPreferencesKey(name = "drawer_list_order"),
         defaultValue = "",

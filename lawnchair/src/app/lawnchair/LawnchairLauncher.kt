@@ -34,10 +34,13 @@ import android.widget.FrameLayout
 import android.window.SplashScreen
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairApp.Companion.showQuickstepWarningIfNecessary
 import app.lawnchair.animations.LawnchairAppTransitionController
+import app.lawnchair.blur.LiveWallpaperCapture
 import app.lawnchair.blur.canBlurLauncherSurfaces
+import app.lawnchair.blur.isLiveWallpaper
 import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
@@ -224,6 +227,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
 
+        LiveWallpaperCapture.addListener(liveCaptureListener)
         // Glass & blur: the launcher blurs the static wallpaper itself, see HomeBackdrop.
         homeBackdrop = HomeBackdrop.start(this, depthController.depthBlurRadiusPx)?.also { backdrop ->
             val backdropView = findViewById<HomeBackdropView>(R.id.home_backdrop)
@@ -672,12 +676,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         refreshPredictionContainersFromModel()
         // Wallpaper access may have been granted in settings since.
         homeBackdrop?.onResume()
-        // Below API 31 glass needs wallpaper access to blur at all, so the surfaces resolved
-        // without it are plain; resolve them again now that it's there.
-        if (!Utilities.ATLEAST_S && !glassBlurAtCreate && preferenceManager2.glassBlurEnabled.firstCached()) {
-            FileAccessManager.getInstance(this).refresh()
-            if (canBlurLauncherSurfaces()) recreateIfNotScheduled()
-        }
+        recheckGlassBlur()
 
         // Re-check system accent on every resume. On OEM devices (e.g. Samsung) the
         // OVERLAY_CHANGED broadcast is never fired for accent changes, so ThemeProvider
@@ -723,6 +722,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onPause() {
         onboardingLaunchedInCreate = false
         super.onPause()
+        homeBackdrop?.onPause()
         shakeGestureController.onPause()
         cancelFrozenRendererCheck()
     }
@@ -777,9 +777,28 @@ class LawnchairLauncher : QuickstepLauncher() {
         refreshPredictionContainersFromModel()
     }
 
+    /**
+     * Access, the wallpaper (live or static) or the Shizuku capture may have changed since this
+     * launcher was created, which decides whether glass can blur here: resolve the surfaces
+     * again when it flipped.
+     */
+    private fun recheckGlassBlur() {
+        if (!preferenceManager2.glassBlurEnabled.firstCached()) return
+        FileAccessManager.getInstance(this).refresh()
+        isLiveWallpaper(refresh = true)
+        if (canBlurLauncherSurfaces() != glassBlurAtCreate) recreateIfNotScheduled()
+    }
+
+    // Shizuku can come up after the launcher, or stop.
+    private val liveCaptureListener = Runnable {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) recheckGlassBlur()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         themeProvider.removeListener(colorSchemeChangeListener)
+        LiveWallpaperCapture.removeListener(liveCaptureListener)
+        // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()
         HomeBackdrop.stop(homeBackdrop)
         homeBackdrop = null

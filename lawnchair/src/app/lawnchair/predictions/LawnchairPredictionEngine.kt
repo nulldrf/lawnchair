@@ -37,7 +37,7 @@ class LawnchairPredictionEngine(
 
     /**
      * Compiles a ranked list of store keys into resolved [AppTarget] entries, filtering out
-     * excluded keys and unresolvable activities.
+     * excluded keys, apps that are hidden from the app drawer and unresolvable activities.
      *
      * @param ranked Store keys sorted by highest priority.
      * @param count Maximum number of targets to return.
@@ -287,6 +287,8 @@ class LawnchairPredictionEngine(
     private fun parseStoreKey(key: String): ParsedStoreKey? {
         val parts = PredictionAppKey.parse(key) ?: return null
         val user = resolveUserToken(parts.userToken) ?: return null
+        // Suggestions are also visible while the private space is locked.
+        if (userCache.getUserInfo(user).isPrivate) return null
         return ParsedStoreKey(parts.packageName, parts.className, user)
     }
 

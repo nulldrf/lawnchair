@@ -3,6 +3,7 @@ package app.lawnchair.ui.preferences.destinations
 import android.app.WallpaperManager
 import android.content.Intent
 import android.text.format.DateUtils
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -196,7 +197,8 @@ fun BackupAndRestorePreference(
                             )
                             result.onSuccess {
                                 Toast.makeText(context, R.string.backup_create_success, Toast.LENGTH_SHORT).show()
-                            }.onFailure {
+                            }.onFailure { t ->
+                                Log.e("BackupAndRestorePref", "Automatic backup failed", t)
                                 Toast.makeText(context, R.string.backup_create_error, Toast.LENGTH_SHORT).show()
                             }
                             runningNow = false

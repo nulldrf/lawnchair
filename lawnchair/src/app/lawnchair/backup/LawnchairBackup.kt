@@ -367,7 +367,10 @@ class LawnchairBackup(
             INCLUDE_WALLPAPER to R.string.backup_content_wallpaper,
         )
 
-        val AUTO_BACKUP_FILENAME_REGEX = Regex("""^Lawnchair_Backup_\d{8}_\d{6}.*\.lawnchairbackup$""")
+        val AUTO_BACKUP_FILENAME_REGEX = Regex(
+            """^Lawnchair_Backup_\d{8}_\d{6}.*\.lawnchairbackup(\.zip)?$""",
+            RegexOption.IGNORE_CASE,
+        )
 
         fun generateBackupFileName(): String {
             val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")

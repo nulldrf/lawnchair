@@ -158,10 +158,12 @@ class AutoBackupJobService : JobService() {
                 val treeDocId = DocumentsContract.getTreeDocumentId(directoryUri)
                 val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, treeDocId)
                 val fileName = LawnchairBackup.generateBackupFileName()
+                // Use octet-stream instead of application/zip so ExternalStorageProvider keeps
+                // the .lawnchairbackup extension instead of appending .zip.
                 val newFileUri = DocumentsContract.createDocument(
                     resolver,
                     parentDocUri,
-                    LawnchairBackup.MIME_TYPE,
+                    AUTO_BACKUP_MIME_TYPE,
                     fileName,
                 ) ?: error("Unable to create backup file in selected folder")
 
@@ -177,11 +179,13 @@ class AutoBackupJobService : JobService() {
                     throw t
                 }
 
+                val newDocId = runCatching { DocumentsContract.getDocumentId(newFileUri) }.getOrNull()
                 pruneOldBackups(
                     context = context,
                     directoryUri = directoryUri,
                     treeDocId = treeDocId,
                     maxBackups = maxBackups.coerceAtLeast(1),
+                    keepDocId = newDocId,
                 )
 
                 val prefs = PreferenceManager2.getInstance(context)
@@ -191,6 +195,8 @@ class AutoBackupJobService : JobService() {
                 newFileUri
             }
         }
+
+        private const val AUTO_BACKUP_MIME_TYPE = "application/octet-stream"
 
         private fun sanitizeContents(context: Context, requestedContents: Int): Int {
             if (!requestedContents.hasFlag(LawnchairBackup.INCLUDE_WALLPAPER)) {
@@ -212,36 +218,43 @@ class AutoBackupJobService : JobService() {
             directoryUri: Uri,
             treeDocId: String,
             maxBackups: Int,
+            keepDocId: String?,
         ) {
             val resolver = context.contentResolver
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(directoryUri, treeDocId)
             val backups = mutableListOf<Pair<String, String>>()
 
-            resolver.query(
-                childrenUri,
-                arrayOf(
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                ),
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                if (idIdx < 0 || nameIdx < 0) return@use
-                while (cursor.moveToNext()) {
-                    val docId = cursor.getString(idIdx) ?: continue
-                    val name = cursor.getString(nameIdx) ?: continue
-                    if (LawnchairBackup.AUTO_BACKUP_FILENAME_REGEX.matches(name)) {
-                        backups += name to docId
+            runCatching {
+                resolver.query(
+                    childrenUri,
+                    arrayOf(
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    ),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                    val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    if (idIdx < 0 || nameIdx < 0) return@use
+                    while (cursor.moveToNext()) {
+                        val docId = cursor.getString(idIdx) ?: continue
+                        val name = cursor.getString(nameIdx) ?: continue
+                        if (LawnchairBackup.AUTO_BACKUP_FILENAME_REGEX.matches(name)) {
+                            backups += name to docId
+                        }
                     }
                 }
+            }.onFailure { t ->
+                Log.w(TAG, "Failed to list backups for pruning", t)
+                return
             }
 
             backups
                 .sortedByDescending { it.first }
                 .drop(maxBackups)
+                .filter { (_, docId) -> keepDocId == null || docId != keepDocId }
                 .forEach { (name, docId) ->
                     val docUri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, docId)
                     runCatching {

@@ -246,7 +246,7 @@ fun SearchProviderPreferences(
                             .clip(RoundedCornerShape(OuterCorner))
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                             .clickable {
-                                msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                 showUnavailable = !showUnavailable
                             }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -279,7 +279,7 @@ fun SearchProviderPreferences(
                                     iconRes = provider.themedIcon,
                                     shape = segmentedItemShape(index, unavailableProviders.size),
                                     onDownloadClick = {
-                                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                         provider.launchOnAppMarket(context = context)
                                     },
                                 )
@@ -459,7 +459,7 @@ private fun AvailableProviderRow(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable {
-                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                         onEditCustom()
                     }
                     .padding(horizontal = 14.dp),
@@ -525,7 +525,7 @@ private fun ProviderModePill(
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable {
-                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     menuExpanded = true
                 }
                 .padding(start = 12.dp, end = 8.dp),
@@ -559,7 +559,7 @@ private fun ProviderModePill(
                 SelectableDropdownMenuItem(
                     selected = appSelected,
                     onClick = {
-                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                         menuExpanded = false
                         if (appInstalled) {
                             onSelectApp()
@@ -597,7 +597,7 @@ private fun ProviderModePill(
                 SelectableDropdownMenuItem(
                     selected = !appSelected,
                     onClick = {
-                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                         menuExpanded = false
                         onSelectWebsite()
                     },

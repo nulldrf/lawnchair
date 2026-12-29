@@ -30,7 +30,7 @@ fun rememberReorderHapticFeedback(): ReorderHapticFeedback {
                 mMSDLPlayerWrapper.playToken(
                     when (type) {
                         ReorderHapticFeedbackType.START -> MSDLToken.START
-                        ReorderHapticFeedbackType.MOVE -> MSDLToken.DRAG_INDICATOR_DISCRETE
+                        ReorderHapticFeedbackType.MOVE -> MSDLToken.DRAG_THRESHOLD_INDICATOR_LIMIT
                         ReorderHapticFeedbackType.END -> MSDLToken.STOP
                         ReorderHapticFeedbackType.CANCEL -> MSDLToken.CANCEL
                     },

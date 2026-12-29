@@ -149,15 +149,15 @@ fun CustomIconShapePreference(
                 iconShape = selectedIconShape,
                 selectedTarget = selectedTarget,
                 onSelectTarget = { corner ->
-                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     selectedTarget = if (selectedTarget == corner) CornerTarget.ALL else corner
                 },
                 onCopy = {
-                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     copyToClipboard(context = context, text = selectedIconShape.toString())
                 },
                 onPaste = {
-                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     getClipboardContent(context)?.let {
                         IconShape.CustomCornerBased.fromStringOrNull(it)
                     }?.let {
@@ -172,7 +172,7 @@ fun CustomIconShapePreference(
                 selectedTarget = selectedTarget,
                 onSelectTarget = { target ->
                     if (selectedTarget != target) {
-                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                         selectedTarget = target
                     }
                 },

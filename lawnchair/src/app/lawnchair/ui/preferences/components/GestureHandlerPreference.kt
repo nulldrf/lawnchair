@@ -97,7 +97,7 @@ fun GestureHandlerPreference(
                                 index = index,
                                 count = newOptions.size,
                                 onClick = {
-                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                     onSelect(option)
                                     bottomSheetHandler.hide()
                                 },

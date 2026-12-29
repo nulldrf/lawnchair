@@ -16,12 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.ui.preferences.components.colorpreference.staticColors
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
+import com.google.android.msdl.data.model.MSDLToken
 
 /**
  * Custom page:
@@ -42,6 +45,8 @@ fun CustomColorPicker(
     modifier: Modifier = Modifier,
     simple: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     var showCanvasDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -73,7 +78,10 @@ fun CustomColorPicker(
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
-                    onClick = { showCanvasDialog = true },
+                    onClick = {
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                        showCanvasDialog = true
+                    },
                 )
                 .padding(vertical = 8.dp),
             contentAlignment = Alignment.Center,

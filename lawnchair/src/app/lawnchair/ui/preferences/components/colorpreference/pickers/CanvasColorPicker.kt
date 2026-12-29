@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import app.lawnchair.ui.LawnchairDialog
 import app.lawnchair.ui.theme.Symbols
 import com.android.launcher3.R
+import com.android.launcher3.util.MSDLPlayerWrapper
+import com.google.android.msdl.data.model.MSDLToken
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -94,6 +96,7 @@ fun CanvasColorPickerDialog(
     }
 
     val context = LocalContext.current
+    val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
     val isCompactHeight = LocalConfiguration.current.screenHeightDp < 500
 
     val pickerArea: @Composable (Modifier) -> Unit = { pickerModifier ->
@@ -207,6 +210,7 @@ fun CanvasColorPickerDialog(
     val applyButton: @Composable () -> Unit = {
         Button(
             onClick = {
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                 onColorSelect(currentColor)
                 onDismiss()
             },
@@ -309,14 +313,28 @@ private fun HexInputRow(
                 .width(52.dp)
                 .semantics { contentDescription = hexInputLabel },
         )
-        IconButton(onClick = onCopy, modifier = Modifier.size(40.dp)) {
+        val context = LocalContext.current
+        val msdlPlayer = remember(context) { MSDLPlayerWrapper.INSTANCE.get(context) }
+        IconButton(
+            onClick = {
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                onCopy()
+            },
+            modifier = Modifier.size(40.dp),
+        ) {
             Icon(
                 imageVector = Symbols.ContentCopy,
                 contentDescription = stringResource(id = R.string.action_copy),
                 modifier = Modifier.size(16.dp),
             )
         }
-        IconButton(onClick = onPaste, modifier = Modifier.size(40.dp)) {
+        IconButton(
+            onClick = {
+                msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                onPaste()
+            },
+            modifier = Modifier.size(40.dp),
+        ) {
             Icon(
                 imageVector = Symbols.ContentPaste,
                 contentDescription = stringResource(id = R.string.action_paste),

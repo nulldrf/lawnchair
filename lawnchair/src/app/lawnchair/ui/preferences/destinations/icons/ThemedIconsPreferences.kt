@@ -603,7 +603,7 @@ private fun SegmentedThemedIconPackRow(
                                 enabled = item.enabled,
                                 trailingContent = item.endWidget,
                                 onClick = {
-                                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                     if (item.enabled) {
                                         themedIconPackAdapter.onChange(item.value)
                                         bottomSheetHandler.hide()

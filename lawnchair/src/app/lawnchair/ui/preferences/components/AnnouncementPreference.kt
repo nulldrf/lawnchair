@@ -207,7 +207,7 @@ private fun AnnouncementPreferenceItemContent(
 
     Surface(
         onClick = {
-            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
             val webpage = Uri.parse(url)
             val intent = Intent(Intent.ACTION_VIEW, webpage)
             if (intent.resolveActivity(context.packageManager) != null) {
@@ -248,7 +248,7 @@ private fun AnnouncementPreferenceItemContent(
             )
             IconButton(
                 onClick = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     onClose()
                 },
                 modifier = Modifier.size(36.dp),

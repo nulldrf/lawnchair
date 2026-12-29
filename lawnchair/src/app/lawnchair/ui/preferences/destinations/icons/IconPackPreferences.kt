@@ -247,7 +247,7 @@ fun IconPackPreferences(
     }
 
     fun applyAsPrimary(pack: IconPackInfo) {
-        msdlPlayer.playToken(MSDLToken.TAP_HIGH_EMPHASIS)
+        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
         val newApplied = listOf(pack) + localApplied.filterNot { it.packageName == pack.packageName }
         val newAvailable = localAvailable
             .filterNot { it.packageName == pack.packageName }

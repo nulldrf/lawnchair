@@ -66,7 +66,7 @@ fun AppDrawerFolderPreferenceItem(
             modifier = Modifier,
             hapticToken = null,
             onClick = {
-                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_HIGH_EMPHASIS)
+                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                 navController.navigate(route = AppDrawerFolder)
             },
         )

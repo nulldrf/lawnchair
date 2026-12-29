@@ -83,7 +83,7 @@ fun <T> ReorderablePreferenceGroup(
                     }
                 },
                 onMove = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.DRAG_INDICATOR_DISCRETE)
+                    mMSDLPlayerWrapper.playToken(MSDLToken.DRAG_THRESHOLD_INDICATOR_LIMIT)
                 },
             ) { index, item, isDragging ->
                 key(item.hashCode()) {

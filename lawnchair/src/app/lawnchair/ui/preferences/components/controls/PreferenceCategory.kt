@@ -103,7 +103,7 @@ fun PreferenceCategory(
         endWidget = endWidget,
         shapes = shapes,
         onClick = {
-            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
             onNavigate()
         },
     )

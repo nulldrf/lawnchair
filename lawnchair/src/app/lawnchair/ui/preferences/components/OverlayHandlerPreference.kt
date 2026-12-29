@@ -81,7 +81,7 @@ fun OverlayHandlerPreference(
                                 index = index,
                                 count = overlayOptions.size,
                                 onClick = {
-                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                     onSelect(option)
                                     bottomSheetHandler.hide()
                                 },
@@ -154,7 +154,7 @@ fun AppOpenAnimationPreference(
                                 index = index,
                                 count = appOpenAnimationOptions.size,
                                 onClick = {
-                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                                     onSelect(option)
                                     bottomSheetHandler.hide()
                                 },

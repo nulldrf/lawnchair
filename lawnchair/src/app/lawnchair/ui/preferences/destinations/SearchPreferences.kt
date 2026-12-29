@@ -50,7 +50,7 @@ fun SearchBarPreference(
                 modifier = modifier,
                 hapticToken = null,
             ) {
-                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_HIGH_EMPHASIS)
+                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                 navController.navigate(route = Search(id))
             }
         }

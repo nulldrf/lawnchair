@@ -87,7 +87,7 @@ fun <T> DropdownPreference(
                 SelectableDropdownMenuItem(
                     selected = value == currentValue,
                     onClick = {
-                        msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                         expanded = false
                         onValueChange(value)
                     },

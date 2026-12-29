@@ -47,7 +47,7 @@ fun ClickablePreference(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
-    hapticToken: MSDLToken? = MSDLToken.TAP_LOW_EMPHASIS,
+    hapticToken: MSDLToken? = MSDLToken.TAP_MEDIUM_EMPHASIS,
     onClick: () -> Unit,
 ) {
     val bottomSheetHandler = bottomSheetHandler

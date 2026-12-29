@@ -331,7 +331,7 @@ fun FontSelection(
                     customCount = customFonts.size,
                     onFilterSelect = { filter ->
                         activeFilter = filter
-                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     },
                     modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                 )
@@ -918,7 +918,7 @@ private fun VariantModePill(
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable {
-                    msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     menuExpanded = true
                 }
                 .padding(start = 12.dp, end = 8.dp),
@@ -959,7 +959,7 @@ private fun VariantModePill(
                     SelectableDropdownMenuItem(
                         selected = isSelected,
                         onClick = {
-                            msdlPlayer.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                            msdlPlayer.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                             adapter.onChange(font)
                             menuExpanded = false
                         },

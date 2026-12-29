@@ -64,6 +64,7 @@ import app.lawnchair.ui.LawnchairAlertDialog
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
+import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.theme.Symbols
 import app.lawnchair.ui.util.LocalBottomSheetHandler
@@ -173,10 +174,7 @@ fun SearchProviderPreferences(
         label = stringResource(R.string.search_provider),
         modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        Column {
             // Search providers
             ProviderCategoryGroup(
                 heading = stringResource(R.string.search_provider_category_search),
@@ -238,6 +236,7 @@ fun SearchProviderPreferences(
                 )
 
                 Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
@@ -309,14 +308,10 @@ private fun ProviderCategoryGroup(
     customUrl: String = "",
     onEditCustom: () -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = heading,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
+    Column {
+        PreferenceGroupHeading(heading)
         Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             providers.forEachIndexed { index, provider ->

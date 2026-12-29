@@ -91,6 +91,7 @@ import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.controls.ResetActionButton
+import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.theme.Symbols
@@ -397,12 +398,7 @@ private fun LazyListScope.fontSectionItems(
     onDeleteFactory: ((FontCache.Family) -> (() -> Unit))? = null,
 ) {
     item(key = "heading_$sectionKey", contentType = ContentType.HEADING) {
-        Text(
-            text = heading,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-        )
+        PreferenceGroupHeading(heading)
     }
     itemsIndexed(
         items = families,

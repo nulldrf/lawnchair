@@ -2,6 +2,8 @@ package app.lawnchair.ui.preferences.components.search
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +32,10 @@ import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.OnPermissionRefreshEffect
 import app.lawnchair.util.rememberRuntimePermissionState
 import com.android.launcher3.R
+import com.android.launcher3.pm.UserCache
+import com.android.launcher3.util.Executors.MODEL_EXECUTOR
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DrawerSearchPreference(
@@ -41,6 +47,11 @@ fun DrawerSearchPreference(
 
     val showDrawerSearchBar = !prefs2.hideAppDrawerSearchBar.getAdapter()
     val hiddenApps = prefs2.hiddenApps.getAdapter().state.value
+    val hasPrivateSpace by produceState(initialValue = false) {
+        val userCache = UserCache.INSTANCE.get(context)
+        // The cache is filled on this executor, which may not have happened yet
+        value = withContext(MODEL_EXECUTOR.asCoroutineDispatcher()) { userCache.hasPrivateSpace() }
+    }
 
     MainSwitchPreference(
         adapter = showDrawerSearchBar,
@@ -52,6 +63,12 @@ fun DrawerSearchPreference(
                 ScrollAnchor(ScrollKeys.DS_HIDDEN_APPS, scrollState) {
                     HiddenAppsInSearchPreference()
                 }
+            }
+            if (hasPrivateSpace) {
+                SwitchPreference(
+                    adapter = prefs2.hidePrivateSpaceInSearch.getAdapter(),
+                    label = stringResource(id = R.string.hide_private_space_in_search_results),
+                )
             }
             ScrollAnchor(ScrollKeys.DS_AUTO_KEYBOARD, scrollState) {
                 SwitchPreference(
@@ -108,6 +125,8 @@ fun DrawerSearchPreference(
         }
     }
 }
+
+private fun UserCache.hasPrivateSpace() = userProfiles.any { getUserInfo(it).isPrivate }
 
 @Composable
 private fun ASISearchSettings(

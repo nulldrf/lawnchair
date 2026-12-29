@@ -837,7 +837,7 @@ private constructor(
          * Starts a backdrop for [launcher], replacing any previous one, when something uses it:
          * a glass surface over the home wallpaper, or the depth blur behind the drawer, folders
          * and widget picker. [depthRadiusPx] is that depth blur's radius, 0 when there is none.
-         * The depth blur exists with Glass & blur off too; the backdrop then draws it faster.
+         * The depth blur is Glass & blur's drawer surface, so there is none with it off.
          */
         @JvmStatic
         fun start(launcher: Context, depthRadiusPx: Int): HomeBackdrop? {

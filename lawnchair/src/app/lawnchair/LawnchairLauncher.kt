@@ -63,7 +63,7 @@ import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.LawnchairShortcut
 import app.lawnchair.ui.popup.WallpaperCarouselView
 import app.lawnchair.util.FileAccessManager
-import app.lawnchair.util.getThemedIconPacksInstalled
+import app.lawnchair.util.restartLauncher
 import app.lawnchair.util.unsafeLazy
 import app.lawnchair.views.HomeBackdropView
 import app.lawnchair.views.LawnchairFloatingSurfaceView
@@ -155,7 +155,9 @@ class LawnchairLauncher : QuickstepLauncher() {
                 is BackgroundAppState,
                 is OverviewState,
                 is AllAppsState,
-                -> LawnchairApp.instance.restoreClockInStatusBar()
+                -> {
+                    lawnchairApp?.restoreClockInStatusBar()
+                }
 
                 else -> workspace.updateStatusbarClock()
             }
@@ -273,7 +275,8 @@ class LawnchairLauncher : QuickstepLauncher() {
                     addStateListener(statusBarClockListener)
                 } else {
                     removeStateListener(statusBarClockListener)
-                    LawnchairApp.instance.restoreClockInStatusBar()
+                    // Make sure status bar clock is restored when the preference is toggled off
+                    lawnchairApp?.restoreClockInStatusBar()
                 }
             }
         }.launchIn(scope = lifecycleScope)
@@ -333,11 +336,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         WallpaperService.INSTANCE.get(this).ensureInitialized()
         themeProvider.addListener(colorSchemeChangeListener)
 
-        if (preferenceManager2.themedIcons.firstCached() &&
-            packageManager.getThemedIconPacksInstalled(this).isEmpty()
-        ) {
-            preferenceManager2.themedIcons.setCached(false)
-        }
+        colorScheme = themeProvider.colorScheme
 
         showQuickstepWarningIfNecessary()
         reloadIconsIfNeeded()
@@ -1090,7 +1089,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     private fun restartIfPending() {
         when {
-            sRestartFlags and FLAG_RESTART != 0 -> lawnchairApp.restart(false)
+            sRestartFlags and FLAG_RESTART != 0 -> restartLauncher(this)
 
             sRestartFlags and FLAG_RECREATE != 0 -> {
                 sRestartFlags = 0

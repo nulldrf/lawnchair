@@ -1061,7 +1061,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             return false;
         }
 
-        if (Utilities.ATLEAST_U) getOnBackAnimationCallback().onBackInvoked();
+        if (!Utilities.ATLEAST_U) {
+            return false;
+        }
+
+        getOnBackAnimationCallback().onBackInvoked();
         return true;
     }
 

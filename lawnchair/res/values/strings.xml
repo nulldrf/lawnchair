@@ -1021,7 +1021,7 @@
 
     <string name="wallpaper_scrolling_label">Scroll wallpaper</string>
     <string name="wallpaper_depth_effect_label">Wallpaper depth effect</string>
-    <string name="wallpaper_depth_effect_description">Zoom and blur the wallpaper when moving between areas of the launcher, like the app drawer and recents</string>
+    <string name="wallpaper_depth_effect_description">Zoom the wallpaper when moving between areas of the launcher, like the app drawer and recents</string>
     <string name="show_sys_ui_scrim">Top shadow</string>
 
     <string name="infinite_scrolling_label">Infinite scrolling</string>
@@ -1298,6 +1298,7 @@
 
     <string name="show_hidden_apps_in_search_results">Show hidden apps in search results</string>
     <string name="hidden_apps_show_name_typed">If full name is typed</string>
+    <string name="hide_private_space_in_search_results">Hide private space apps in search results</string>
 
     <string name="allapps_web_suggestion_provider_label">Web suggestion provider</string>
     <string name="allapps_use_web_suggestion_icon_label">Show the web suggestion provider icon in the search bar</string>

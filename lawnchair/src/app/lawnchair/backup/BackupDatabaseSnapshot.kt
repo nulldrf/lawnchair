@@ -17,12 +17,14 @@ internal object BackupDatabaseSnapshot {
         SQLiteDatabase.deleteDatabase(destination)
         try {
             readSnapshot(source) { input ->
-                val schema = mutableListOf<Pair<String, String>>()
-                val tables = mutableListOf<String>()
+                val tableSchema = mutableListOf<Pair<String, String>>()
+                val otherSchema = mutableListOf<String>()
                 input.rawQuery(
                     """
                     SELECT type, name, sql FROM sqlite_master
-                    WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'
+                    WHERE sql IS NOT NULL
+                      AND name NOT LIKE 'sqlite_%'
+                      AND name != 'android_metadata'
                     ORDER BY CASE type
                         WHEN 'table' THEN 0
                         WHEN 'index' THEN 1
@@ -38,17 +40,22 @@ internal object BackupDatabaseSnapshot {
                         val name = cursor.getString(1)
                         val sql = cursor.getString(2)
                         if (type == "table") {
-                            tables += name
+                            tableSchema += name to sql
+                        } else {
+                            otherSchema += sql
                         }
-                        schema += name to sql
                     }
                 }
 
-                SQLiteDatabase.openOrCreateDatabase(destination, null).use { output ->
+                SQLiteDatabase.openDatabase(
+                    destination.path,
+                    null,
+                    SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+                ).use { output ->
                     output.beginTransaction()
                     try {
-                        schema.filter { it.first in tables }.forEach { (_, sql) -> output.execSQL(sql) }
-                        tables.forEach { name ->
+                        tableSchema.forEach { (_, sql) -> output.execSQL(sql) }
+                        tableSchema.forEach { (name, _) ->
                             val quotedName = quoteIdentifier(name)
                             input.rawQuery("SELECT * FROM $quotedName", null).use { cursor ->
                                 while (cursor.moveToNext()) {
@@ -58,22 +65,15 @@ internal object BackupDatabaseSnapshot {
                                 }
                             }
                         }
-                        schema.filter { it.first !in tables }.forEach { (_, sql) -> output.execSQL(sql) }
+                        otherSchema.forEach { sql -> output.execSQL(sql) }
                         input.rawQuery("SELECT name FROM sqlite_master WHERE name = 'sqlite_sequence'", null).use { sequence ->
-                            if (sequence.moveToFirst()) {
-                                output.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'", null).use { outCheck ->
-                                    if (outCheck.moveToFirst()) {
-                                        // sqlite_sequence exists automatically when AUTOINCREMENT tables are populated.
-                                    }
-                                }
-                                if (hasTable(output, "sqlite_sequence")) {
-                                    output.delete("sqlite_sequence", null, null)
-                                    input.rawQuery("SELECT * FROM sqlite_sequence", null).use { cursor ->
-                                        while (cursor.moveToNext()) {
-                                            val values = ContentValues()
-                                            copyRow(cursor, values)
-                                            output.insertOrThrow("sqlite_sequence", null, values)
-                                        }
+                            if (sequence.moveToFirst() && hasTable(output, "sqlite_sequence")) {
+                                output.delete("sqlite_sequence", null, null)
+                                input.rawQuery("SELECT * FROM sqlite_sequence", null).use { cursor ->
+                                    while (cursor.moveToNext()) {
+                                        val values = ContentValues()
+                                        copyRow(cursor, values)
+                                        output.insertOrThrow("sqlite_sequence", null, values)
                                     }
                                 }
                             }
@@ -92,9 +92,14 @@ internal object BackupDatabaseSnapshot {
     }
 
     internal fun <T> readSnapshot(source: File, read: (SQLiteDatabase) -> T): T {
+        val hasWal = File("${source.path}-wal").exists()
         val readOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
-        val flags = (if (readOnly) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE) or
+        var flags = (if (readOnly) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE) or
             SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        if (hasWal && !readOnly) {
+            // Keep WAL mode so SQLite does not try PRAGMA journal_mode=TRUNCATE on a live Room DB.
+            flags = flags or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING
+        }
         return SQLiteDatabase.openDatabase(source.path, null, flags).use { input ->
             if (readOnly) {
                 input.beginTransactionReadOnly()

@@ -3,7 +3,9 @@ package app.lawnchair.ui.preferences.destinations
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -277,18 +279,20 @@ fun FolderEditSheet(
                 isError = textFieldValue.text.isEmpty(),
             )
             if (!hideAppPicker) {
-                ClickablePreference(
-                    label = stringResource(R.string.folder_manage_apps),
-                    subtitle = resources.getQuantityString(
-                        R.plurals.apps_count,
-                        itemCount,
-                        itemCount,
-                    ),
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp),
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                Spacer(modifier = Modifier.height(12.dp))
+                PreferenceGroup(
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
-                    onNavigate(folderId)
+                    ClickablePreference(
+                        label = stringResource(R.string.folder_manage_apps),
+                        subtitle = resources.getQuantityString(
+                            R.plurals.apps_count,
+                            itemCount,
+                            itemCount,
+                        ),
+                    ) {
+                        onNavigate(folderId)
+                    }
                 }
             }
         }
@@ -344,5 +348,10 @@ fun FolderItem(
             onItemClick(folderEntry)
         },
         interactionSource = interactionSource,
+        colors = ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            draggedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+        ),
     )
 }

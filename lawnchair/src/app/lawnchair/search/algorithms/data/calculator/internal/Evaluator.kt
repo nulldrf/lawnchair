@@ -1,5 +1,6 @@
 package app.lawnchair.search.algorithms.data.calculator.internal
 
+import android.os.Build
 import app.lawnchair.search.algorithms.data.calculator.ExpressionException
 import app.lawnchair.search.algorithms.data.calculator.internal.TokenType.AMP_AMP
 import app.lawnchair.search.algorithms.data.calculator.internal.TokenType.BAR_BAR
@@ -21,6 +22,7 @@ import java.math.MathContext
 import java.math.RoundingMode
 import java.util.Locale
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 internal class Evaluator : ExprVisitor<BigDecimal> {
     internal var mathContext: MathContext = MathContext.DECIMAL128
@@ -43,6 +45,8 @@ internal class Evaluator : ExprVisitor<BigDecimal> {
 
         return this
     }
+
+    fun functionNames(): Set<String> = functions.keys.toSet()
 
     fun eval(expr: Expr): BigDecimal {
         return expr.accept(this)
@@ -115,7 +119,14 @@ internal class Evaluator : ExprVisitor<BigDecimal> {
             }
 
             SQUARE_ROOT -> {
-                right.pow(BigDecimal(0.5))
+                if (right.signum() < 0) {
+                    throw ExpressionException("Square root of negative number")
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    right.sqrt(mathContext)
+                } else {
+                    BigDecimal.valueOf(sqrt(right.toDouble()))
+                }
             }
 
             else -> throw ExpressionException("Invalid unary operator")
@@ -178,7 +189,11 @@ internal class Evaluator : ExprVisitor<BigDecimal> {
         val remainderOfRight = right.remainder(BigDecimal.ONE)
         val n2IntPart = right.subtract(remainderOfRight)
         val intPow = pow(n2IntPart.intValueExact(), mathContext)
-        val doublePow = BigDecimal(toDouble().pow(remainderOfRight.toDouble()))
+        val fracDouble = toDouble().pow(remainderOfRight.toDouble())
+        if (!fracDouble.isFinite()) {
+            throw ExpressionException("Result is not finite")
+        }
+        val doublePow = BigDecimal.valueOf(fracDouble)
 
         var result = intPow.multiply(doublePow, mathContext)
         if (signOfRight == -1) {

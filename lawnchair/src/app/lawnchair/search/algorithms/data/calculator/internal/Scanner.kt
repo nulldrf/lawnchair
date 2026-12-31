@@ -24,6 +24,7 @@ import app.lawnchair.search.algorithms.data.calculator.internal.TokenType.SLASH
 import app.lawnchair.search.algorithms.data.calculator.internal.TokenType.SQUARE_ROOT
 import app.lawnchair.search.algorithms.data.calculator.internal.TokenType.STAR
 import java.math.MathContext
+import java.util.Locale
 
 private fun invalidToken(c: Char) {
     throw ExpressionException("Invalid token '$c'")
@@ -32,6 +33,7 @@ private fun invalidToken(c: Char) {
 internal class Scanner(
     private val source: String,
     private val mathContext: MathContext,
+    private val knownFunctions: Set<String> = emptySet(),
 ) {
 
     private val tokens: MutableList<Token> = mutableListOf()
@@ -43,8 +45,30 @@ internal class Scanner(
             scanToken()
         }
 
-        tokens.add(Token(EOF, "", null))
-        return tokens
+        val withImplicitMul = insertImplicitMultiplication(tokens)
+        return withImplicitMul + Token(EOF, "", null)
+    }
+
+    private fun insertImplicitMultiplication(rawTokens: List<Token>): List<Token> {
+        if (rawTokens.size < 2) return rawTokens
+        val result = ArrayList<Token>(rawTokens.size + 4)
+        for (i in rawTokens.indices) {
+            val curr = rawTokens[i]
+            if (i > 0) {
+                val prev = rawTokens[i - 1]
+                val needsMul = when (prev.type) {
+                    NUMBER -> curr.type == LEFT_PAREN || curr.type == IDENTIFIER || curr.type == SQUARE_ROOT
+                    RIGHT_PAREN -> curr.type == LEFT_PAREN || curr.type == NUMBER || curr.type == IDENTIFIER || curr.type == SQUARE_ROOT
+                    IDENTIFIER -> curr.type == LEFT_PAREN && prev.lexeme.lowercase(Locale.ROOT) !in knownFunctions
+                    else -> false
+                }
+                if (needsMul) {
+                    result.add(Token(STAR, "*", null))
+                }
+            }
+            result.add(curr)
+        }
+        return result
     }
 
     private fun isAtEnd(): Boolean {
@@ -63,17 +87,19 @@ internal class Scanner(
 
             '+' -> addToken(PLUS)
 
-            '-' -> addToken(MINUS)
+            '-', '−', '–', '—' -> addToken(MINUS)
 
-            '*' -> addToken(STAR)
+            '*', '×', '✕', '✖', '⋅', '∙' -> addToken(STAR)
 
-            '/' -> addToken(SLASH)
+            '/', '÷' -> addToken(SLASH)
 
             '%' -> addToken(MODULO)
 
             '^' -> addToken(EXPONENT)
 
             '√' -> addToken(SQUARE_ROOT)
+
+            'π' -> tokens.add(Token(IDENTIFIER, "pi", null))
 
             '=' -> if (match('=')) addToken(EQUAL_EQUAL) else addToken(ASSIGN)
 

@@ -1,5 +1,6 @@
 package app.lawnchair.search.algorithms.data.calculator
 
+import android.os.Build
 import app.lawnchair.search.algorithms.data.calculator.internal.Evaluator
 import app.lawnchair.search.algorithms.data.calculator.internal.Expr
 import app.lawnchair.search.algorithms.data.calculator.internal.Function
@@ -9,6 +10,13 @@ import app.lawnchair.search.algorithms.data.calculator.internal.Token
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
 
 class ExpressionException(message: String) : RuntimeException(message)
 
@@ -96,6 +104,9 @@ class Expressions {
         }
 
         evaluator.addFunction("if") { arguments ->
+            if (arguments.size != 3) {
+                throw ExpressionException("if requires three arguments")
+            }
             val condition = arguments[0]
             val thenValue = arguments[1]
             val elseValue = arguments[2]
@@ -106,6 +117,78 @@ class Expressions {
                 elseValue
             }
         }
+
+        evaluator.addFunction("sqrt") { arguments ->
+            if (arguments.size != 1) {
+                throw ExpressionException("sqrt requires one argument")
+            }
+            val value = arguments.first()
+            if (value.signum() < 0) {
+                throw ExpressionException("Square root of negative number")
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                value.sqrt(evaluator.mathContext)
+            } else {
+                BigDecimal.valueOf(sqrt(value.toDouble()))
+            }
+        }
+
+        evaluator.addFunction("sin") { arguments ->
+            if (arguments.size != 1) {
+                throw ExpressionException("sin requires one argument")
+            }
+            finiteBigDecimal(sin(arguments.first().toDouble()))
+        }
+
+        evaluator.addFunction("cos") { arguments ->
+            if (arguments.size != 1) {
+                throw ExpressionException("cos requires one argument")
+            }
+            finiteBigDecimal(cos(arguments.first().toDouble()))
+        }
+
+        evaluator.addFunction("tan") { arguments ->
+            if (arguments.size != 1) {
+                throw ExpressionException("tan requires one argument")
+            }
+            finiteBigDecimal(tan(arguments.first().toDouble()))
+        }
+
+        evaluator.addFunction("log") { arguments ->
+            if (arguments.size != 1) {
+                throw ExpressionException("log requires one argument")
+            }
+            val value = arguments.first()
+            if (value.signum() <= 0) {
+                throw ExpressionException("log requires a positive argument")
+            }
+            finiteBigDecimal(log10(value.toDouble()))
+        }
+
+        evaluator.addFunction("ln") { arguments ->
+            if (arguments.size != 1) {
+                throw ExpressionException("ln requires one argument")
+            }
+            val value = arguments.first()
+            if (value.signum() <= 0) {
+                throw ExpressionException("ln requires a positive argument")
+            }
+            finiteBigDecimal(ln(value.toDouble()))
+        }
+
+        evaluator.addFunction("pow") { arguments ->
+            if (arguments.size != 2) {
+                throw ExpressionException("pow requires two arguments")
+            }
+            finiteBigDecimal(arguments[0].toDouble().pow(arguments[1].toDouble()))
+        }
+    }
+
+    private fun finiteBigDecimal(value: Double): BigDecimal {
+        if (!value.isFinite()) {
+            throw ExpressionException("Result is not finite")
+        }
+        return BigDecimal.valueOf(value)
     }
 
     val precision: Int
@@ -191,6 +274,6 @@ class Expressions {
     }
 
     private fun scan(expression: String): List<Token> {
-        return Scanner(expression, evaluator.mathContext).scanTokens()
+        return Scanner(expression, evaluator.mathContext, evaluator.functionNames()).scanTokens()
     }
 }

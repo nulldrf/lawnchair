@@ -23,6 +23,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(57.sp),
@@ -50,6 +51,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(45.sp),
@@ -77,6 +79,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(36.sp),
@@ -192,6 +195,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(32.sp),
@@ -219,6 +223,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(28.sp),
@@ -246,6 +251,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(24.sp),
@@ -360,6 +366,8 @@ object GoogleSansFlex {
                 Font(
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
+                        FontVariation.weight(FontWeight.Medium.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(22.sp),
@@ -387,6 +395,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Medium.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(16.sp),
@@ -414,6 +423,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Medium.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(14.sp),
@@ -529,6 +539,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(16.sp),
@@ -556,6 +567,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(14.sp),
@@ -583,6 +595,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Normal.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(12.sp),
@@ -698,6 +711,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Medium.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(11.sp),
@@ -725,6 +739,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Medium.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(12.sp),
@@ -752,6 +767,7 @@ object GoogleSansFlex {
                     R.font.googlesansflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(FontWeight.Medium.weight),
+                        ExtendedFontVariation.round(100),
                         FontVariation.width(100f),
                         FontVariation.grade(0),
                         FontVariation.opticalSizing(14.sp),

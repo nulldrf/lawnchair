@@ -1316,7 +1316,7 @@ private fun SearchOverlay(
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_back),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.a11y_navigate_up),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -1326,7 +1326,7 @@ private fun SearchOverlay(
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
                                 imageVector = Symbols.Close,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.search_input_action_clear_results),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

@@ -51,10 +51,11 @@ class BaselineProfileGenerator {
             maxIterations = 6,
             stableIterations = 2,
         ) {
-            // Profile LawnchairLauncher cold start, home screen long-press popup,
-            // app drawer, app long-press popup, Customize bottom sheet, and SelectIcon.
+            // Profile LawnchairLauncher cold start, first-run onboarding flow,
+            // home screen long-press popup, app drawer, Customize sheet, and SelectIcon.
             pressHome()
             startActivityAndWait()
+            completeOnboardingIfShown()
             exerciseHomeLongPressPopup()
             swipeUpAppDrawer()
 
@@ -109,6 +110,40 @@ class BaselineProfileGenerator {
                 openSettingsDeepLink(path)
                 scrollCurrentScreen()
             }
+        }
+    }
+
+    private fun MacrobenchmarkScope.completeOnboardingIfShown() {
+        // Wait for the splash overlay (60ms hold + 400ms zoom/fade) and "Get started" button.
+        // Returns immediately on iterations where onboarding was already completed.
+        if (!device.wait(Until.hasObject(By.text("Get started")), 2_500)) return
+        settleTransition()
+
+        // Step 1: Hello -> DefaultHome
+        if (!clickTextIfPresent("Get started", timeoutMs = 1_500)) return
+        settleTransition()
+
+        // Step 2: DefaultHome -> SetupLayout ("Skip" when not default, "Next" if already default)
+        if (!clickTextIfPresent("Skip", timeoutMs = 2_000)) {
+            clickTextIfPresent("Next", timeoutMs = 1_000)
+        }
+        settleTransition()
+
+        // Step 3: SetupLayout ("Start fresh" selected by default) -> Features
+        clickTextIfPresent("Next", timeoutMs = 2_000)
+        settleTransition()
+
+        // Step 4: Features -> scroll to profile permission rows, then "Continue" / "Not now"
+        scrollCurrentScreen()
+        if (!clickTextIfPresent("Continue", timeoutMs = 2_000)) {
+            clickTextIfPresent("Not now", timeoutMs = 1_000)
+        }
+        settleTransition()
+
+        // If Lawnchair is default, Continue enters Loading -> AllSet; wait and dismiss cleanly.
+        if (device.wait(Until.hasObject(By.text("All set!")), 2_000)) {
+            device.pressBack()
+            settleTransition()
         }
     }
 

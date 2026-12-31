@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Pasadya</string>
+    <string name="smartspace_capitalization_default">Default</string>
+    <string name="smartspace_capitalization_titlecase">Title Case</string>
+    <string name="smartspace_capitalization_uppercase">Malalaking Titik</string>
+    <string name="smartspace_capitalization_lowercase">Maliliit na Titik</string>
+    <string name="smartspace_custom_date_header">Pasadyang petsa</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Locale</string>
+    <string name="smartspace_datetime_custom_capitalization">Capitalization</string>
+    <string name="smartspace_custom_datetime_preview">Preview: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Babalik sa Gregorian dahil hindi wasto ang format</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Mga awtomatikong backup</string>
+    <string name="auto_backup_folder">Folder ng backup</string>
+    <string name="auto_backup_folder_not_set">Hindi nakatakda</string>
+    <string name="auto_backup_frequency">Dalas ng backup</string>
+    <string name="auto_backup_frequency_off">Naka-off</string>
+    <string name="auto_backup_frequency_6h">Tuwing 6 na oras</string>
+    <string name="auto_backup_frequency_12h">Tuwing 12 oras</string>
+    <string name="auto_backup_frequency_24h">Araw-araw</string>
+    <string name="auto_backup_frequency_48h">Tuwing 2 araw</string>
+    <string name="auto_backup_frequency_168h">Lingguhan</string>
+    <string name="auto_backup_max_files">Pinakamaraming backup na itatabi</string>
+    <string name="auto_backup_now">Mag-backup ngayon</string>
+    <string name="auto_backup_last_never">Huling backup: wala pa</string>
+    <string name="auto_backup_last_time">Huling backup: %1$s</string>
+    <string name="auto_backup_running">Gumagawa ng backup…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Itago ang mga shortcut badge</string>
+    <string name="hide_shortcut_badges_description">Alisin ang badge ng parent app sa mga icon ng shortcut</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Kailangan ng Android 12 o mas bago para sa real-time na glass surface. Gumagamit ng HokoBlur fallback ang app drawer, background ng mga setting, at wallpaper ng home sa device na ito.</string>
+    <string name="glass_blur_style_hoko_note">Mabilis na static wallpaper blur para sa app drawer, background ng mga setting, at wallpaper ng home</string>
+    <string name="glass_texture_label">Texture</string>
+    <string name="glass_surfaces_label">Mga surface</string>
+    <string name="glass_surface_settings">Background ng mga setting</string>
+    <string name="glass_surface_settings_description">Pinapalabo ang wallpaper sa likod ng mga setting ng Lawnchair</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Aangepast</string>
+    <string name="smartspace_capitalization_default">Standaard</string>
+    <string name="smartspace_capitalization_titlecase">Hoofdletter per woord</string>
+    <string name="smartspace_capitalization_uppercase">Hoofdletters</string>
+    <string name="smartspace_capitalization_lowercase">Kleine letters</string>
+    <string name="smartspace_custom_date_header">Aangepaste datum</string>
+    <string name="smartspace_datetime_custom_format">Indeling</string>
+    <string name="smartspace_datetime_custom_locale">Taal en regio</string>
+    <string name="smartspace_datetime_custom_capitalization">Hoofdlettergebruik</string>
+    <string name="smartspace_custom_datetime_preview">Voorbeeld: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Valt terug op Gregoriaans omdat de indeling ongeldig is</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatische back-ups</string>
+    <string name="auto_backup_folder">Back-upmap</string>
+    <string name="auto_backup_folder_not_set">Niet ingesteld</string>
+    <string name="auto_backup_frequency">Back-upfrequentie</string>
+    <string name="auto_backup_frequency_off">Uit</string>
+    <string name="auto_backup_frequency_6h">Elke 6 uur</string>
+    <string name="auto_backup_frequency_12h">Elke 12 uur</string>
+    <string name="auto_backup_frequency_24h">Dagelijks</string>
+    <string name="auto_backup_frequency_48h">Elke 2 dagen</string>
+    <string name="auto_backup_frequency_168h">Wekelijks</string>
+    <string name="auto_backup_max_files">Maximum aantal te bewaren back-ups</string>
+    <string name="auto_backup_now">Nu back-up maken</string>
+    <string name="auto_backup_last_never">Laatste back-up: nooit</string>
+    <string name="auto_backup_last_time">Laatste back-up: %1$s</string>
+    <string name="auto_backup_running">Back-up maken…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Snelkoppelingsbadges verbergen</string>
+    <string name="hide_shortcut_badges_description">Verwijder de badge van de bovenliggende app van snelkoppelingsiconen</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Realtime glasoppervlakken vereisen Android 12 of nieuwer. App-lade, instellingenachtergrond en startschermachtergrond gebruiken HokoBlur als terugvaloptie op dit apparaat.</string>
+    <string name="glass_blur_style_hoko_note">Snelle statische achtergrondvervaging voor app-lade, instellingenachtergrond en startschermachtergrond</string>
+    <string name="glass_texture_label">Textuur</string>
+    <string name="glass_surfaces_label">Oppervlakken</string>
+    <string name="glass_surface_settings">Instellingenachtergrond</string>
+    <string name="glass_surface_settings_description">Vervaagt de achtergrond achter de Lawnchair-instellingen</string>
+</resources>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">בואו נתחיל</string>
+    <string name="onboarding_next">הבא</string>
+    <string name="onboarding_back">הקודם</string>
+    <string name="onboarding_skip">דילוג</string>
+    <string name="onboarding_not_now">לא עכשיו</string>
+    <string name="onboarding_continue">המשך</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">הגדרה כמסך בית ברירת מחדל</string>
+    <string name="onboarding_default_subtitle">שימוש ב-Lawnchair בכל פעם שמחליקים למעלה או לוחצים על כפתור הבית.</string>
+    <string name="onboarding_default_set">הגדרה כברירת מחדל</string>
+    <string name="onboarding_default_ready">מוגדר כאפליקציית מסך הבית כברירת מחדל</string>
+    <string name="onboarding_default_tap_hint">הקישו למטה כדי לפתוח את בורר המערכת</string>
+    <string name="onboarding_default_footnote">ניתן לשנות זאת בכל עת בהגדרות Android → אפליקציות → אפליקציות ברירת מחדל.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">העתקת פריסת מסך הבית</string>
+    <string name="onboarding_setup_subtitle">אפשר להתחיל מחדש או לשחזר גיבוי מלא הכולל מסד נתונים, הגדרות, סמלים ורקע.</string>
+    <string name="onboarding_start_fresh">התחלה מחדש</string>
+    <string name="onboarding_start_fresh_desc">התחלה עם פריסת ברירת המחדל הנקייה של Lawnchair.</string>
+    <string name="onboarding_restore_backup">שחזור גיבוי</string>
+    <string name="onboarding_restore_backup_desc">תומך בגיבויים של Lawnchair ו-Nova Launcher.</string>
+    <string name="onboarding_choose_backup">בחירת גיבוי</string>
+    <string name="onboarding_restore_details_title">משחזר באופן מלא:</string>
+    <string name="onboarding_restore_details_body">• מסד הנתונים של פריסת מסך הבית והמעגן\n• העדפות, תיקיות, כרטיסיות במגירה והתאמות סמלים\n• רקע (כאשר הוא כלול בגיבוי)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">הרשאות ותכונות</string>
+    <string name="onboarding_features_subtitle">הכול אופציונלי. ניתן להתאים אישית את הכול מאוחר יותר בהגדרות Lawnchair.</string>
+    <string name="onboarding_smartspace_title">במבט מהיר</string>
+    <string name="onboarding_smartspace_desc">תאריך, מזג אוויר ואירועים בחלק העליון</string>
+    <string name="onboarding_all_files_title">גישה לכל הקבצים</string>
+    <string name="onboarding_all_files_desc">מתן גישה לניהול קבצים עבור רקע וגיבויים</string>
+    <string name="onboarding_media_title">תמונות וסרטונים</string>
+    <string name="onboarding_media_desc">גישה לתמונות ולסרטונים עבור גיבויי רקע וסמלים</string>
+    <string name="onboarding_storage_title">גישה לאחסון</string>
+    <string name="onboarding_storage_desc">גישה לאחסון עבור גיבויי רקע וסמלים</string>
+    <string name="onboarding_notifications_title">גישה להתראות</string>
+    <string name="onboarding_notifications_desc">עבור נקודות התראה ומידע על מדיה</string>
+    <string name="onboarding_accessibility_title">נגישות</string>
+    <string name="onboarding_accessibility_desc">עבור מחוות הקשה כפולה לנעילה</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">מכין את מסך הבית שלך…</string>
+    <string name="onboarding_loading_subtitle">זה עשוי לקחת רגע</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">הכול מוכן!</string>
+    <string name="onboarding_all_set_subtitle">אפשר להתחיל להשתמש ב-Lawnchair</string>
+    <string name="onboarding_settings_link">הגדרות Lawnchair</string>
+    <string name="onboarding_swipe_up_home">החליקו למעלה למסך הבית</string>
+    <string name="onboarding_tap_home_button">הקישו על כפתור הבית</string>
+</resources>

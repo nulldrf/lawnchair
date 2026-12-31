@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Personalizado</string>
+    <string name="smartspace_capitalization_default">Predefinido</string>
+    <string name="smartspace_capitalization_titlecase">Iniciais em maiúsculas</string>
+    <string name="smartspace_capitalization_uppercase">Maiúsculas</string>
+    <string name="smartspace_capitalization_lowercase">Minúsculas</string>
+    <string name="smartspace_custom_date_header">Data personalizada</string>
+    <string name="smartspace_datetime_custom_format">Formato</string>
+    <string name="smartspace_datetime_custom_locale">Idioma e região</string>
+    <string name="smartspace_datetime_custom_capitalization">Maiúsculas e minúsculas</string>
+    <string name="smartspace_custom_datetime_preview">Pré-visualização: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">A recorrer ao calendário gregoriano porque o formato não é válido</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Cópias de segurança automáticas</string>
+    <string name="auto_backup_folder">Pasta de cópias de segurança</string>
+    <string name="auto_backup_folder_not_set">Não definida</string>
+    <string name="auto_backup_frequency">Frequência das cópias de segurança</string>
+    <string name="auto_backup_frequency_off">Desativada</string>
+    <string name="auto_backup_frequency_6h">A cada 6 horas</string>
+    <string name="auto_backup_frequency_12h">A cada 12 horas</string>
+    <string name="auto_backup_frequency_24h">Diariamente</string>
+    <string name="auto_backup_frequency_48h">A cada 2 dias</string>
+    <string name="auto_backup_frequency_168h">Semanalmente</string>
+    <string name="auto_backup_max_files">Máximo de cópias de segurança a manter</string>
+    <string name="auto_backup_now">Fazer cópia de segurança agora</string>
+    <string name="auto_backup_last_never">Última cópia de segurança: nunca</string>
+    <string name="auto_backup_last_time">Última cópia de segurança: %1$s</string>
+    <string name="auto_backup_running">A criar cópia de segurança…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Ocultar emblemas dos atalhos</string>
+    <string name="hide_shortcut_badges_description">Remove o emblema da aplicação principal dos ícones de atalho</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">As superfícies de vidro em tempo real requerem o Android 12 ou posterior. O menu de aplicações, o fundo das definições e a imagem de fundo do ecrã principal usam HokoBlur como alternativa neste dispositivo.</string>
+    <string name="glass_blur_style_hoko_note">Desfocagem estática rápida da imagem de fundo para o menu de aplicações, o fundo das definições e o ecrã principal</string>
+    <string name="glass_texture_label">Textura</string>
+    <string name="glass_surfaces_label">Superfícies</string>
+    <string name="glass_surface_settings">Fundo das definições</string>
+    <string name="glass_surface_settings_description">Desfoca a imagem de fundo atrás das definições do Lawnchair</string>
+</resources>

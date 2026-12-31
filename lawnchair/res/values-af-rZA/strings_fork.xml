@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Pasgemaak</string>
+    <string name="smartspace_capitalization_default">Verstek</string>
+    <string name="smartspace_capitalization_titlecase">Titelkas</string>
+    <string name="smartspace_capitalization_uppercase">Hoofletters</string>
+    <string name="smartspace_capitalization_lowercase">Kleinletters</string>
+    <string name="smartspace_custom_date_header">Pasgemaakte datum</string>
+    <string name="smartspace_datetime_custom_format">Formaat</string>
+    <string name="smartspace_datetime_custom_locale">Taalstreek</string>
+    <string name="smartspace_datetime_custom_capitalization">Hooflettergebruik</string>
+    <string name="smartspace_custom_datetime_preview">Voorskou: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Val terug na Gregoriaans omdat die formaat ongeldig is</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Outomatiese rugsteune</string>
+    <string name="auto_backup_folder">Rugsteunvouer</string>
+    <string name="auto_backup_folder_not_set">Nie gestel nie</string>
+    <string name="auto_backup_frequency">Rugsteunfrekwensie</string>
+    <string name="auto_backup_frequency_off">Af</string>
+    <string name="auto_backup_frequency_6h">Elke 6 uur</string>
+    <string name="auto_backup_frequency_12h">Elke 12 uur</string>
+    <string name="auto_backup_frequency_24h">Daagliks</string>
+    <string name="auto_backup_frequency_48h">Elke 2 dae</string>
+    <string name="auto_backup_frequency_168h">Weekliks</string>
+    <string name="auto_backup_max_files">Maksimum rugsteune om te hou</string>
+    <string name="auto_backup_now">Rugsteun nou</string>
+    <string name="auto_backup_last_never">Laaste rugsteun: nooit</string>
+    <string name="auto_backup_last_time">Laaste rugsteun: %1$s</string>
+    <string name="auto_backup_running">Skep tans rugsteun…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Versteek kortpadkentekens</string>
+    <string name="hide_shortcut_badges_description">Verwyder die ouertoep se kenteken van kortpadikone</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Intydse glasoppervlakke vereis Android 12 of nuwer. Toepassingslaai, instellingsagtergrond en tuisskerm-muurpapier gebruik HokoBlur-terugval op hierdie toestel.</string>
+    <string name="glass_blur_style_hoko_note">Vinnige statiese muurpapier-vervaging vir toepassingslaai, instellingsagtergrond en tuisskerm-muurpapier</string>
+    <string name="glass_texture_label">Tekstuur</string>
+    <string name="glass_surfaces_label">Oppervlakke</string>
+    <string name="glass_surface_settings">Instellingsagtergrond</string>
+    <string name="glass_surface_settings_description">Vervaag die muurpapier agter Lawnchair-instellings</string>
+</resources>

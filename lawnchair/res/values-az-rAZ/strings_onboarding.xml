@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Başla</string>
+    <string name="onboarding_next">Növbəti</string>
+    <string name="onboarding_back">Geri</string>
+    <string name="onboarding_skip">Keç</string>
+    <string name="onboarding_not_now">İndi deyil</string>
+    <string name="onboarding_continue">Davam et</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Standart əsas ekran təyin et</string>
+    <string name="onboarding_default_subtitle">Yuxarı sürüşdürəndə və ya Əsas ekran düyməsini basanda Lawnchair-dən istifadə edin.</string>
+    <string name="onboarding_default_set">Standart təyin et</string>
+    <string name="onboarding_default_ready">Standart əsas ekran tətbiqi təyin edilib</string>
+    <string name="onboarding_default_tap_hint">Sistem seçicisini açmaq üçün aşağı toxunun</string>
+    <string name="onboarding_default_footnote">Bunu istənilən vaxt Android Parametrləri → Tətbiqlər → Standart tətbiqlər bölməsindən dəyişə bilərsiniz.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Əsas ekran düzəninizi köçürün</string>
+    <string name="onboarding_setup_subtitle">Sıfırdan başlayın və ya verilənlər bazası, parametrlər, ikonlar və divar kağızı daxil olmaqla tam yedəyi bərpa edin.</string>
+    <string name="onboarding_start_fresh">Sıfırdan başla</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair-in təmiz standart düzəni ilə başlayın.</string>
+    <string name="onboarding_restore_backup">Yedəyi bərpa et</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair və Nova Launcher yedəklərini dəstəkləyir.</string>
+    <string name="onboarding_choose_backup">Yedək seç</string>
+    <string name="onboarding_restore_details_title">Tam bərpa olunur:</string>
+    <string name="onboarding_restore_details_body">• Əsas ekran və dok düzəni verilənlər bazası\n• Seçimlər, qovluqlar, siyirmə tabları və fərdi ikonlar\n• Divar kağızı (yedəyə daxil edilibsə)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">İcazələr və funksiyalar</string>
+    <string name="onboarding_features_subtitle">Hamısı istəyə bağlıdır. Daha sonra hər şeyi Lawnchair Parametrlərində fərdiləşdirə bilərsiniz.</string>
+    <string name="onboarding_smartspace_title">At a Glance</string>
+    <string name="onboarding_smartspace_desc">Yuxarıda tarix, hava və tədbirlər</string>
+    <string name="onboarding_all_files_title">Bütün fayllara giriş</string>
+    <string name="onboarding_all_files_desc">Divar kağızı və yedəklər üçün faylları idarə etməyə icazə verin</string>
+    <string name="onboarding_media_title">Fotolar və videolar</string>
+    <string name="onboarding_media_desc">Divar kağızı və ikon yedəkləri üçün fotolar və videolara giriş</string>
+    <string name="onboarding_storage_title">Yaddaşa giriş</string>
+    <string name="onboarding_storage_desc">Divar kağızı və ikon yedəkləri üçün yaddaşa giriş</string>
+    <string name="onboarding_notifications_title">Bildirişlərə giriş</string>
+    <string name="onboarding_notifications_desc">Bildiriş nöqtələri və media məlumatları üçün</string>
+    <string name="onboarding_accessibility_title">Əlçatanlıq</string>
+    <string name="onboarding_accessibility_desc">Kilidləmək üçün iki dəfə toxunma jesti üçün</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Əsas ekranınız hazırlanır…</string>
+    <string name="onboarding_loading_subtitle">Bu bir az vaxt apara bilər</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Hər şey hazırdır!</string>
+    <string name="onboarding_all_set_subtitle">Lawnchair-dən istifadəyə başlamağa hazırsınız</string>
+    <string name="onboarding_settings_link">Lawnchair parametrləri</string>
+    <string name="onboarding_swipe_up_home">Əsas ekrana keçmək üçün yuxarı sürüşdürün</string>
+    <string name="onboarding_tap_home_button">Əsas ekran düyməsinə toxunun</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Προσαρμοσμένο</string>
+    <string name="smartspace_capitalization_default">Προεπιλογή</string>
+    <string name="smartspace_capitalization_titlecase">Κεφαλαίο κάθε λέξης</string>
+    <string name="smartspace_capitalization_uppercase">Κεφαλαία</string>
+    <string name="smartspace_capitalization_lowercase">Πεζά</string>
+    <string name="smartspace_custom_date_header">Προσαρμοσμένη ημερομηνία</string>
+    <string name="smartspace_datetime_custom_format">Μορφή</string>
+    <string name="smartspace_datetime_custom_locale">Τοπικές ρυθμίσεις</string>
+    <string name="smartspace_datetime_custom_capitalization">Κεφαλαία/πεζά</string>
+    <string name="smartspace_custom_datetime_preview">Προεπισκόπηση: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Επιστροφή στο Γρηγοριανό ημερολόγιο επειδή η μορφή δεν είναι έγκυρη</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Αυτόματα αντίγραφα ασφαλείας</string>
+    <string name="auto_backup_folder">Φάκελος αντιγράφων ασφαλείας</string>
+    <string name="auto_backup_folder_not_set">Δεν έχει οριστεί</string>
+    <string name="auto_backup_frequency">Συχνότητα αντιγράφων ασφαλείας</string>
+    <string name="auto_backup_frequency_off">Ανενεργό</string>
+    <string name="auto_backup_frequency_6h">Κάθε 6 ώρες</string>
+    <string name="auto_backup_frequency_12h">Κάθε 12 ώρες</string>
+    <string name="auto_backup_frequency_24h">Καθημερινά</string>
+    <string name="auto_backup_frequency_48h">Κάθε 2 ημέρες</string>
+    <string name="auto_backup_frequency_168h">Εβδομαδιαία</string>
+    <string name="auto_backup_max_files">Μέγιστος αριθμός αντιγράφων προς διατήρηση</string>
+    <string name="auto_backup_now">Δημιουργία αντιγράφου τώρα</string>
+    <string name="auto_backup_last_never">Τελευταίο αντίγραφο: ποτέ</string>
+    <string name="auto_backup_last_time">Τελευταίο αντίγραφο: %1$s</string>
+    <string name="auto_backup_running">Δημιουργία αντιγράφου ασφαλείας…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Απόκρυψη σημάτων συντομεύσεων</string>
+    <string name="hide_shortcut_badges_description">Αφαίρεση του σήματος της γονικής εφαρμογής από τα εικονίδια συντομεύσεων</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Οι γυάλινες επιφάνειες σε πραγματικό χρόνο απαιτούν Android 12 ή νεότερη έκδοση. Το συρτάρι εφαρμογών, το φόντο ρυθμίσεων και η ταπετσαρία αρχικής οθόνης χρησιμοποιούν εναλλακτικά το HokoBlur σε αυτή τη συσκευή.</string>
+    <string name="glass_blur_style_hoko_note">Γρήγορο στατικό θόλωμα ταπετσαρίας για το συρτάρι εφαρμογών, το φόντο ρυθμίσεων και την ταπετσαρία αρχικής οθόνης</string>
+    <string name="glass_texture_label">Υφή</string>
+    <string name="glass_surfaces_label">Επιφάνειες</string>
+    <string name="glass_surface_settings">Φόντο ρυθμίσεων</string>
+    <string name="glass_surface_settings_description">Θολώνει την ταπετσαρία πίσω από τις ρυθμίσεις του Lawnchair</string>
+</resources>

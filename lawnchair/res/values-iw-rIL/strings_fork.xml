@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">מותאם אישית</string>
+    <string name="smartspace_capitalization_default">ברירת מחדל</string>
+    <string name="smartspace_capitalization_titlecase">אות ראשונה גדולה</string>
+    <string name="smartspace_capitalization_uppercase">אותיות גדולות</string>
+    <string name="smartspace_capitalization_lowercase">אותיות קטנות</string>
+    <string name="smartspace_custom_date_header">תאריך מותאם אישית</string>
+    <string name="smartspace_datetime_custom_format">תבנית</string>
+    <string name="smartspace_datetime_custom_locale">שפה ואזור</string>
+    <string name="smartspace_datetime_custom_capitalization">רישיות</string>
+    <string name="smartspace_custom_datetime_preview">תצוגה מקדימה: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">חזרה ללוח הגרגוריאני כי התבנית לא תקינה</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">גיבויים אוטומטיים</string>
+    <string name="auto_backup_folder">תיקיית גיבוי</string>
+    <string name="auto_backup_folder_not_set">לא הוגדרה</string>
+    <string name="auto_backup_frequency">תדירות גיבוי</string>
+    <string name="auto_backup_frequency_off">כבוי</string>
+    <string name="auto_backup_frequency_6h">כל 6 שעות</string>
+    <string name="auto_backup_frequency_12h">כל 12 שעות</string>
+    <string name="auto_backup_frequency_24h">מדי יום</string>
+    <string name="auto_backup_frequency_48h">כל יומיים</string>
+    <string name="auto_backup_frequency_168h">מדי שבוע</string>
+    <string name="auto_backup_max_files">מספר גיבויים מרבי לשמירה</string>
+    <string name="auto_backup_now">גיבוי עכשיו</string>
+    <string name="auto_backup_last_never">גיבוי אחרון: מעולם לא</string>
+    <string name="auto_backup_last_time">גיבוי אחרון: %1$s</string>
+    <string name="auto_backup_running">יוצר גיבוי…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">הסתרת תגי קיצורי דרך</string>
+    <string name="hide_shortcut_badges_description">הסרת תג אפליקציית האם מסמלי קיצורי דרך</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">משטחי זכוכית בזמן אמת דורשים Android 12 ומעלה. מגירת האפליקציות, רקע ההגדרות ורקע מסך הבית משתמשים בחלופת HokoBlur במכשיר זה.</string>
+    <string name="glass_blur_style_hoko_note">טשטוש רקע סטטי ומהיר עבור מגירת האפליקציות, רקע ההגדרות ורקע מסך הבית</string>
+    <string name="glass_texture_label">מרקם</string>
+    <string name="glass_surfaces_label">משטחים</string>
+    <string name="glass_surface_settings">רקע ההגדרות</string>
+    <string name="glass_surface_settings_description">מטשטש את הרקע שמאחורי הגדרות Lawnchair</string>
+</resources>

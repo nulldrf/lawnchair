@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">I personalizuar</string>
+    <string name="smartspace_capitalization_default">I parazgjedhur</string>
+    <string name="smartspace_capitalization_titlecase">Shkronja të mëdha titulli</string>
+    <string name="smartspace_capitalization_uppercase">Shkronja të mëdha</string>
+    <string name="smartspace_capitalization_lowercase">Shkronja të vogla</string>
+    <string name="smartspace_custom_date_header">Datë e personalizuar</string>
+    <string name="smartspace_datetime_custom_format">Formati</string>
+    <string name="smartspace_datetime_custom_locale">Gjuha dhe rajoni</string>
+    <string name="smartspace_datetime_custom_capitalization">Madhësia e shkronjave</string>
+    <string name="smartspace_custom_datetime_preview">Parapamja: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Rikthehet në kalendarin Gregorian sepse formati nuk është i vlefshëm</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Kopje rezervë automatike</string>
+    <string name="auto_backup_folder">Dosja e kopjeve rezervë</string>
+    <string name="auto_backup_folder_not_set">E pacaktuar</string>
+    <string name="auto_backup_frequency">Shpeshtësia e kopjeve rezervë</string>
+    <string name="auto_backup_frequency_off">Joaktiv</string>
+    <string name="auto_backup_frequency_6h">Çdo 6 orë</string>
+    <string name="auto_backup_frequency_12h">Çdo 12 orë</string>
+    <string name="auto_backup_frequency_24h">Çdo ditë</string>
+    <string name="auto_backup_frequency_48h">Çdo 2 ditë</string>
+    <string name="auto_backup_frequency_168h">Çdo javë</string>
+    <string name="auto_backup_max_files">Numri maksimal i kopjeve për t\'u ruajtur</string>
+    <string name="auto_backup_now">Krijo kopje rezervë tani</string>
+    <string name="auto_backup_last_never">Kopja e fundit rezervë: kurrë</string>
+    <string name="auto_backup_last_time">Kopja e fundit rezervë: %1$s</string>
+    <string name="auto_backup_running">Duke krijuar kopjen rezervë…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Fshih distinktivët e shkurtoreve</string>
+    <string name="hide_shortcut_badges_description">Hiq distinktivin e aplikacionit kryesor nga ikonat e shkurtoreve</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Sipërfaqet e xhamit në kohë reale kërkojnë Android 12 ose më të ri. Dollapi i aplikacioneve, sfondi i cilësimeve dhe sfondi i ekranit kryesor përdorin HokoBlur si alternativë në këtë pajisje.</string>
+    <string name="glass_blur_style_hoko_note">Turbullim i shpejtë statik i sfondit për dollapin e aplikacioneve, sfondin e cilësimeve dhe sfondin e ekranit kryesor</string>
+    <string name="glass_texture_label">Tekstura</string>
+    <string name="glass_surfaces_label">Sipërfaqet</string>
+    <string name="glass_surface_settings">Sfondi i cilësimeve</string>
+    <string name="glass_surface_settings_description">Turbullon sfondin pas cilësimeve të Lawnchair</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Personalitzat</string>
+    <string name="smartspace_capitalization_default">Per defecte</string>
+    <string name="smartspace_capitalization_titlecase">Inicials en majúscula</string>
+    <string name="smartspace_capitalization_uppercase">Majúscules</string>
+    <string name="smartspace_capitalization_lowercase">Minúscules</string>
+    <string name="smartspace_custom_date_header">Data personalitzada</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Idioma i regió</string>
+    <string name="smartspace_datetime_custom_capitalization">Ús de majúscules</string>
+    <string name="smartspace_custom_datetime_preview">Previsualització: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Es fa servir el calendari gregorià perquè el format no és vàlid</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Còpies de seguretat automàtiques</string>
+    <string name="auto_backup_folder">Carpeta de còpies de seguretat</string>
+    <string name="auto_backup_folder_not_set">No definida</string>
+    <string name="auto_backup_frequency">Freqüència de les còpies de seguretat</string>
+    <string name="auto_backup_frequency_off">Desactivada</string>
+    <string name="auto_backup_frequency_6h">Cada 6 hores</string>
+    <string name="auto_backup_frequency_12h">Cada 12 hores</string>
+    <string name="auto_backup_frequency_24h">Diàriament</string>
+    <string name="auto_backup_frequency_48h">Cada 2 dies</string>
+    <string name="auto_backup_frequency_168h">Setmanalment</string>
+    <string name="auto_backup_max_files">Màxim de còpies a conservar</string>
+    <string name="auto_backup_now">Fes una còpia ara</string>
+    <string name="auto_backup_last_never">Última còpia: mai</string>
+    <string name="auto_backup_last_time">Última còpia: %1$s</string>
+    <string name="auto_backup_running">S\'està creant la còpia de seguretat…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Oculta les insígnies de dreceres</string>
+    <string name="hide_shortcut_badges_description">Elimina la insígnia de l\'aplicació principal de les icones de dreceres</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Les superfícies de vidre en temps real requereixen Android 12 o posterior. El calaix d\'aplicacions, el fons de la configuració i el fons de pantalla fan servir HokoBlur com a alternativa en aquest dispositiu.</string>
+    <string name="glass_blur_style_hoko_note">Desenfocament estàtic ràpid del fons de pantalla per al calaix d\'aplicacions, el fons de la configuració i el fons de pantalla d\'inici</string>
+    <string name="glass_texture_label">Textura</string>
+    <string name="glass_surfaces_label">Superfícies</string>
+    <string name="glass_surface_settings">Fons de la configuració</string>
+    <string name="glass_surface_settings_description">Desenfoca el fons de pantalla darrere de la configuració de Lawnchair</string>
+</resources>

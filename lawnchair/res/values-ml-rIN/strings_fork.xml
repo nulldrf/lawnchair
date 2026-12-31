@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">ഇഷ്ടാനുസൃതം</string>
+    <string name="smartspace_capitalization_default">ഡിഫോൾട്ട്</string>
+    <string name="smartspace_capitalization_titlecase">ടൈറ്റിൽ കേസ്</string>
+    <string name="smartspace_capitalization_uppercase">വലിയക്ഷരം</string>
+    <string name="smartspace_capitalization_lowercase">ചെറിയക്ഷരം</string>
+    <string name="smartspace_custom_date_header">ഇഷ്ടാനുസൃത തീയതി</string>
+    <string name="smartspace_datetime_custom_format">ഫോർമാറ്റ്</string>
+    <string name="smartspace_datetime_custom_locale">ലൊക്കേൽ</string>
+    <string name="smartspace_datetime_custom_capitalization">ക്യാപിറ്റലൈസേഷൻ</string>
+    <string name="smartspace_custom_datetime_preview">പ്രിവ്യൂ: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">ഫോർമാറ്റ് അസാധുവായതിനാൽ ഗ്രിഗോറിയൻ കലണ്ടറിലേക്ക് മാറുന്നു</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">ഓട്ടോമാറ്റിക് ബാക്കപ്പുകൾ</string>
+    <string name="auto_backup_folder">ബാക്കപ്പ് ഫോൾഡർ</string>
+    <string name="auto_backup_folder_not_set">സജ്ജീകരിച്ചിട്ടില്ല</string>
+    <string name="auto_backup_frequency">ബാക്കപ്പ് ഇടവേള</string>
+    <string name="auto_backup_frequency_off">ഓഫ്</string>
+    <string name="auto_backup_frequency_6h">ഓരോ 6 മണിക്കൂറിലും</string>
+    <string name="auto_backup_frequency_12h">ഓരോ 12 മണിക്കൂറിലും</string>
+    <string name="auto_backup_frequency_24h">ദിവസേന</string>
+    <string name="auto_backup_frequency_48h">ഓരോ 2 ദിവസത്തിലും</string>
+    <string name="auto_backup_frequency_168h">ആഴ്ചതോറും</string>
+    <string name="auto_backup_max_files">സൂക്ഷിക്കേണ്ട പരമാവധി ബാക്കപ്പുകൾ</string>
+    <string name="auto_backup_now">ഇപ്പോൾ ബാക്കപ്പ് ചെയ്യുക</string>
+    <string name="auto_backup_last_never">അവസാന ബാക്കപ്പ്: ഒരിക്കലുമില്ല</string>
+    <string name="auto_backup_last_time">അവസാന ബാക്കപ്പ്: %1$s</string>
+    <string name="auto_backup_running">ബാക്കപ്പ് സൃഷ്ടിക്കുന്നു…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">ഷോർട്ട്കട്ട് ബാഡ്ജുകൾ മറയ്ക്കുക</string>
+    <string name="hide_shortcut_badges_description">ഷോർട്ട്കട്ട് ഐക്കണുകളിൽ നിന്ന് മാതൃ ആപ്പിന്റെ ബാഡ്ജ് നീക്കം ചെയ്യുക</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">റിയൽ-ടൈം ഗ്ലാസ് പ്രതലങ്ങൾക്ക് Android 12 അല്ലെങ്കിൽ അതിന് ശേഷമുള്ള പതിപ്പ് ആവശ്യമാണ്. ഈ ഉപകരണത്തിൽ ആപ്പ് ഡ്രോയർ, ക്രമീകരണ പശ്ചാത്തലം, ഹോം വാൾപേപ്പർ എന്നിവയ്ക്ക് HokoBlur ഫോൾബാക്ക് ഉപയോഗിക്കുന്നു.</string>
+    <string name="glass_blur_style_hoko_note">ആപ്പ് ഡ്രോയർ, ക്രമീകരണ പശ്ചാത്തലം, ഹോം വാൾപേപ്പർ എന്നിവയ്ക്കുള്ള വേഗതയേറിയ സ്റ്റാറ്റിക് വാൾപേപ്പർ ബ്ലർ</string>
+    <string name="glass_texture_label">ടെക്സ്ചർ</string>
+    <string name="glass_surfaces_label">പ്രതലങ്ങൾ</string>
+    <string name="glass_surface_settings">ക്രമീകരണ പശ്ചാത്തലം</string>
+    <string name="glass_surface_settings_description">Lawnchair ക്രമീകരണങ്ങൾക്ക് പിന്നിലെ വാൾപേപ്പർ ബ്ലർ ചെയ്യുന്നു</string>
+</resources>

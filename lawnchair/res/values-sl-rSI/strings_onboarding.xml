@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Začni</string>
+    <string name="onboarding_next">Naprej</string>
+    <string name="onboarding_back">Nazaj</string>
+    <string name="onboarding_skip">Preskoči</string>
+    <string name="onboarding_not_now">Ne zdaj</string>
+    <string name="onboarding_continue">Nadaljuj</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Nastavi kot privzeti začetni zaslon</string>
+    <string name="onboarding_default_subtitle">Uporabi Lawnchair ob vsakem potegu navzgor ali pritisku gumba Domov.</string>
+    <string name="onboarding_default_set">Nastavi kot privzeto</string>
+    <string name="onboarding_default_ready">Nastavljeno kot privzeta aplikacija za začetni zaslon</string>
+    <string name="onboarding_default_tap_hint">Tapnite spodaj, da odprete sistemski izbirnik</string>
+    <string name="onboarding_default_footnote">To lahko kadar koli spremenite v Nastavitve sistema Android → Aplikacije → Privzete aplikacije.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kopiraj postavitev začetnega zaslona</string>
+    <string name="onboarding_setup_subtitle">Začnite na novo ali obnovite celotno varnostno kopijo, vključno z bazo podatkov, nastavitvami, ikonami in ozadjem.</string>
+    <string name="onboarding_start_fresh">Začni na novo</string>
+    <string name="onboarding_start_fresh_desc">Začnite s čisto privzeto postavitvijo aplikacije Lawnchair.</string>
+    <string name="onboarding_restore_backup">Obnovi varnostno kopijo</string>
+    <string name="onboarding_restore_backup_desc">Podpira varnostne kopije Lawnchair in Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Izberi varnostno kopijo</string>
+    <string name="onboarding_restore_details_title">Popolnoma obnovi:</string>
+    <string name="onboarding_restore_details_body">• Bazo podatkov postavitve začetnega zaslona in vrstice za aplikacije\n• Nastavitve, mape, zavihke predala in preglasitve ikon\n• Ozadje (če je vključeno v varnostno kopijo)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Dovoljenja in funkcije</string>
+    <string name="onboarding_features_subtitle">Vse je izbirno. Vse lahko pozneje prilagodite v nastavitvah Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Na pogled</string>
+    <string name="onboarding_smartspace_desc">Datum, vreme in dogodki na vrhu</string>
+    <string name="onboarding_all_files_title">Dostop do vseh datotek</string>
+    <string name="onboarding_all_files_desc">Dovoli dostop do upravljanja datotek za ozadje in varnostne kopije</string>
+    <string name="onboarding_media_title">Fotografije in videoposnetki</string>
+    <string name="onboarding_media_desc">Dostop do fotografij in videoposnetkov za ozadje in varnostne kopije ikon</string>
+    <string name="onboarding_storage_title">Dostop do shrambe</string>
+    <string name="onboarding_storage_desc">Dostop do shrambe za ozadje in varnostne kopije ikon</string>
+    <string name="onboarding_notifications_title">Dostop do obvestil</string>
+    <string name="onboarding_notifications_desc">Za obvestilne pike in podatke o predstavnosti</string>
+    <string name="onboarding_accessibility_title">Dostopnost</string>
+    <string name="onboarding_accessibility_desc">Za potezo dvojnega tapkanja za zaklepanje</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Pripravljanje začetnega zaslona…</string>
+    <string name="onboarding_loading_subtitle">To lahko traja nekaj trenutkov</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Vse je pripravljeno!</string>
+    <string name="onboarding_all_set_subtitle">Pripravljeni ste na uporabo aplikacije Lawnchair</string>
+    <string name="onboarding_settings_link">Nastavitve Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Potegnite navzgor za začetni zaslon</string>
+    <string name="onboarding_tap_home_button">Tapnite gumb Domov</string>
+</resources>

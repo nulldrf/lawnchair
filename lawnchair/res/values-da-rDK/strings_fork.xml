@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Brugerdefineret</string>
+    <string name="smartspace_capitalization_default">Standard</string>
+    <string name="smartspace_capitalization_titlecase">Stort begyndelsesbogstav</string>
+    <string name="smartspace_capitalization_uppercase">Store bogstaver</string>
+    <string name="smartspace_capitalization_lowercase">Små bogstaver</string>
+    <string name="smartspace_custom_date_header">Brugerdefineret dato</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Sprog og område</string>
+    <string name="smartspace_datetime_custom_capitalization">Store og små bogstaver</string>
+    <string name="smartspace_custom_datetime_preview">Forhåndsvisning: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Falder tilbage til Gregoriansk, fordi formatet er ugyldigt</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatiske backups</string>
+    <string name="auto_backup_folder">Backupmappe</string>
+    <string name="auto_backup_folder_not_set">Ikke angivet</string>
+    <string name="auto_backup_frequency">Backupfrekvens</string>
+    <string name="auto_backup_frequency_off">Fra</string>
+    <string name="auto_backup_frequency_6h">Hver 6. time</string>
+    <string name="auto_backup_frequency_12h">Hver 12. time</string>
+    <string name="auto_backup_frequency_24h">Dagligt</string>
+    <string name="auto_backup_frequency_48h">Hver 2. dag</string>
+    <string name="auto_backup_frequency_168h">Ugentligt</string>
+    <string name="auto_backup_max_files">Maks. antal backups at beholde</string>
+    <string name="auto_backup_now">Opret backup nu</string>
+    <string name="auto_backup_last_never">Seneste backup: aldrig</string>
+    <string name="auto_backup_last_time">Seneste backup: %1$s</string>
+    <string name="auto_backup_running">Opretter backup…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Skjul genvejsmærker</string>
+    <string name="hide_shortcut_badges_description">Fjern mærket fra den overordnede app på genvejsikoner</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Glasoverflader i realtid kræver Android 12 eller nyere. App-skuffe, indstillingsbaggrund og startskærmbaggrund bruger HokoBlur som reserve på denne enhed.</string>
+    <string name="glass_blur_style_hoko_note">Hurtig statisk baggrundssløring til app-skuffe, indstillingsbaggrund og startskærmbaggrund</string>
+    <string name="glass_texture_label">Tekstur</string>
+    <string name="glass_surfaces_label">Overflader</string>
+    <string name="glass_surface_settings">Indstillingsbaggrund</string>
+    <string name="glass_surface_settings_description">Slører baggrunden bag Lawnchair-indstillinger</string>
+</resources>

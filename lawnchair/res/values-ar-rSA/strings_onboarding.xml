@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">البدء</string>
+    <string name="onboarding_next">التالي</string>
+    <string name="onboarding_back">رجوع</string>
+    <string name="onboarding_skip">تخطي</string>
+    <string name="onboarding_not_now">ليس الآن</string>
+    <string name="onboarding_continue">متابعة</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">التعيين كشاشة رئيسية افتراضية</string>
+    <string name="onboarding_default_subtitle">استخدم Lawnchair عند السحب لأعلى أو الضغط على زر الشاشة الرئيسية.</string>
+    <string name="onboarding_default_set">تعيين كافتراضي</string>
+    <string name="onboarding_default_ready">تم التعيين كتطبيق الشاشة الرئيسية الافتراضي</string>
+    <string name="onboarding_default_tap_hint">اضغط أدناه لفتح قائمة اختيار النظام</string>
+    <string name="onboarding_default_footnote">يمكنك تغيير هذا في أي وقت من إعدادات Android → التطبيقات → التطبيقات الافتراضية.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">نسخ تخطيط الشاشة الرئيسية</string>
+    <string name="onboarding_setup_subtitle">ابدأ من جديد أو استعد نسخة احتياطية كاملة تشمل قاعدة البيانات والإعدادات والأيقونات والخلفية.</string>
+    <string name="onboarding_start_fresh">البدء من جديد</string>
+    <string name="onboarding_start_fresh_desc">ابدأ بتخطيط Lawnchair الافتراضي المنظّم.</string>
+    <string name="onboarding_restore_backup">استعادة نسخة احتياطية</string>
+    <string name="onboarding_restore_backup_desc">يدعم النسخ الاحتياطية من Lawnchair وNova Launcher.</string>
+    <string name="onboarding_choose_backup">اختيار نسخة احتياطية</string>
+    <string name="onboarding_restore_details_title">تتم الاستعادة بالكامل:</string>
+    <string name="onboarding_restore_details_body">• قاعدة بيانات تخطيط الشاشة الرئيسية والشريط السفلي\n• التفضيلات والمجلدات وتبويبات درج التطبيقات وتخصيصات الأيقونات\n• الخلفية (عند تضمينها في النسخة الاحتياطية)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">الأذونات والميزات</string>
+    <string name="onboarding_features_subtitle">كلها اختيارية. يمكنك تخصيص كل شيء لاحقًا داخل إعدادات Lawnchair.</string>
+    <string name="onboarding_smartspace_title">اللمحة السريعة</string>
+    <string name="onboarding_smartspace_desc">التاريخ والطقس والأحداث في الأعلى</string>
+    <string name="onboarding_all_files_title">الوصول إلى جميع الملفات</string>
+    <string name="onboarding_all_files_desc">السماح بالوصول لإدارة ملفات الخلفية والنسخ الاحتياطية</string>
+    <string name="onboarding_media_title">الصور والفيديوهات</string>
+    <string name="onboarding_media_desc">الوصول إلى الصور والفيديوهات لنسخ الخلفية والأيقونات احتياطيًا</string>
+    <string name="onboarding_storage_title">الوصول إلى التخزين</string>
+    <string name="onboarding_storage_desc">الوصول إلى التخزين لنسخ الخلفية والأيقونات احتياطيًا</string>
+    <string name="onboarding_notifications_title">الوصول إلى الإشعارات</string>
+    <string name="onboarding_notifications_desc">لنقاط الإشعارات ومعلومات الوسائط</string>
+    <string name="onboarding_accessibility_title">إمكانية الوصول</string>
+    <string name="onboarding_accessibility_desc">لإيماءة النقر المزدوج لقفل الشاشة</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">جارٍ تجهيز شاشتك الرئيسية…</string>
+    <string name="onboarding_loading_subtitle">قد يستغرق هذا لحظة</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">كل شيء جاهز!</string>
+    <string name="onboarding_all_set_subtitle">أنت مستعد لبدء استخدام Lawnchair</string>
+    <string name="onboarding_settings_link">إعدادات Lawnchair</string>
+    <string name="onboarding_swipe_up_home">اسحب لأعلى للانتقال إلى الشاشة الرئيسية</string>
+    <string name="onboarding_tap_home_button">اضغط على زر الشاشة الرئيسية</string>
+</resources>

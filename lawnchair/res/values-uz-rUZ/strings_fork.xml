@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Maxsus</string>
+    <string name="smartspace_capitalization_default">Standart</string>
+    <string name="smartspace_capitalization_titlecase">Bosh harflar bilan</string>
+    <string name="smartspace_capitalization_uppercase">Katta harflar</string>
+    <string name="smartspace_capitalization_lowercase">Kichik harflar</string>
+    <string name="smartspace_custom_date_header">Maxsus sana</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Til va hudud</string>
+    <string name="smartspace_datetime_custom_capitalization">Harflar registri</string>
+    <string name="smartspace_custom_datetime_preview">Oldindan ko‘rish: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Format noto‘g‘ri bo‘lgani uchun Grigorian taqvimiga qaytiladi</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Avtomatik zaxira nusxalar</string>
+    <string name="auto_backup_folder">Zaxira jildi</string>
+    <string name="auto_backup_folder_not_set">Tanlanmagan</string>
+    <string name="auto_backup_frequency">Zaxiralash davriyligi</string>
+    <string name="auto_backup_frequency_off">O‘chiq</string>
+    <string name="auto_backup_frequency_6h">Har 6 soatda</string>
+    <string name="auto_backup_frequency_12h">Har 12 soatda</string>
+    <string name="auto_backup_frequency_24h">Har kuni</string>
+    <string name="auto_backup_frequency_48h">Har 2 kunda</string>
+    <string name="auto_backup_frequency_168h">Har haftada</string>
+    <string name="auto_backup_max_files">Saqlanadigan zaxira nusxalar soni</string>
+    <string name="auto_backup_now">Hozir zaxiralash</string>
+    <string name="auto_backup_last_never">Oxirgi zaxira: hech qachon</string>
+    <string name="auto_backup_last_time">Oxirgi zaxira: %1$s</string>
+    <string name="auto_backup_running">Zaxira nusxa yaratilmoqda…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Yorliq nishonlarini yashirish</string>
+    <string name="hide_shortcut_badges_description">Yorliq belgilaridan asosiy ilova nishonini olib tashlash</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Jonli shisha yuzalar uchun Android 12 yoki undan yangi versiya kerak. Ushbu qurilmada ilovalar paneli, sozlamalar foni va bosh ekran fon rasmi zaxira HokoBlur’dan foydalanadi.</string>
+    <string name="glass_blur_style_hoko_note">Ilovalar paneli, sozlamalar foni va bosh ekran fon rasmi uchun tezkor statik fon xiralashtirish</string>
+    <string name="glass_texture_label">Tekstura</string>
+    <string name="glass_surfaces_label">Yuzalar</string>
+    <string name="glass_surface_settings">Sozlamalar foni</string>
+    <string name="glass_surface_settings_description">Lawnchair sozlamalari orqasidagi fon rasmini xiralashtiradi</string>
+</resources>

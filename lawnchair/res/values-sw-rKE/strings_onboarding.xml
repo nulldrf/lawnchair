@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Anza</string>
+    <string name="onboarding_next">Inayofuata</string>
+    <string name="onboarding_back">Nyuma</string>
+    <string name="onboarding_skip">Ruka</string>
+    <string name="onboarding_not_now">Si sasa</string>
+    <string name="onboarding_continue">Endelea</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Weka kama skrini chaguo-msingi</string>
+    <string name="onboarding_default_subtitle">Tumia Lawnchair kila unapotelezesha juu au kubonyeza kitufe cha Nyumbani.</string>
+    <string name="onboarding_default_set">Weka kama chaguo-msingi</string>
+    <string name="onboarding_default_ready">Imewekwa kama programu chaguo-msingi ya nyumbani</string>
+    <string name="onboarding_default_tap_hint">Gusa hapa chini ili kufungua kiteuzi cha mfumo</string>
+    <string name="onboarding_default_footnote">Unaweza kubadilisha hii wakati wowote katika Mipangilio ya Android → Programu → Programu chaguo-msingi.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Nakili mpangilio wako wa nyumbani</string>
+    <string name="onboarding_setup_subtitle">Anza upya au rejesha nakala rudufu kamili ikijumuisha hifadhidata, mipangilio, aikoni na mandhari.</string>
+    <string name="onboarding_start_fresh">Anza upya</string>
+    <string name="onboarding_start_fresh_desc">Anza na mpangilio safi chaguo-msingi wa Lawnchair.</string>
+    <string name="onboarding_restore_backup">Rejesha nakala rudufu</string>
+    <string name="onboarding_restore_backup_desc">Inasaidia nakala rudufu za Lawnchair na Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Chagua nakala rudufu</string>
+    <string name="onboarding_restore_details_title">Hurejesha kikamilifu:</string>
+    <string name="onboarding_restore_details_body">• Hifadhidata ya mpangilio wa skrini ya nyumbani na gati\n• Mapendeleo, folda, vichupo vya droo na aikoni maalum\n• Mandhari (inapojumuishwa kwenye nakala rudufu)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Ruhusa na vipengele</string>
+    <string name="onboarding_features_subtitle">Zote ni za hiari. Unaweza kubinafsisha kila kitu baadaye ndani ya Mipangilio ya Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Kwa mtazamo</string>
+    <string name="onboarding_smartspace_desc">Tarehe, hali ya hewa na matukio juu</string>
+    <string name="onboarding_all_files_title">Ufikiaji wa faili zote</string>
+    <string name="onboarding_all_files_desc">Ruhusu ufikiaji ili kudhibiti faili za mandhari na nakala rudufu</string>
+    <string name="onboarding_media_title">Picha na video</string>
+    <string name="onboarding_media_desc">Fikia picha na video kwa nakala rudufu za mandhari na aikoni</string>
+    <string name="onboarding_storage_title">Ufikiaji wa hifadhi</string>
+    <string name="onboarding_storage_desc">Fikia hifadhi kwa nakala rudufu za mandhari na aikoni</string>
+    <string name="onboarding_notifications_title">Ufikiaji wa arifa</string>
+    <string name="onboarding_notifications_desc">Kwa vitone vya arifa na maelezo ya midia</string>
+    <string name="onboarding_accessibility_title">Ufikivu</string>
+    <string name="onboarding_accessibility_desc">Kwa ishara ya kugusa mara mbili ili kufunga skrini</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Inaandaa skrini yako ya nyumbani…</string>
+    <string name="onboarding_loading_subtitle">Hii inaweza kuchukua muda mfupi</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Kila kitu kiko tayari!</string>
+    <string name="onboarding_all_set_subtitle">Uko tayari kuanza kutumia Lawnchair</string>
+    <string name="onboarding_settings_link">Mipangilio ya Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Telezesha juu ili kwenda nyumbani</string>
+    <string name="onboarding_tap_home_button">Gusa kitufe cha Nyumbani</string>
+</resources>

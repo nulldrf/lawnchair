@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Pasirinktinis</string>
+    <string name="smartspace_capitalization_default">Numatytasis</string>
+    <string name="smartspace_capitalization_titlecase">Kiekvienas žodis didžiąja</string>
+    <string name="smartspace_capitalization_uppercase">Didžiosios raidės</string>
+    <string name="smartspace_capitalization_lowercase">Mažosios raidės</string>
+    <string name="smartspace_custom_date_header">Pasirinktinė data</string>
+    <string name="smartspace_datetime_custom_format">Formatas</string>
+    <string name="smartspace_datetime_custom_locale">Lokalė</string>
+    <string name="smartspace_datetime_custom_capitalization">Raidžių registras</string>
+    <string name="smartspace_custom_datetime_preview">Peržiūra: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Grįžtama prie Grigaliaus kalendoriaus, nes formatas neteisingas</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatinės atsarginės kopijos</string>
+    <string name="auto_backup_folder">Atsarginių kopijų aplankas</string>
+    <string name="auto_backup_folder_not_set">Nenustatyta</string>
+    <string name="auto_backup_frequency">Atsarginio kopijavimo dažnumas</string>
+    <string name="auto_backup_frequency_off">Išjungta</string>
+    <string name="auto_backup_frequency_6h">Kas 6 valandas</string>
+    <string name="auto_backup_frequency_12h">Kas 12 valandų</string>
+    <string name="auto_backup_frequency_24h">Kasdien</string>
+    <string name="auto_backup_frequency_48h">Kas 2 dienas</string>
+    <string name="auto_backup_frequency_168h">Kas savaitę</string>
+    <string name="auto_backup_max_files">Daugiausia saugomų kopijų</string>
+    <string name="auto_backup_now">Kurti atsarginę kopiją dabar</string>
+    <string name="auto_backup_last_never">Paskutinė atsarginė kopija: niekada</string>
+    <string name="auto_backup_last_time">Paskutinė atsarginė kopija: %1$s</string>
+    <string name="auto_backup_running">Kuriama atsarginė kopija…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Slėpti nuorodų ženklelius</string>
+    <string name="hide_shortcut_badges_description">Pašalinti pagrindinės programėlės ženklelį iš nuorodų piktogramų</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Realaus laiko stiklo paviršiams reikalinga Android 12 arba naujesnė versija. Programėlių lentynai, nustatymų fonui ir pagrindinio ekrano fonui šiame įrenginyje naudojamas HokoBlur pakaitalas.</string>
+    <string name="glass_blur_style_hoko_note">Greitas statinis ekrano fono suliejimas programėlių lentynai, nustatymų fonui ir pagrindinio ekrano fonui</string>
+    <string name="glass_texture_label">Tekstūra</string>
+    <string name="glass_surfaces_label">Paviršiai</string>
+    <string name="glass_surface_settings">Nustatymų fonas</string>
+    <string name="glass_surface_settings_description">Sulieja ekrano foną už Lawnchair nustatymų</string>
+</resources>

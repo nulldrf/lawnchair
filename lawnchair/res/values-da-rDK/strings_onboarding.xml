@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Kom i gang</string>
+    <string name="onboarding_next">Næste</string>
+    <string name="onboarding_back">Tilbage</string>
+    <string name="onboarding_skip">Spring over</string>
+    <string name="onboarding_not_now">Ikke nu</string>
+    <string name="onboarding_continue">Fortsæt</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Angiv som standardstartskærm</string>
+    <string name="onboarding_default_subtitle">Brug Lawnchair, hver gang du stryger op eller trykker på knappen Start.</string>
+    <string name="onboarding_default_set">Angiv som standard</string>
+    <string name="onboarding_default_ready">Angivet som standardstartapp</string>
+    <string name="onboarding_default_tap_hint">Tryk nedenfor for at åbne systemvælgeren</string>
+    <string name="onboarding_default_footnote">Du kan altid ændre dette i Android-indstillinger → Apps → Standardapps.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kopiér dit startskærmslayout</string>
+    <string name="onboarding_setup_subtitle">Start forfra, eller gendan en komplet backup med database, indstillinger, ikoner og baggrund.</string>
+    <string name="onboarding_start_fresh">Start forfra</string>
+    <string name="onboarding_start_fresh_desc">Begynd med Lawnchairs rene standardlayout.</string>
+    <string name="onboarding_restore_backup">Gendan en backup</string>
+    <string name="onboarding_restore_backup_desc">Understøtter backups fra Lawnchair og Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Vælg backup</string>
+    <string name="onboarding_restore_details_title">Gendanner fuldstændigt:</string>
+    <string name="onboarding_restore_details_body">• Database over startskærms- og doklayout\n• Indstillinger, mapper, app-skuffefaner og tilsidesatte ikoner\n• Baggrund (hvis inkluderet i backuppen)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Tilladelser og funktioner</string>
+    <string name="onboarding_features_subtitle">Alt er valgfrit. Du kan tilpasse alt senere i Lawnchair-indstillinger.</string>
+    <string name="onboarding_smartspace_title">Overblik</string>
+    <string name="onboarding_smartspace_desc">Dato, vejr og begivenheder øverst</string>
+    <string name="onboarding_all_files_title">Adgang til alle filer</string>
+    <string name="onboarding_all_files_desc">Giv adgang til at administrere filer til baggrund og backups</string>
+    <string name="onboarding_media_title">Billeder og videoer</string>
+    <string name="onboarding_media_desc">Adgang til billeder og videoer til baggrunds- og ikonbackups</string>
+    <string name="onboarding_storage_title">Lageradgang</string>
+    <string name="onboarding_storage_desc">Adgang til lager til baggrunds- og ikonbackups</string>
+    <string name="onboarding_notifications_title">Notifikationsadgang</string>
+    <string name="onboarding_notifications_desc">Til notifikationsprikker og medieinfo</string>
+    <string name="onboarding_accessibility_title">Tilgængelighed</string>
+    <string name="onboarding_accessibility_desc">Til bevægelsen dobbelttryk for at låse</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Gør din startskærm klar…</string>
+    <string name="onboarding_loading_subtitle">Dette kan tage et øjeblik</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Alt er klar!</string>
+    <string name="onboarding_all_set_subtitle">Du er klar til at bruge Lawnchair</string>
+    <string name="onboarding_settings_link">Lawnchair-indstillinger</string>
+    <string name="onboarding_swipe_up_home">Stryg op for at gå til startskærmen</string>
+    <string name="onboarding_tap_home_button">Tryk på knappen Start</string>
+</resources>

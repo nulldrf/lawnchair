@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">დაწყება</string>
+    <string name="onboarding_next">შემდეგი</string>
+    <string name="onboarding_back">უკან</string>
+    <string name="onboarding_skip">გამოტოვება</string>
+    <string name="onboarding_not_now">ახლა არა</string>
+    <string name="onboarding_continue">გაგრძელება</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">ნაგულისხმევ მთავარ ეკრანად დაყენება</string>
+    <string name="onboarding_default_subtitle">გამოიყენეთ Lawnchair ყოველთვის, როცა ზემოთ ასწევთ თითს ან მთავარი ეკრანის ღილაკს დააჭერთ.</string>
+    <string name="onboarding_default_set">ნაგულისხმევად დაყენება</string>
+    <string name="onboarding_default_ready">დაყენებულია ნაგულისხმევ მთავარ აპად</string>
+    <string name="onboarding_default_tap_hint">სისტემის ამრჩევის გასახსნელად შეეხეთ ქვემოთ</string>
+    <string name="onboarding_default_footnote">ამის შეცვლა ნებისმიერ დროს შეგიძლიათ: Android-ის პარამეტრები → აპები → ნაგულისხმევი აპები.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">მთავარი ეკრანის განლაგების კოპირება</string>
+    <string name="onboarding_setup_subtitle">დაიწყეთ სუფთა ფურცლიდან ან აღადგინეთ სრული სარეზერვო ასლი მონაცემთა ბაზით, პარამეტრებით, ხატულებითა და ფონით.</string>
+    <string name="onboarding_start_fresh">თავიდან დაწყება</string>
+    <string name="onboarding_start_fresh_desc">დაიწყეთ Lawnchair-ის სუფთა ნაგულისხმევი განლაგებით.</string>
+    <string name="onboarding_restore_backup">სარეზერვო ასლის აღდგენა</string>
+    <string name="onboarding_restore_backup_desc">მხარს უჭერს Lawnchair-ის და Nova Launcher-ის სარეზერვო ასლებს.</string>
+    <string name="onboarding_choose_backup">ასლის არჩევა</string>
+    <string name="onboarding_restore_details_title">სრულად აღადგენს:</string>
+    <string name="onboarding_restore_details_body">• მთავარი ეკრანისა და დოკის განლაგების მონაცემთა ბაზას\n• პარამეტრებს, საქაღალდეებს, უჯრის ჩანართებსა და ხატულების ჩანაცვლებებს\n• ფონს (თუ ჩართულია სარეზერვო ასლში)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">ნებართვები და ფუნქციები</string>
+    <string name="onboarding_features_subtitle">ყველა არასავალდებულოა. მოგვიანებით ყველაფრის მორგება შეგიძლიათ Lawnchair-ის პარამეტრებში.</string>
+    <string name="onboarding_smartspace_title">At a Glance</string>
+    <string name="onboarding_smartspace_desc">თარიღი, ამინდი და ღონისძიებები ზედა ნაწილში</string>
+    <string name="onboarding_all_files_title">ყველა ფაილზე წვდომა</string>
+    <string name="onboarding_all_files_desc">დაუშვით ფაილების მართვა ფონისა და სარეზერვო ასლებისთვის</string>
+    <string name="onboarding_media_title">ფოტოები და ვიდეოები</string>
+    <string name="onboarding_media_desc">წვდომა ფოტოებსა და ვიდეოებზე ფონისა და ხატულების ასლებისთვის</string>
+    <string name="onboarding_storage_title">მეხსიერებაზე წვდომა</string>
+    <string name="onboarding_storage_desc">წვდომა მეხსიერებაზე ფონისა და ხატულების სარეზერვო ასლებისთვის</string>
+    <string name="onboarding_notifications_title">შეტყობინებებზე წვდომა</string>
+    <string name="onboarding_notifications_desc">შეტყობინების წერტილებისა და მედია ინფორმაციისთვის</string>
+    <string name="onboarding_accessibility_title">ხელმისაწვდომობა</string>
+    <string name="onboarding_accessibility_desc">ორმაგი შეხებით დაბლოკვის ჟესტისთვის</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">მთავარი ეკრანის მომზადება…</string>
+    <string name="onboarding_loading_subtitle">ამას შეიძლება რამდენიმე წამი დასჭირდეს</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">ყველაფერი მზადაა!</string>
+    <string name="onboarding_all_set_subtitle">მზად ხართ Lawnchair-ის გამოყენების დასაწყებად</string>
+    <string name="onboarding_settings_link">Lawnchair-ის პარამეტრები</string>
+    <string name="onboarding_swipe_up_home">მთავარ ეკრანზე გადასასვლელად ზემოთ ასწიეთ</string>
+    <string name="onboarding_tap_home_button">შეეხეთ მთავარი ეკრანის ღილაკს</string>
+</resources>

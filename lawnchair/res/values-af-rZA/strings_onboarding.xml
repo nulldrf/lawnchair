@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Begin</string>
+    <string name="onboarding_next">Volgende</string>
+    <string name="onboarding_back">Terug</string>
+    <string name="onboarding_skip">Slaan oor</string>
+    <string name="onboarding_not_now">Nie nou nie</string>
+    <string name="onboarding_continue">Gaan voort</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Stel as verstektuisskerm</string>
+    <string name="onboarding_default_subtitle">Gebruik Lawnchair wanneer jy opwaarts swiep of die Tuisknoppie druk.</string>
+    <string name="onboarding_default_set">Stel as verstek</string>
+    <string name="onboarding_default_ready">As verstek-tuistoep gestel</string>
+    <string name="onboarding_default_tap_hint">Tik hieronder om die stelselkieser oop te maak</string>
+    <string name="onboarding_default_footnote">Jy kan dit enige tyd verander in Android-instellings → Toeps → Verstektoeps.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kopieer jou tuisuitleg</string>
+    <string name="onboarding_setup_subtitle">Begin nuut of herstel \'n volledige rugsteun met databasis, instellings, ikone en muurpapier.</string>
+    <string name="onboarding_start_fresh">Begin nuut</string>
+    <string name="onboarding_start_fresh_desc">Begin met Lawnchair se skoon verstekuitleg.</string>
+    <string name="onboarding_restore_backup">Herstel \'n rugsteun</string>
+    <string name="onboarding_restore_backup_desc">Ondersteun Lawnchair- en Nova Launcher-rugsteune.</string>
+    <string name="onboarding_choose_backup">Kies rugsteun</string>
+    <string name="onboarding_restore_details_title">Herstel volledig:</string>
+    <string name="onboarding_restore_details_body">• Tuisskerm- en hawe-uitlegdatabasis\n• Voorkeure, vouers, laai-oortjies en ikoonoorskrywings\n• Muurpapier (wanneer in rugsteun ingesluit)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Toestemmings en kenmerke</string>
+    <string name="onboarding_features_subtitle">Alles is opsioneel. Jy kan later alles in Lawnchair-instellings aanpas.</string>
+    <string name="onboarding_smartspace_title">Op die oog af</string>
+    <string name="onboarding_smartspace_desc">Datum, weer en gebeurtenisse heel bo</string>
+    <string name="onboarding_all_files_title">Toegang tot alle lêers</string>
+    <string name="onboarding_all_files_desc">Laat toegang toe om lêers vir muurpapier en rugsteune te bestuur</string>
+    <string name="onboarding_media_title">Foto\'s en video\'s</string>
+    <string name="onboarding_media_desc">Toegang tot foto\'s en video\'s vir muurpapier- en ikoonrugsteune</string>
+    <string name="onboarding_storage_title">Bergingtoegang</string>
+    <string name="onboarding_storage_desc">Toegang tot berging vir muurpapier- en ikoonrugsteune</string>
+    <string name="onboarding_notifications_title">Kennisgewingtoegang</string>
+    <string name="onboarding_notifications_desc">Vir kennisgewingkolletjies en mediainligting</string>
+    <string name="onboarding_accessibility_title">Toeganklikheid</string>
+    <string name="onboarding_accessibility_desc">Vir dubbeltik-om-te-sluit-gebaar</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Maak jou tuisskerm gereed…</string>
+    <string name="onboarding_loading_subtitle">Dit kan \'n oomblik neem</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Alles gereed!</string>
+    <string name="onboarding_all_set_subtitle">Jy is gereed om Lawnchair te begin gebruik</string>
+    <string name="onboarding_settings_link">Lawnchair-instellings</string>
+    <string name="onboarding_swipe_up_home">Swiep op om huis toe te gaan</string>
+    <string name="onboarding_tap_home_button">Tik op die Tuisknoppie</string>
+</resources>

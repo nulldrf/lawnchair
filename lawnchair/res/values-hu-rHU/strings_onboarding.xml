@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Kezdés</string>
+    <string name="onboarding_next">Tovább</string>
+    <string name="onboarding_back">Vissza</string>
+    <string name="onboarding_skip">Kihagyás</string>
+    <string name="onboarding_not_now">Most nem</string>
+    <string name="onboarding_continue">Folytatás</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Beállítás alapértelmezett kezdőképernyőként</string>
+    <string name="onboarding_default_subtitle">Használja a Lawnchairt minden alkalommal, amikor felfelé csúsztat vagy megnyomja a Kezdőképernyő gombot.</string>
+    <string name="onboarding_default_set">Beállítás alapértelmezettként</string>
+    <string name="onboarding_default_ready">Alapértelmezett kezdőképernyőként beállítva</string>
+    <string name="onboarding_default_tap_hint">Koppintson alább a rendszerválasztó megnyitásához</string>
+    <string name="onboarding_default_footnote">Ezt bármikor módosíthatja az Android Beállítások → Alkalmazások → Alapértelmezett alkalmazások menüpontban.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kezdőképernyő elrendezésének másolása</string>
+    <string name="onboarding_setup_subtitle">Kezdjen tiszta lappal, vagy állítson vissza egy teljes biztonsági mentést az adatbázissal, beállításokkal, ikonokkal és háttérképpel együtt.</string>
+    <string name="onboarding_start_fresh">Kezdés tiszta lappal</string>
+    <string name="onboarding_start_fresh_desc">Kezdés a Lawnchair tiszta, alapértelmezett elrendezésével.</string>
+    <string name="onboarding_restore_backup">Biztonsági mentés visszaállítása</string>
+    <string name="onboarding_restore_backup_desc">Támogatja a Lawnchair és a Nova Launcher biztonsági mentéseit.</string>
+    <string name="onboarding_choose_backup">Mentés kiválasztása</string>
+    <string name="onboarding_restore_details_title">Teljes körűen visszaállítja:</string>
+    <string name="onboarding_restore_details_body">• A kezdőképernyő és a dokk elrendezésének adatbázisát\n• A beállításokat, mappákat, alkalmazástár-füleket és egyéni ikonokat\n• A háttérképet (ha a mentés tartalmazza)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Engedélyek és funkciók</string>
+    <string name="onboarding_features_subtitle">Mindegyik opcionális. Később mindent testreszabhat a Lawnchair beállításaiban.</string>
+    <string name="onboarding_smartspace_title">Bepillantás</string>
+    <string name="onboarding_smartspace_desc">Dátum, időjárás és események felül</string>
+    <string name="onboarding_all_files_title">Hozzáférés az összes fájlhoz</string>
+    <string name="onboarding_all_files_desc">Fájlkezelési hozzáférés engedélyezése a háttérképhez és a biztonsági mentésekhez</string>
+    <string name="onboarding_media_title">Fotók és videók</string>
+    <string name="onboarding_media_desc">Hozzáférés a fotókhoz és videókhoz a háttérkép és az ikonok mentéséhez</string>
+    <string name="onboarding_storage_title">Tárhely-hozzáférés</string>
+    <string name="onboarding_storage_desc">Hozzáférés a tárhelyhez a háttérkép és az ikonok mentéséhez</string>
+    <string name="onboarding_notifications_title">Értesítési hozzáférés</string>
+    <string name="onboarding_notifications_desc">Értesítési pontokhoz és médiainformációkhoz</string>
+    <string name="onboarding_accessibility_title">Kisegítő lehetőségek</string>
+    <string name="onboarding_accessibility_desc">A dupla koppintásos zárolási kézmozdulathoz</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">A kezdőképernyő előkészítése…</string>
+    <string name="onboarding_loading_subtitle">Ez eltarthat egy pillanatig</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Minden készen áll!</string>
+    <string name="onboarding_all_set_subtitle">Készen áll a Lawnchair használatára</string>
+    <string name="onboarding_settings_link">Lawnchair beállítások</string>
+    <string name="onboarding_swipe_up_home">Csúsztasson felfelé a kezdőképernyőhöz</string>
+    <string name="onboarding_tap_home_button">Koppintson a Kezdőképernyő gombra</string>
+</resources>

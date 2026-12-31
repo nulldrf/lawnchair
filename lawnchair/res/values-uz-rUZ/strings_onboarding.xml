@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Boshlash</string>
+    <string name="onboarding_next">Keyingi</string>
+    <string name="onboarding_back">Orqaga</string>
+    <string name="onboarding_skip">O‘tkazib yuborish</string>
+    <string name="onboarding_not_now">Hozir emas</string>
+    <string name="onboarding_continue">Davom etish</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Standart bosh ekran qilish</string>
+    <string name="onboarding_default_subtitle">Yuqoriga surganingizda yoki Bosh ekran tugmasini bosganingizda Lawnchair’dan foydalaning.</string>
+    <string name="onboarding_default_set">Standart qilish</string>
+    <string name="onboarding_default_ready">Standart bosh ekran ilovasi etib belgilandi</string>
+    <string name="onboarding_default_tap_hint">Tizim tanlagichini ochish uchun quyida bosing</string>
+    <string name="onboarding_default_footnote">Buni istalgan vaqtda Android Sozlamalari → Ilovalar → Standart ilovalar bo‘limida o‘zgartirishingiz mumkin.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Bosh ekran joylashuvini nusxalash</string>
+    <string name="onboarding_setup_subtitle">Yangi boshlang yoki ma’lumotlar bazasi, sozlamalar, belgilar va fon rasmini o‘z ichiga olgan to‘liq zaxira nusxani tiklang.</string>
+    <string name="onboarding_start_fresh">Yangi boshlash</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair’ning toza standart joylashuvi bilan boshlang.</string>
+    <string name="onboarding_restore_backup">Zaxira nusxani tiklash</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair va Nova Launcher zaxira nusxalarini qo‘llab-quvvatlaydi.</string>
+    <string name="onboarding_choose_backup">Zaxira nusxani tanlash</string>
+    <string name="onboarding_restore_details_title">To‘liq tiklanadi:</string>
+    <string name="onboarding_restore_details_body">• Bosh ekran va dok joylashuvi ma’lumotlar bazasi\n• Sozlamalar, jildlar, panel varaqlari va maxsus belgilar\n• Fon rasmi (zaxira nusxada mavjud bo‘lsa)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Ruxsatlar va funksiyalar</string>
+    <string name="onboarding_features_subtitle">Barchasi ixtiyoriy. Keyinroq hammasini Lawnchair Sozlamalarida moslashingiz mumkin.</string>
+    <string name="onboarding_smartspace_title">At a Glance</string>
+    <string name="onboarding_smartspace_desc">Yuqorida sana, ob-havo va tadbirlar</string>
+    <string name="onboarding_all_files_title">Barcha fayllarga ruxsat</string>
+    <string name="onboarding_all_files_desc">Fon rasmi va zaxira nusxalar uchun fayllarni boshqarishga ruxsat bering</string>
+    <string name="onboarding_media_title">Suratlar va videolar</string>
+    <string name="onboarding_media_desc">Fon rasmi va belgilar zaxirasi uchun surat va videolarga ruxsat</string>
+    <string name="onboarding_storage_title">Xotiraga ruxsat</string>
+    <string name="onboarding_storage_desc">Fon rasmi va belgilar zaxirasi uchun xotiraga ruxsat</string>
+    <string name="onboarding_notifications_title">Bildirishnomalarga ruxsat</string>
+    <string name="onboarding_notifications_desc">Bildirishnoma nuqtalari va media ma’lumotlari uchun</string>
+    <string name="onboarding_accessibility_title">Maxsus imkoniyatlar</string>
+    <string name="onboarding_accessibility_desc">Ekranni qulflash uchun ikki marta bosish ishorasi uchun</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Bosh ekraningiz tayyorlanmoqda…</string>
+    <string name="onboarding_loading_subtitle">Bu biroz vaqt olishi mumkin</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Hammasi tayyor!</string>
+    <string name="onboarding_all_set_subtitle">Lawnchair’dan foydalanishni boshlashingiz mumkin</string>
+    <string name="onboarding_settings_link">Lawnchair sozlamalari</string>
+    <string name="onboarding_swipe_up_home">Bosh ekranga o‘tish uchun yuqoriga suring</string>
+    <string name="onboarding_tap_home_button">Bosh ekran tugmasini bosing</string>
+</resources>

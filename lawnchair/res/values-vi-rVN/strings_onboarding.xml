@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Bắt đầu</string>
+    <string name="onboarding_next">Tiếp theo</string>
+    <string name="onboarding_back">Quay lại</string>
+    <string name="onboarding_skip">Bỏ qua</string>
+    <string name="onboarding_not_now">Để sau</string>
+    <string name="onboarding_continue">Tiếp tục</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Đặt làm trang chủ mặc định</string>
+    <string name="onboarding_default_subtitle">Sử dụng Lawnchair mỗi khi bạn vuốt lên hoặc nhấn nút Trang chủ.</string>
+    <string name="onboarding_default_set">Đặt làm mặc định</string>
+    <string name="onboarding_default_ready">Đã đặt làm ứng dụng trang chủ mặc định</string>
+    <string name="onboarding_default_tap_hint">Nhấn bên dưới để mở trình chọn của hệ thống</string>
+    <string name="onboarding_default_footnote">Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt Android → Ứng dụng → Ứng dụng mặc định.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Sao chép bố cục trang chủ</string>
+    <string name="onboarding_setup_subtitle">Bắt đầu mới hoặc khôi phục bản sao lưu đầy đủ gồm cơ sở dữ liệu, cài đặt, biểu tượng và hình nền.</string>
+    <string name="onboarding_start_fresh">Bắt đầu mới</string>
+    <string name="onboarding_start_fresh_desc">Bắt đầu với bố cục mặc định gọn gàng của Lawnchair.</string>
+    <string name="onboarding_restore_backup">Khôi phục bản sao lưu</string>
+    <string name="onboarding_restore_backup_desc">Hỗ trợ bản sao lưu của Lawnchair và Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Chọn bản sao lưu</string>
+    <string name="onboarding_restore_details_title">Khôi phục hoàn toàn:</string>
+    <string name="onboarding_restore_details_body">• Cơ sở dữ liệu bố cục trang chủ &amp; khay\n• Tùy chọn, thư mục, thẻ ngăn chứa ứng dụng &amp; biểu tượng tùy chỉnh\n• Hình nền (khi có trong bản sao lưu)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Quyền &amp; tính năng</string>
+    <string name="onboarding_features_subtitle">Tất cả đều không bắt buộc. Bạn có thể tùy chỉnh mọi thứ sau trong Cài đặt Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Xem nhanh</string>
+    <string name="onboarding_smartspace_desc">Ngày, thời tiết và sự kiện ở trên cùng</string>
+    <string name="onboarding_all_files_title">Quyền truy cập tất cả tệp</string>
+    <string name="onboarding_all_files_desc">Cho phép truy cập để quản lý tệp cho hình nền &amp; sao lưu</string>
+    <string name="onboarding_media_title">Ảnh và video</string>
+    <string name="onboarding_media_desc">Truy cập ảnh &amp; video để sao lưu hình nền &amp; biểu tượng</string>
+    <string name="onboarding_storage_title">Quyền truy cập bộ nhớ</string>
+    <string name="onboarding_storage_desc">Truy cập bộ nhớ để sao lưu hình nền &amp; biểu tượng</string>
+    <string name="onboarding_notifications_title">Quyền truy cập thông báo</string>
+    <string name="onboarding_notifications_desc">Dành cho chấm thông báo và thông tin đa phương tiện</string>
+    <string name="onboarding_accessibility_title">Trợ năng</string>
+    <string name="onboarding_accessibility_desc">Dành cho cử chỉ chạm hai lần để khóa màn hình</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Đang chuẩn bị trang chủ của bạn…</string>
+    <string name="onboarding_loading_subtitle">Quá trình này có thể mất một lúc</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Đã sẵn sàng!</string>
+    <string name="onboarding_all_set_subtitle">Bạn đã sẵn sàng bắt đầu sử dụng Lawnchair</string>
+    <string name="onboarding_settings_link">Cài đặt Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Vuốt lên để về trang chủ</string>
+    <string name="onboarding_tap_home_button">Nhấn nút Trang chủ</string>
+</resources>

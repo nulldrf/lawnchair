@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Započni</string>
+    <string name="onboarding_next">Dalje</string>
+    <string name="onboarding_back">Nazad</string>
+    <string name="onboarding_skip">Preskoči</string>
+    <string name="onboarding_not_now">Ne sada</string>
+    <string name="onboarding_continue">Nastavi</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Postavi kao podrazumijevani početni ekran</string>
+    <string name="onboarding_default_subtitle">Koristite Lawnchair kad god prevučete prema gore ili pritisnete dugme Početna.</string>
+    <string name="onboarding_default_set">Postavi kao podrazumijevano</string>
+    <string name="onboarding_default_ready">Postavljeno kao podrazumijevana početna aplikacija</string>
+    <string name="onboarding_default_tap_hint">Dodirnite ispod da otvorite sistemski izbor</string>
+    <string name="onboarding_default_footnote">Ovo možete promijeniti u bilo kojem trenutku u: Postavke sistema Android → Aplikacije → Podrazumijevane aplikacije.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kopirajte raspored početnog ekrana</string>
+    <string name="onboarding_setup_subtitle">Počnite ispočetka ili vratite potpunu sigurnosnu kopiju uključujući bazu podataka, postavke, ikone i pozadinu.</string>
+    <string name="onboarding_start_fresh">Počni ispočetka</string>
+    <string name="onboarding_start_fresh_desc">Počnite s čistim podrazumijevanim rasporedom za Lawnchair.</string>
+    <string name="onboarding_restore_backup">Vrati sigurnosnu kopiju</string>
+    <string name="onboarding_restore_backup_desc">Podržava sigurnosne kopije za Lawnchair i Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Odaberi sigurnosnu kopiju</string>
+    <string name="onboarding_restore_details_title">Vraća u potpunosti:</string>
+    <string name="onboarding_restore_details_body">• Baza podataka rasporeda početnog ekrana i donjeg dijela ekrana\n• Postavke, folderi, kartice ladice i prilagođene ikone\n• Pozadina (ako je uključena u sigurnosnu kopiju)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Dozvole i funkcije</string>
+    <string name="onboarding_features_subtitle">Sve je neobavezno. Sve možete prilagoditi kasnije u Lawnchair postavkama.</string>
+    <string name="onboarding_smartspace_title">Ukratko</string>
+    <string name="onboarding_smartspace_desc">Datum, vrijeme i događaji na vrhu ekrana</string>
+    <string name="onboarding_all_files_title">Pristup svim datotekama</string>
+    <string name="onboarding_all_files_desc">Dozvoli upravljanje datotekama za pozadine i sigurnosne kopije</string>
+    <string name="onboarding_media_title">Fotografije i videozapisi</string>
+    <string name="onboarding_media_desc">Pristup fotografijama i videozapisima za sigurnosne kopije pozadine i ikona</string>
+    <string name="onboarding_storage_title">Pristup pohrani</string>
+    <string name="onboarding_storage_desc">Pristup pohrani za sigurnosne kopije pozadine i ikona</string>
+    <string name="onboarding_notifications_title">Pristup obavještenjima</string>
+    <string name="onboarding_notifications_desc">Za tačkice obavještenja i informacije o medijima</string>
+    <string name="onboarding_accessibility_title">Pristupačnost</string>
+    <string name="onboarding_accessibility_desc">Za gestu zaključavanja dvostrukim dodirom</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Priprema početnog ekrana…</string>
+    <string name="onboarding_loading_subtitle">Ovo može potrajati trenutak</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Sve je spremno!</string>
+    <string name="onboarding_all_set_subtitle">Spremni ste za korištenje aplikacije Lawnchair</string>
+    <string name="onboarding_settings_link">Lawnchair postavke</string>
+    <string name="onboarding_swipe_up_home">Prevucite prema gore za početni ekran</string>
+    <string name="onboarding_tap_home_button">Dodirnite dugme Početna</string>
+</resources>

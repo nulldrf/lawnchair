@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Comença</string>
+    <string name="onboarding_next">Següent</string>
+    <string name="onboarding_back">Enrere</string>
+    <string name="onboarding_skip">Omet</string>
+    <string name="onboarding_not_now">Ara no</string>
+    <string name="onboarding_continue">Continua</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Defineix com a pantalla d\'inici predeterminada</string>
+    <string name="onboarding_default_subtitle">Fes servir Lawnchair cada vegada que llisquis cap amunt o premis el botó d\'inici.</string>
+    <string name="onboarding_default_set">Defineix per defecte</string>
+    <string name="onboarding_default_ready">Definit com a aplicació d\'inici predeterminada</string>
+    <string name="onboarding_default_tap_hint">Toca a sota per obrir el selector del sistema</string>
+    <string name="onboarding_default_footnote">Pots canviar-ho en qualsevol moment a Configuració d\'Android → Aplicacions → Aplicacions predeterminades.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Copia el disseny de la pantalla d\'inici</string>
+    <string name="onboarding_setup_subtitle">Comença de zero o restaura una còpia de seguretat completa amb base de dades, configuració, icones i fons de pantalla.</string>
+    <string name="onboarding_start_fresh">Comença de zero</string>
+    <string name="onboarding_start_fresh_desc">Inicia amb el disseny predeterminat net de Lawnchair.</string>
+    <string name="onboarding_restore_backup">Restaura una còpia de seguretat</string>
+    <string name="onboarding_restore_backup_desc">Compatible amb còpies de seguretat de Lawnchair i Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Tria una còpia de seguretat</string>
+    <string name="onboarding_restore_details_title">Es restaura completament:</string>
+    <string name="onboarding_restore_details_body">• Base de dades de la pantalla d\'inici i el dock\n• Preferències, carpetes, pestanyes del calaix i icones personalitzades\n• Fons de pantalla (si està inclòs a la còpia)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Permisos i funcions</string>
+    <string name="onboarding_features_subtitle">Tot és opcional. Ho podràs personalitzar més endavant a la configuració de Lawnchair.</string>
+    <string name="onboarding_smartspace_title">D\'una ullada</string>
+    <string name="onboarding_smartspace_desc">Data, temps i esdeveniments a la part superior</string>
+    <string name="onboarding_all_files_title">Accés a tots els fitxers</string>
+    <string name="onboarding_all_files_desc">Permet gestionar fitxers per al fons de pantalla i les còpies de seguretat</string>
+    <string name="onboarding_media_title">Fotos i vídeos</string>
+    <string name="onboarding_media_desc">Accedeix a fotos i vídeos per a còpies de seguretat de fons de pantalla i icones</string>
+    <string name="onboarding_storage_title">Accés a l\'emmagatzematge</string>
+    <string name="onboarding_storage_desc">Accedeix a l\'emmagatzematge per a còpies de seguretat de fons de pantalla i icones</string>
+    <string name="onboarding_notifications_title">Accés a les notificacions</string>
+    <string name="onboarding_notifications_desc">Per als punts de notificació i la informació multimèdia</string>
+    <string name="onboarding_accessibility_title">Accessibilitat</string>
+    <string name="onboarding_accessibility_desc">Per al gest de doble toc per bloquejar</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">S\'està preparant la pantalla d\'inici…</string>
+    <string name="onboarding_loading_subtitle">Això pot trigar un moment</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Tot llest!</string>
+    <string name="onboarding_all_set_subtitle">Ja pots començar a fer servir Lawnchair</string>
+    <string name="onboarding_settings_link">Configuració de Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Llisca cap amunt per anar a l\'inici</string>
+    <string name="onboarding_tap_home_button">Toca el botó d\'inici</string>
+</resources>

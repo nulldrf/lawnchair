@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">시작하기</string>
+    <string name="onboarding_next">다음</string>
+    <string name="onboarding_back">뒤로</string>
+    <string name="onboarding_skip">건너뛰기</string>
+    <string name="onboarding_not_now">나중에</string>
+    <string name="onboarding_continue">계속</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">기본 홈 앱으로 설정</string>
+    <string name="onboarding_default_subtitle">위로 스와이프하거나 홈 버튼을 누를 때마다 Lawnchair를 사용합니다.</string>
+    <string name="onboarding_default_set">기본값으로 설정</string>
+    <string name="onboarding_default_ready">기본 홈 앱으로 설정됨</string>
+    <string name="onboarding_default_tap_hint">아래를 탭하여 시스템 선택 창 열기</string>
+    <string name="onboarding_default_footnote">Android 설정 → 앱 → 기본 앱에서 언제든지 변경할 수 있습니다.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">홈 레이아웃 복사</string>
+    <string name="onboarding_setup_subtitle">새로 시작하거나 데이터베이스, 설정, 아이콘, 배경화면이 포함된 전체 백업을 복원하세요.</string>
+    <string name="onboarding_start_fresh">새로 시작</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair의 깔끔한 기본 레이아웃으로 시작합니다.</string>
+    <string name="onboarding_restore_backup">백업 복원</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair 및 Nova Launcher 백업을 지원합니다.</string>
+    <string name="onboarding_choose_backup">백업 선택</string>
+    <string name="onboarding_restore_details_title">전체 복원 항목:</string>
+    <string name="onboarding_restore_details_body">• 홈 화면 및 독 레이아웃 데이터베이스\n• 환경설정, 폴더, 서랍 탭 및 아이콘 재정의\n• 배경화면 (백업에 포함된 경우)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">권한 및 기능</string>
+    <string name="onboarding_features_subtitle">모두 선택 사항입니다. 나중에 Lawnchair 설정에서 언제든지 사용자 지정할 수 있습니다.</string>
+    <string name="onboarding_smartspace_title">한눈에 보기</string>
+    <string name="onboarding_smartspace_desc">상단에 날짜, 날씨 및 일정 표시</string>
+    <string name="onboarding_all_files_title">모든 파일 접근 권한</string>
+    <string name="onboarding_all_files_desc">배경화면 및 백업을 위한 파일 관리 접근 허용</string>
+    <string name="onboarding_media_title">사진 및 동영상</string>
+    <string name="onboarding_media_desc">배경화면 및 아이콘 백업을 위해 사진 및 동영상에 접근</string>
+    <string name="onboarding_storage_title">저장공간 접근 권한</string>
+    <string name="onboarding_storage_desc">배경화면 및 아이콘 백업을 위해 저장공간에 접근</string>
+    <string name="onboarding_notifications_title">알림 접근 권한</string>
+    <string name="onboarding_notifications_desc">알림 점 및 미디어 정보 표시용</string>
+    <string name="onboarding_accessibility_title">접근성</string>
+    <string name="onboarding_accessibility_desc">두 번 탭하여 화면 잠금 제스처용</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">홈 화면 준비 중…</string>
+    <string name="onboarding_loading_subtitle">잠시만 기다려 주세요</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">준비 완료!</string>
+    <string name="onboarding_all_set_subtitle">이제 Lawnchair를 사용할 준비가 되었습니다</string>
+    <string name="onboarding_settings_link">Lawnchair 설정</string>
+    <string name="onboarding_swipe_up_home">위로 스와이프하여 홈으로 이동</string>
+    <string name="onboarding_tap_home_button">홈 버튼 탭하기</string>
+</resources>

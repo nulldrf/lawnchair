@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Özel</string>
+    <string name="smartspace_capitalization_default">Varsayılan</string>
+    <string name="smartspace_capitalization_titlecase">Başlık düzeni</string>
+    <string name="smartspace_capitalization_uppercase">Büyük harf</string>
+    <string name="smartspace_capitalization_lowercase">Küçük harf</string>
+    <string name="smartspace_custom_date_header">Özel tarih</string>
+    <string name="smartspace_datetime_custom_format">Biçim</string>
+    <string name="smartspace_datetime_custom_locale">Yerel ayar</string>
+    <string name="smartspace_datetime_custom_capitalization">Büyük/küçük harf</string>
+    <string name="smartspace_custom_datetime_preview">Önizleme: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Biçim geçersiz olduğu için Gregoryen takvimine dönülüyor</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Otomatik yedeklemeler</string>
+    <string name="auto_backup_folder">Yedekleme klasörü</string>
+    <string name="auto_backup_folder_not_set">Ayarlanmadı</string>
+    <string name="auto_backup_frequency">Yedekleme sıklığı</string>
+    <string name="auto_backup_frequency_off">Kapalı</string>
+    <string name="auto_backup_frequency_6h">Her 6 saatte bir</string>
+    <string name="auto_backup_frequency_12h">Her 12 saatte bir</string>
+    <string name="auto_backup_frequency_24h">Günlük</string>
+    <string name="auto_backup_frequency_48h">2 günde bir</string>
+    <string name="auto_backup_frequency_168h">Haftalık</string>
+    <string name="auto_backup_max_files">Saklanacak en fazla yedek sayısı</string>
+    <string name="auto_backup_now">Şimdi yedekle</string>
+    <string name="auto_backup_last_never">Son yedekleme: hiç</string>
+    <string name="auto_backup_last_time">Son yedekleme: %1$s</string>
+    <string name="auto_backup_running">Yedek oluşturuluyor…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Kısayol rozetlerini gizle</string>
+    <string name="hide_shortcut_badges_description">Kısayol simgelerindeki ana uygulama rozetini kaldır</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Gerçek zamanlı cam yüzeyler için Android 12 veya üzeri gerekir. Bu cihazda uygulama çekmecesi, ayarlar arka planı ve ana ekran duvar kağıdı için yedek olarak HokoBlur kullanılır.</string>
+    <string name="glass_blur_style_hoko_note">Uygulama çekmecesi, ayarlar arka planı ve ana ekran duvar kağıdı için hızlı sabit duvar kağıdı bulanıklığı</string>
+    <string name="glass_texture_label">Doku</string>
+    <string name="glass_surfaces_label">Yüzeyler</string>
+    <string name="glass_surface_settings">Ayarlar arka planı</string>
+    <string name="glass_surface_settings_description">Lawnchair ayarlarının arkasındaki duvar kağıdını bulanıklaştırır</string>
+</resources>

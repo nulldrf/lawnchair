@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Vlastný</string>
+    <string name="smartspace_capitalization_default">Predvolené</string>
+    <string name="smartspace_capitalization_titlecase">Veľké začiatočné písmená</string>
+    <string name="smartspace_capitalization_uppercase">Veľké písmená</string>
+    <string name="smartspace_capitalization_lowercase">Malé písmená</string>
+    <string name="smartspace_custom_date_header">Vlastný dátum</string>
+    <string name="smartspace_datetime_custom_format">Formát</string>
+    <string name="smartspace_datetime_custom_locale">Jazyk a región</string>
+    <string name="smartspace_datetime_custom_capitalization">Veľkosť písmen</string>
+    <string name="smartspace_custom_datetime_preview">Náhľad: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Použije sa gregoriánsky kalendár, pretože formát je neplatný</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatické zálohy</string>
+    <string name="auto_backup_folder">Priečinok záloh</string>
+    <string name="auto_backup_folder_not_set">Nenastavené</string>
+    <string name="auto_backup_frequency">Frekvencia zálohovania</string>
+    <string name="auto_backup_frequency_off">Vypnuté</string>
+    <string name="auto_backup_frequency_6h">Každých 6 hodín</string>
+    <string name="auto_backup_frequency_12h">Každých 12 hodín</string>
+    <string name="auto_backup_frequency_24h">Denne</string>
+    <string name="auto_backup_frequency_48h">Každé 2 dni</string>
+    <string name="auto_backup_frequency_168h">Týždenne</string>
+    <string name="auto_backup_max_files">Maximálny počet uchovávaných záloh</string>
+    <string name="auto_backup_now">Zálohovať teraz</string>
+    <string name="auto_backup_last_never">Posledná záloha: nikdy</string>
+    <string name="auto_backup_last_time">Posledná záloha: %1$s</string>
+    <string name="auto_backup_running">Vytvára sa záloha…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Skryť odznaky skratiek</string>
+    <string name="hide_shortcut_badges_description">Odstráni odznak nadradenej aplikácie z ikon skratiek</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Sklenené povrchy v reálnom čase vyžadujú Android 12 alebo novší. Ponuka aplikácií, pozadie nastavení a tapeta domovskej obrazovky na tomto zariadení používajú záložný režim HokoBlur.</string>
+    <string name="glass_blur_style_hoko_note">Rýchle statické rozmazanie tapety pre ponuku aplikácií, pozadie nastavení a tapetu domovskej obrazovky</string>
+    <string name="glass_texture_label">Textúra</string>
+    <string name="glass_surfaces_label">Povrchy</string>
+    <string name="glass_surface_settings">Pozadie nastavení</string>
+    <string name="glass_surface_settings_description">Rozmaže tapetu za nastaveniami Lawnchair</string>
+</resources>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">شروع کنید</string>
+    <string name="onboarding_next">بعدی</string>
+    <string name="onboarding_back">بازگشت</string>
+    <string name="onboarding_skip">رد کردن</string>
+    <string name="onboarding_not_now">فعلاً نه</string>
+    <string name="onboarding_continue">ادامه</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">تنظیم به‌عنوان صفحه اصلی پیش‌فرض</string>
+    <string name="onboarding_default_subtitle">هر زمان به بالا می‌کشید یا دکمه صفحه اصلی را می‌زنید از Lawnchair استفاده کنید.</string>
+    <string name="onboarding_default_set">تنظیم به‌عنوان پیش‌فرض</string>
+    <string name="onboarding_default_ready">به‌عنوان برنامه صفحه اصلی پیش‌فرض تنظیم شد</string>
+    <string name="onboarding_default_tap_hint">برای باز کردن انتخاب‌گر سیستم روی دکمه زیر ضربه بزنید</string>
+    <string name="onboarding_default_footnote">هر زمان می‌توانید این مورد را در تنظیمات Android → برنامه‌ها → برنامه‌های پیش‌فرض تغییر دهید.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">کپی کردن چیدمان صفحه اصلی</string>
+    <string name="onboarding_setup_subtitle">از نو شروع کنید یا یک پشتیبان کامل شامل پایگاه داده، تنظیمات، آیکون‌ها و تصویر زمینه را بازیابی کنید.</string>
+    <string name="onboarding_start_fresh">شروع از نو</string>
+    <string name="onboarding_start_fresh_desc">با چیدمان پیش‌فرض و تمیز Lawnchair شروع کنید.</string>
+    <string name="onboarding_restore_backup">بازیابی پشتیبان</string>
+    <string name="onboarding_restore_backup_desc">از پشتیبان‌های Lawnchair و Nova Launcher پشتیبانی می‌کند.</string>
+    <string name="onboarding_choose_backup">انتخاب پشتیبان</string>
+    <string name="onboarding_restore_details_title">به‌طور کامل بازیابی می‌شود:</string>
+    <string name="onboarding_restore_details_body">• پایگاه داده چیدمان صفحه اصلی و داک\n• تنظیمات، پوشه‌ها، زبانه‌های کشوی برنامه‌ها و آیکون‌های سفارشی\n• تصویر زمینه (در صورت وجود در پشتیبان)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">مجوزها و ویژگی‌ها</string>
+    <string name="onboarding_features_subtitle">همه اختیاری هستند. بعداً می‌توانید همه چیز را در تنظیمات Lawnchair شخصی‌سازی کنید.</string>
+    <string name="onboarding_smartspace_title">در یک نگاه</string>
+    <string name="onboarding_smartspace_desc">تاریخ، آب‌وهوا و رویدادها در بالا</string>
+    <string name="onboarding_all_files_title">دسترسی به همه فایل‌ها</string>
+    <string name="onboarding_all_files_desc">اجازه دسترسی برای مدیریت فایل‌های تصویر زمینه و پشتیبان‌ها</string>
+    <string name="onboarding_media_title">عکس‌ها و ویدیوها</string>
+    <string name="onboarding_media_desc">دسترسی به عکس‌ها و ویدیوها برای پشتیبان‌گیری از تصویر زمینه و آیکون‌ها</string>
+    <string name="onboarding_storage_title">دسترسی به حافظه</string>
+    <string name="onboarding_storage_desc">دسترسی به حافظه برای پشتیبان‌گیری از تصویر زمینه و آیکون‌ها</string>
+    <string name="onboarding_notifications_title">دسترسی به اعلان‌ها</string>
+    <string name="onboarding_notifications_desc">برای نقاط اعلان و اطلاعات رسانه</string>
+    <string name="onboarding_accessibility_title">دسترسی‌پذیری</string>
+    <string name="onboarding_accessibility_desc">برای حرکت دو بار ضربه جهت قفل کردن صفحه</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">در حال آماده‌سازی صفحه اصلی شما…</string>
+    <string name="onboarding_loading_subtitle">ممکن است چند لحظه طول بکشد</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">همه چیز آماده است!</string>
+    <string name="onboarding_all_set_subtitle">برای شروع استفاده از Lawnchair آماده هستید</string>
+    <string name="onboarding_settings_link">تنظیمات Lawnchair</string>
+    <string name="onboarding_swipe_up_home">برای رفتن به صفحه اصلی به بالا بکشید</string>
+    <string name="onboarding_tap_home_button">روی دکمه صفحه اصلی ضربه بزنید</string>
+</resources>

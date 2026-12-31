@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Commencer</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_back">Retour</string>
+    <string name="onboarding_skip">Ignorer</string>
+    <string name="onboarding_not_now">Pas maintenant</string>
+    <string name="onboarding_continue">Continuer</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Définir comme accueil par défaut</string>
+    <string name="onboarding_default_subtitle">Utilisez Lawnchair chaque fois que vous balayez vers le haut ou appuyez sur le bouton Accueil.</string>
+    <string name="onboarding_default_set">Définir par défaut</string>
+    <string name="onboarding_default_ready">Défini comme appli d\'accueil par défaut</string>
+    <string name="onboarding_default_tap_hint">Appuyez ci-dessous pour ouvrir le sélecteur système</string>
+    <string name="onboarding_default_footnote">Vous pouvez modifier cela à tout moment dans Paramètres Android → Applications → Applications par défaut.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Copier votre disposition d\'accueil</string>
+    <string name="onboarding_setup_subtitle">Repartez de zéro ou restaurez une sauvegarde complète incluant la base de données, les paramètres, les icônes et le fond d\'écran.</string>
+    <string name="onboarding_start_fresh">Repartir de zéro</string>
+    <string name="onboarding_start_fresh_desc">Commencez avec la disposition par défaut épurée de Lawnchair.</string>
+    <string name="onboarding_restore_backup">Restaurer une sauvegarde</string>
+    <string name="onboarding_restore_backup_desc">Prend en charge les sauvegardes Lawnchair et Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Choisir une sauvegarde</string>
+    <string name="onboarding_restore_details_title">Restaure entièrement :</string>
+    <string name="onboarding_restore_details_body">• Base de données de l\'écran d\'accueil et du dock\n• Préférences, dossiers, onglets du tiroir et icônes personnalisées\n• Fond d\'écran (si inclus dans la sauvegarde)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Autorisations et fonctionnalités</string>
+    <string name="onboarding_features_subtitle">Tout est facultatif. Vous pourrez tout personnaliser plus tard dans les paramètres de Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Aperçu</string>
+    <string name="onboarding_smartspace_desc">Date, météo et événements en haut de l\'écran</string>
+    <string name="onboarding_all_files_title">Accès à tous les fichiers</string>
+    <string name="onboarding_all_files_desc">Autoriser la gestion des fichiers pour le fond d\'écran et les sauvegardes</string>
+    <string name="onboarding_media_title">Photos et vidéos</string>
+    <string name="onboarding_media_desc">Accéder aux photos et vidéos pour sauvegarder le fond d\'écran et les icônes</string>
+    <string name="onboarding_storage_title">Accès au stockage</string>
+    <string name="onboarding_storage_desc">Accéder au stockage pour sauvegarder le fond d\'écran et les icônes</string>
+    <string name="onboarding_notifications_title">Accès aux notifications</string>
+    <string name="onboarding_notifications_desc">Pour les points de notification et les infos multimédias</string>
+    <string name="onboarding_accessibility_title">Accessibilité</string>
+    <string name="onboarding_accessibility_desc">Pour le geste de double appui pour verrouiller</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Préparation de votre écran d\'accueil…</string>
+    <string name="onboarding_loading_subtitle">Cela peut prendre un instant</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Tout est prêt !</string>
+    <string name="onboarding_all_set_subtitle">Vous pouvez commencer à utiliser Lawnchair</string>
+    <string name="onboarding_settings_link">Paramètres de Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Balayez vers le haut pour aller à l\'accueil</string>
+    <string name="onboarding_tap_home_button">Appuyez sur le bouton Accueil</string>
+</resources>

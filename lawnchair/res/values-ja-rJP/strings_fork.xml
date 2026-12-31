@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">カスタム</string>
+    <string name="smartspace_capitalization_default">デフォルト</string>
+    <string name="smartspace_capitalization_titlecase">タイトルケース</string>
+    <string name="smartspace_capitalization_uppercase">大文字</string>
+    <string name="smartspace_capitalization_lowercase">小文字</string>
+    <string name="smartspace_custom_date_header">カスタム日付</string>
+    <string name="smartspace_datetime_custom_format">形式</string>
+    <string name="smartspace_datetime_custom_locale">ロケール</string>
+    <string name="smartspace_datetime_custom_capitalization">大文字・小文字</string>
+    <string name="smartspace_custom_datetime_preview">プレビュー: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">形式が無効なため、グレゴリオ暦にフォールバックします</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">自動バックアップ</string>
+    <string name="auto_backup_folder">バックアップフォルダ</string>
+    <string name="auto_backup_folder_not_set">未設定</string>
+    <string name="auto_backup_frequency">バックアップの頻度</string>
+    <string name="auto_backup_frequency_off">オフ</string>
+    <string name="auto_backup_frequency_6h">6 時間ごと</string>
+    <string name="auto_backup_frequency_12h">12 時間ごと</string>
+    <string name="auto_backup_frequency_24h">毎日</string>
+    <string name="auto_backup_frequency_48h">2 日ごと</string>
+    <string name="auto_backup_frequency_168h">毎週</string>
+    <string name="auto_backup_max_files">保持するバックアップの最大数</string>
+    <string name="auto_backup_now">今すぐバックアップ</string>
+    <string name="auto_backup_last_never">前回のバックアップ: なし</string>
+    <string name="auto_backup_last_time">前回のバックアップ: %1$s</string>
+    <string name="auto_backup_running">バックアップを作成中…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">ショートカットのバッジを非表示</string>
+    <string name="hide_shortcut_badges_description">ショートカットアイコンから親アプリのバッジを削除します</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">リアルタイムのガラス効果には Android 12 以降が必要です。このデバイスでは、アプリドロワー、設定の背景、ホーム壁紙に HokoBlur がフォールバックとして使用されます。</string>
+    <string name="glass_blur_style_hoko_note">アプリドロワー、設定の背景、ホーム壁紙向けの高速な静的壁紙ぼかし</string>
+    <string name="glass_texture_label">テクスチャ</string>
+    <string name="glass_surfaces_label">サーフェス</string>
+    <string name="glass_surface_settings">設定の背景</string>
+    <string name="glass_surface_settings_description">Lawnchair の設定の背後にある壁紙をぼかします</string>
+</resources>

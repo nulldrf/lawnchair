@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_continue">Continue</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Set as default home</string>
+    <string name="onboarding_default_subtitle">Use Lawnchair whenever you swipe up or press the Home button.</string>
+    <string name="onboarding_default_set">Set as default</string>
+    <string name="onboarding_default_ready">Set as default home app</string>
+    <string name="onboarding_default_tap_hint">Tap below to open the system chooser</string>
+    <string name="onboarding_default_footnote">You can change this anytime in Android Settings → Apps → Default apps.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Copy your home layout</string>
+    <string name="onboarding_setup_subtitle">Start fresh or restore a full backup including database, settings, icons, and wallpaper.</string>
+    <string name="onboarding_start_fresh">Start fresh</string>
+    <string name="onboarding_start_fresh_desc">Begin with Lawnchair\'s clean default layout.</string>
+    <string name="onboarding_restore_backup">Restore a backup</string>
+    <string name="onboarding_restore_backup_desc">Supports Lawnchair and Nova Launcher backups.</string>
+    <string name="onboarding_choose_backup">Choose backup</string>
+    <string name="onboarding_restore_details_title">Restores completely:</string>
+    <string name="onboarding_restore_details_body">• Home screen &amp; dock layout database\n• Preferences, folders, drawer tabs &amp; icon overrides\n• Wallpaper (when included in backup)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Permissions &amp; features</string>
+    <string name="onboarding_features_subtitle">All optional. You can customise everything later in Lawnchair Settings.</string>
+    <string name="onboarding_smartspace_title">At a Glance</string>
+    <string name="onboarding_smartspace_desc">Date, weather, and events at the top</string>
+    <string name="onboarding_all_files_title">All files access</string>
+    <string name="onboarding_all_files_desc">Allow access to manage files for wallpaper &amp; backups</string>
+    <string name="onboarding_media_title">Photos and videos</string>
+    <string name="onboarding_media_desc">Access photos &amp; videos for wallpaper &amp; icon backups</string>
+    <string name="onboarding_storage_title">Storage access</string>
+    <string name="onboarding_storage_desc">Access storage for wallpaper &amp; icon backups</string>
+    <string name="onboarding_notifications_title">Notification access</string>
+    <string name="onboarding_notifications_desc">For notification dots and media info</string>
+    <string name="onboarding_accessibility_title">Accessibility</string>
+    <string name="onboarding_accessibility_desc">For double-tap to lock gesture</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Getting your home ready…</string>
+    <string name="onboarding_loading_subtitle">This may take a moment</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">All set!</string>
+    <string name="onboarding_all_set_subtitle">You\'re ready to start using Lawnchair</string>
+    <string name="onboarding_settings_link">Lawnchair settings</string>
+    <string name="onboarding_swipe_up_home">Swipe up to go home</string>
+    <string name="onboarding_tap_home_button">Tap the Home button</string>
+</resources>

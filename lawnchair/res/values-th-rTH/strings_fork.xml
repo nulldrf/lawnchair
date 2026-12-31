@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">กำหนดเอง</string>
+    <string name="smartspace_capitalization_default">ค่าเริ่มต้น</string>
+    <string name="smartspace_capitalization_titlecase">ตัวพิมพ์ใหญ่ต้นคำ</string>
+    <string name="smartspace_capitalization_uppercase">ตัวพิมพ์ใหญ่ทั้งหมด</string>
+    <string name="smartspace_capitalization_lowercase">ตัวพิมพ์เล็กทั้งหมด</string>
+    <string name="smartspace_custom_date_header">วันที่กำหนดเอง</string>
+    <string name="smartspace_datetime_custom_format">รูปแบบ</string>
+    <string name="smartspace_datetime_custom_locale">ภาษาและภูมิภาค</string>
+    <string name="smartspace_datetime_custom_capitalization">การใช้ตัวพิมพ์ใหญ่-เล็ก</string>
+    <string name="smartspace_custom_datetime_preview">ตัวอย่าง: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">กลับไปใช้ปฏิทินเกรกอเรียนเนื่องจากรูปแบบไม่ถูกต้อง</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">การสำรองข้อมูลอัตโนมัติ</string>
+    <string name="auto_backup_folder">โฟลเดอร์สำรองข้อมูล</string>
+    <string name="auto_backup_folder_not_set">ไม่ได้ตั้งค่า</string>
+    <string name="auto_backup_frequency">ความถี่ในการสำรองข้อมูล</string>
+    <string name="auto_backup_frequency_off">ปิด</string>
+    <string name="auto_backup_frequency_6h">ทุก 6 ชั่วโมง</string>
+    <string name="auto_backup_frequency_12h">ทุก 12 ชั่วโมง</string>
+    <string name="auto_backup_frequency_24h">รายวัน</string>
+    <string name="auto_backup_frequency_48h">ทุก 2 วัน</string>
+    <string name="auto_backup_frequency_168h">รายสัปดาห์</string>
+    <string name="auto_backup_max_files">จำนวนไฟล์สำรองสูงสุดที่เก็บไว้</string>
+    <string name="auto_backup_now">สำรองข้อมูลตอนนี้</string>
+    <string name="auto_backup_last_never">การสำรองข้อมูลล่าสุด: ไม่เคย</string>
+    <string name="auto_backup_last_time">การสำรองข้อมูลล่าสุด: %1$s</string>
+    <string name="auto_backup_running">กำลังสร้างไฟล์สำรอง…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">ซ่อนป้ายกำกับทางลัด</string>
+    <string name="hide_shortcut_badges_description">ลบป้ายกำกับแอปหลักออกจากไอคอนทางลัด</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">พื้นผิวกระจกแบบเรียลไทม์ต้องใช้ Android 12 ขึ้นไป รายการแอป พื้นหลังการตั้งค่า และวอลเปเปอร์หน้าโฮมจะใช้ HokoBlur แทนบนอุปกรณ์นี้</string>
+    <string name="glass_blur_style_hoko_note">เบลอวอลเปเปอร์แบบภาพนิ่งอย่างรวดเร็วสำหรับรายการแอป พื้นหลังการตั้งค่า และวอลเปเปอร์หน้าโฮม</string>
+    <string name="glass_texture_label">ผิวสัมผัส</string>
+    <string name="glass_surfaces_label">พื้นที่แสดงผล</string>
+    <string name="glass_surface_settings">พื้นหลังการตั้งค่า</string>
+    <string name="glass_surface_settings_description">เบลอวอลเปเปอร์ด้านหลังการตั้งค่า Lawnchair</string>
+</resources>

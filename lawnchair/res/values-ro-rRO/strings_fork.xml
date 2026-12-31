@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Personalizat</string>
+    <string name="smartspace_capitalization_default">Implicit</string>
+    <string name="smartspace_capitalization_titlecase">Stil titlu</string>
+    <string name="smartspace_capitalization_uppercase">Majuscule</string>
+    <string name="smartspace_capitalization_lowercase">Litere mici</string>
+    <string name="smartspace_custom_date_header">Dată personalizată</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Limbă și regiune</string>
+    <string name="smartspace_datetime_custom_capitalization">Majuscule și minuscule</string>
+    <string name="smartspace_custom_datetime_preview">Previzualizare: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Se revine la calendarul gregorian deoarece formatul nu este valid</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Copii de rezervă automate</string>
+    <string name="auto_backup_folder">Folder pentru copii de rezervă</string>
+    <string name="auto_backup_folder_not_set">Nesetat</string>
+    <string name="auto_backup_frequency">Frecvența copiilor de rezervă</string>
+    <string name="auto_backup_frequency_off">Dezactivată</string>
+    <string name="auto_backup_frequency_6h">La fiecare 6 ore</string>
+    <string name="auto_backup_frequency_12h">La fiecare 12 ore</string>
+    <string name="auto_backup_frequency_24h">Zilnic</string>
+    <string name="auto_backup_frequency_48h">La fiecare 2 zile</string>
+    <string name="auto_backup_frequency_168h">Săptămânal</string>
+    <string name="auto_backup_max_files">Număr maxim de copii păstrate</string>
+    <string name="auto_backup_now">Creează o copie acum</string>
+    <string name="auto_backup_last_never">Ultima copie de rezervă: niciodată</string>
+    <string name="auto_backup_last_time">Ultima copie de rezervă: %1$s</string>
+    <string name="auto_backup_running">Se creează copia de rezervă…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Ascunde insignele scurtăturilor</string>
+    <string name="hide_shortcut_badges_description">Elimină insigna aplicației părinte de pe pictogramele scurtăturilor</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Suprafețele de sticlă în timp real necesită Android 12 sau o versiune mai recentă. Sertarul de aplicații, fundalul setărilor și imaginea de fundal folosesc HokoBlur ca alternativă pe acest dispozitiv.</string>
+    <string name="glass_blur_style_hoko_note">Estompare statică rapidă a imaginii de fundal pentru sertarul de aplicații, fundalul setărilor și ecranul principal</string>
+    <string name="glass_texture_label">Textură</string>
+    <string name="glass_surfaces_label">Suprafețe</string>
+    <string name="glass_surface_settings">Fundal setări</string>
+    <string name="glass_surface_settings_description">Estompează imaginea de fundal din spatele setărilor Lawnchair</string>
+</resources>

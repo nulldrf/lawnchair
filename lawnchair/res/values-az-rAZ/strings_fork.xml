@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Fərdi</string>
+    <string name="smartspace_capitalization_default">Standart</string>
+    <string name="smartspace_capitalization_titlecase">Başlıq hərfləri</string>
+    <string name="smartspace_capitalization_uppercase">Böyük hərflər</string>
+    <string name="smartspace_capitalization_lowercase">Kiçik hərflər</string>
+    <string name="smartspace_custom_date_header">Fərdi tarix</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Dil və bölgə</string>
+    <string name="smartspace_datetime_custom_capitalization">Hərf registri</string>
+    <string name="smartspace_custom_datetime_preview">Önizləmə: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Format yanlış olduğu üçün Qriqorian təqviminə qayıdılır</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Avtomatik yedəkləmə</string>
+    <string name="auto_backup_folder">Yedəkləmə qovluğu</string>
+    <string name="auto_backup_folder_not_set">Təyin edilməyib</string>
+    <string name="auto_backup_frequency">Yedəkləmə tezliyi</string>
+    <string name="auto_backup_frequency_off">Söndürülüb</string>
+    <string name="auto_backup_frequency_6h">Hər 6 saatdan bir</string>
+    <string name="auto_backup_frequency_12h">Hər 12 saatdan bir</string>
+    <string name="auto_backup_frequency_24h">Gündəlik</string>
+    <string name="auto_backup_frequency_48h">Hər 2 gündən bir</string>
+    <string name="auto_backup_frequency_168h">Həftəlik</string>
+    <string name="auto_backup_max_files">Saxlanılacaq maksimum yedək sayı</string>
+    <string name="auto_backup_now">İndi yedəklə</string>
+    <string name="auto_backup_last_never">Son yedəkləmə: heç vaxt</string>
+    <string name="auto_backup_last_time">Son yedəkləmə: %1$s</string>
+    <string name="auto_backup_running">Yedək yaradılır…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Qısayol nişanlarını gizlət</string>
+    <string name="hide_shortcut_badges_description">Qısayol ikonlarından əsas tətbiq nişanını sil</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Real vaxt rejimli şüşə səthlər üçün Android 12 və ya daha yeni versiya tələb olunur. Bu cihazda tətbiq siyirməsi, parametrlər fonu və əsas ekran divar kağızı ehtiyat HokoBlur istifadə edir.</string>
+    <string name="glass_blur_style_hoko_note">Tətbiq siyirməsi, parametrlər fonu və əsas ekran divar kağızı üçün sürətli statik divar kağızı bulanıqlığı</string>
+    <string name="glass_texture_label">Tekstura</string>
+    <string name="glass_surfaces_label">Səthlər</string>
+    <string name="glass_surface_settings">Parametrlər fonu</string>
+    <string name="glass_surface_settings_description">Lawnchair parametrlərinin arxasındakı divar kağızını bulanıqlaşdırır</string>
+</resources>

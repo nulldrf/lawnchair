@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">कस्टम</string>
+    <string name="smartspace_capitalization_default">डिफ़ॉल्ट</string>
+    <string name="smartspace_capitalization_titlecase">टाइटल केस</string>
+    <string name="smartspace_capitalization_uppercase">अपरकेस</string>
+    <string name="smartspace_capitalization_lowercase">लोअरकेस</string>
+    <string name="smartspace_custom_date_header">कस्टम दिनांक</string>
+    <string name="smartspace_datetime_custom_format">फ़ॉर्मैट</string>
+    <string name="smartspace_datetime_custom_locale">लोकेल</string>
+    <string name="smartspace_datetime_custom_capitalization">कैपिटलाइज़ेशन</string>
+    <string name="smartspace_custom_datetime_preview">प्रीव्यू: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">फ़ॉर्मैट अमान्य होने के कारण ग्रेगोरियन कैलेंडर का उपयोग होगा</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">ऑटोमैटिक बैकअप</string>
+    <string name="auto_backup_folder">बैकअप फ़ोल्डर</string>
+    <string name="auto_backup_folder_not_set">सेट नहीं है</string>
+    <string name="auto_backup_frequency">बैकअप की आवृत्ति</string>
+    <string name="auto_backup_frequency_off">बंद</string>
+    <string name="auto_backup_frequency_6h">हर 6 घंटे में</string>
+    <string name="auto_backup_frequency_12h">हर 12 घंटे में</string>
+    <string name="auto_backup_frequency_24h">रोज़ाना</string>
+    <string name="auto_backup_frequency_48h">हर 2 दिन में</string>
+    <string name="auto_backup_frequency_168h">साप्ताहिक</string>
+    <string name="auto_backup_max_files">सहेजने के लिए अधिकतम बैकअप</string>
+    <string name="auto_backup_now">अभी बैकअप लें</string>
+    <string name="auto_backup_last_never">पिछला बैकअप: कभी नहीं</string>
+    <string name="auto_backup_last_time">पिछला बैकअप: %1$s</string>
+    <string name="auto_backup_running">बैकअप बनाया जा रहा है…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">शॉर्टकट बैज छिपाएँ</string>
+    <string name="hide_shortcut_badges_description">शॉर्टकट आइकन से मूल ऐप का बैज हटाएँ</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">रीयल-टाइम ग्लास सरफ़ेस के लिए Android 12 या नया वर्ज़न ज़रूरी है। इस डिवाइस पर ऐप ड्रॉअर, सेटिंग्स पृष्ठभूमि और होम वॉलपेपर के लिए HokoBlur फ़ॉलबैक का उपयोग होता है।</string>
+    <string name="glass_blur_style_hoko_note">ऐप ड्रॉअर, सेटिंग्स पृष्ठभूमि और होम वॉलपेपर के लिए तेज़ स्टैटिक वॉलपेपर ब्लर</string>
+    <string name="glass_texture_label">टेक्सचर</string>
+    <string name="glass_surfaces_label">सरफ़ेस</string>
+    <string name="glass_surface_settings">सेटिंग्स पृष्ठभूमि</string>
+    <string name="glass_surface_settings_description">Lawnchair सेटिंग्स के पीछे के वॉलपेपर को ब्लर करता है</string>
+</resources>

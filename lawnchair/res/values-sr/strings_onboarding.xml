@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Започни</string>
+    <string name="onboarding_next">Даље</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_skip">Прескочи</string>
+    <string name="onboarding_not_now">Не сада</string>
+    <string name="onboarding_continue">Настави</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Постави као подразумевани почетни екран</string>
+    <string name="onboarding_default_subtitle">Користите Lawnchair кад год превучете нагоре или притиснете дугме Почетна.</string>
+    <string name="onboarding_default_set">Постави као подразумевано</string>
+    <string name="onboarding_default_ready">Постављено као подразумевана почетна апликација</string>
+    <string name="onboarding_default_tap_hint">Додирните испод да отворите системски избор</string>
+    <string name="onboarding_default_footnote">Ово можете да промените у било ком тренутку у: Подешавања система Android → Апликације → Подразумеване апликације.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Копирајте распоред почетног екрана</string>
+    <string name="onboarding_setup_subtitle">Почните испочетка или вратите потпуну резервну копију укључујући базу података, подешавања, иконе и позадину.</string>
+    <string name="onboarding_start_fresh">Почни испочетка</string>
+    <string name="onboarding_start_fresh_desc">Почните са чистим подразумеваним распоредом за Lawnchair.</string>
+    <string name="onboarding_restore_backup">Врати резервну копију</string>
+    <string name="onboarding_restore_backup_desc">Подржава резервне копије за Lawnchair и Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Изабери резервну копију</string>
+    <string name="onboarding_restore_details_title">Враћа у потпуности:</string>
+    <string name="onboarding_restore_details_body">• База података распореда почетног екрана и дока\n• Подешавања, фасцикле, картице листе апликација и прилагођене иконе\n• Позадина (када је укључена у резервну копију)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Дозволе и функције</string>
+    <string name="onboarding_features_subtitle">Све је опционо. Све можете да прилагодите касније у Lawnchair подешавањима.</string>
+    <string name="onboarding_smartspace_title">Кратак преглед</string>
+    <string name="onboarding_smartspace_desc">Датум, време и догађаји на врху екрана</string>
+    <string name="onboarding_all_files_title">Приступ свим датотекама</string>
+    <string name="onboarding_all_files_desc">Дозволите управљање датотекама за позадине и резервне копије</string>
+    <string name="onboarding_media_title">Фотографије и видео снимци</string>
+    <string name="onboarding_media_desc">Приступ фотографијама и видео снимцима за резервне копије позадине и икона</string>
+    <string name="onboarding_storage_title">Приступ складишту</string>
+    <string name="onboarding_storage_desc">Приступ складишту за резервне копије позадине и икона</string>
+    <string name="onboarding_notifications_title">Приступ обавештењима</string>
+    <string name="onboarding_notifications_desc">За тачкице обавештења и информације о медијима</string>
+    <string name="onboarding_accessibility_title">Приступачност</string>
+    <string name="onboarding_accessibility_desc">За покрет закључавања двоструким додиром</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Припрема почетног екрана…</string>
+    <string name="onboarding_loading_subtitle">Ово може да потраје тренутак</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Све је спремно!</string>
+    <string name="onboarding_all_set_subtitle">Спремни сте да почнете да користите Lawnchair</string>
+    <string name="onboarding_settings_link">Lawnchair подешавања</string>
+    <string name="onboarding_swipe_up_home">Превуците нагоре за почетни екран</string>
+    <string name="onboarding_tap_home_button">Додирните дугме Почетна</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">কাস্টম</string>
+    <string name="smartspace_capitalization_default">ডিফল্ট</string>
+    <string name="smartspace_capitalization_titlecase">টাইটেল কেস</string>
+    <string name="smartspace_capitalization_uppercase">বড় হাতের অক্ষর</string>
+    <string name="smartspace_capitalization_lowercase">ছোট হাতের অক্ষর</string>
+    <string name="smartspace_custom_date_header">কাস্টম তারিখ</string>
+    <string name="smartspace_datetime_custom_format">ফরম্যাট</string>
+    <string name="smartspace_datetime_custom_locale">লোকেল</string>
+    <string name="smartspace_datetime_custom_capitalization">ক্যাপিটালাইজেশন</string>
+    <string name="smartspace_custom_datetime_preview">প্রিভিউ: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">ফরম্যাট অবৈধ হওয়ায় গ্রেগরিয়ান ক্যালেন্ডার ব্যবহার করা হবে</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">স্বয়ংক্রিয় ব্যাকআপ</string>
+    <string name="auto_backup_folder">ব্যাকআপ ফোল্ডার</string>
+    <string name="auto_backup_folder_not_set">সেট করা হয়নি</string>
+    <string name="auto_backup_frequency">ব্যাকআপের সময়সূচি</string>
+    <string name="auto_backup_frequency_off">বন্ধ</string>
+    <string name="auto_backup_frequency_6h">প্রতি ৬ ঘণ্টায়</string>
+    <string name="auto_backup_frequency_12h">প্রতি ১২ ঘণ্টায়</string>
+    <string name="auto_backup_frequency_24h">প্রতিদিন</string>
+    <string name="auto_backup_frequency_48h">প্রতি ২ দিনে</string>
+    <string name="auto_backup_frequency_168h">সাপ্তাহিক</string>
+    <string name="auto_backup_max_files">সর্বোচ্চ সংরক্ষিত ব্যাকআপ</string>
+    <string name="auto_backup_now">এখনই ব্যাকআপ নিন</string>
+    <string name="auto_backup_last_never">সর্বশেষ ব্যাকআপ: কখনো নয়</string>
+    <string name="auto_backup_last_time">সর্বশেষ ব্যাকআপ: %1$s</string>
+    <string name="auto_backup_running">ব্যাকআপ তৈরি হচ্ছে…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">শর্টকাট ব্যাজ লুকান</string>
+    <string name="hide_shortcut_badges_description">শর্টকাট আইকন থেকে মূল অ্যাপের ব্যাজ সরান</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">রিয়েল-টাইম গ্লাস সারফেসের জন্য Android 12 বা তার পরবর্তী সংস্করণ প্রয়োজন। এই ডিভাইসে অ্যাপ ড্রয়ার, সেটিংস ব্যাকগ্রাউন্ড এবং হোম ওয়ালপেপারের জন্য HokoBlur ফলব্যাক ব্যবহৃত হয়।</string>
+    <string name="glass_blur_style_hoko_note">অ্যাপ ড্রয়ার, সেটিংস ব্যাকগ্রাউন্ড এবং হোম ওয়ালপেপারের জন্য দ্রুত স্ট্যাটিক ওয়ালপেপার ব্লার</string>
+    <string name="glass_texture_label">টেক্সচার</string>
+    <string name="glass_surfaces_label">সারফেস</string>
+    <string name="glass_surface_settings">সেটিংস ব্যাকগ্রাউন্ড</string>
+    <string name="glass_surface_settings_description">Lawnchair সেটিংসের পেছনের ওয়ালপেপার ব্লার করে</string>
+</resources>

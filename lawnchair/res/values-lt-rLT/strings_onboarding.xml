@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Pradėti</string>
+    <string name="onboarding_next">Toliau</string>
+    <string name="onboarding_back">Atgal</string>
+    <string name="onboarding_skip">Praleisti</string>
+    <string name="onboarding_not_now">Ne dabar</string>
+    <string name="onboarding_continue">Tęsti</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Nustatyti kaip numatytąjį pagrindinį ekraną</string>
+    <string name="onboarding_default_subtitle">Naudokite Lawnchair kiekvieną kartą braukdami aukštyn arba paspausdami pagrindinio ekrano mygtuką.</string>
+    <string name="onboarding_default_set">Nustatyti kaip numatytąją</string>
+    <string name="onboarding_default_ready">Nustatyta kaip numatytoji pagrindinio ekrano programėlė</string>
+    <string name="onboarding_default_tap_hint">Palieskite žemiau, kad atidarytumėte sistemos parinkiklį</string>
+    <string name="onboarding_default_footnote">Tai galite bet kada pakeisti skiltyje Android nustatymai → Programėlės → Numatytosios programėlės.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Nukopijuokite pagrindinio ekrano išdėstymą</string>
+    <string name="onboarding_setup_subtitle">Pradėkite nuo nulio arba atkurkite visą atsarginę kopiją su duomenų baze, nustatymais, piktogramomis ir ekrano fonu.</string>
+    <string name="onboarding_start_fresh">Pradėti nuo nulio</string>
+    <string name="onboarding_start_fresh_desc">Pradėkite nuo švaraus numatytojo Lawnchair išdėstymo.</string>
+    <string name="onboarding_restore_backup">Atkurti atsarginę kopiją</string>
+    <string name="onboarding_restore_backup_desc">Palaiko Lawnchair ir Nova Launcher atsargines kopijas.</string>
+    <string name="onboarding_choose_backup">Pasirinkti atsarginę kopiją</string>
+    <string name="onboarding_restore_details_title">Visiškai atkuriama:</string>
+    <string name="onboarding_restore_details_body">• Pagrindinio ekrano ir pažemynio išdėstymo duomenų bazė\n• Nuostatos, aplankai, lentynos skirtukai ir piktogramų pakeitimai\n• Ekrano fonas (jei įtrauktas į atsarginę kopiją)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Leidimai ir funkcijos</string>
+    <string name="onboarding_features_subtitle">Viskas pasirinktina. Vėliau viską galėsite pritaikyti Lawnchair nustatymuose.</string>
+    <string name="onboarding_smartspace_title">Iš Pirmo Žvilgsnio</string>
+    <string name="onboarding_smartspace_desc">Data, orai ir įvykiai viršuje</string>
+    <string name="onboarding_all_files_title">Prieiga prie visų failų</string>
+    <string name="onboarding_all_files_desc">Leisti tvarkyti failus ekrano fonui ir atsarginėms kopijoms</string>
+    <string name="onboarding_media_title">Nuotraukos ir vaizdo įrašai</string>
+    <string name="onboarding_media_desc">Prieiga prie nuotraukų ir vaizdo įrašų ekrano fono ir piktogramų kopijoms</string>
+    <string name="onboarding_storage_title">Prieiga prie saugyklos</string>
+    <string name="onboarding_storage_desc">Prieiga prie saugyklos ekrano fono ir piktogramų atsarginėms kopijoms</string>
+    <string name="onboarding_notifications_title">Prieiga prie pranešimų</string>
+    <string name="onboarding_notifications_desc">Pranešimų taškams ir medijos informacijai</string>
+    <string name="onboarding_accessibility_title">Prieinamumas</string>
+    <string name="onboarding_accessibility_desc">Dvigubo palietimo užrakinimo gestui</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Ruošiamas jūsų pagrindinis ekranas…</string>
+    <string name="onboarding_loading_subtitle">Tai gali užtrukti akimirką</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Viskas paruošta!</string>
+    <string name="onboarding_all_set_subtitle">Esate pasiruošę pradėti naudoti Lawnchair</string>
+    <string name="onboarding_settings_link">Lawnchair nustatymai</string>
+    <string name="onboarding_swipe_up_home">Braukite aukštyn, kad grįžtumėte į pagrindinį ekraną</string>
+    <string name="onboarding_tap_home_button">Palieskite pagrindinio ekrano mygtuką</string>
+</resources>

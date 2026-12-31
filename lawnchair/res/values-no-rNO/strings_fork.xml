@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Tilpasset</string>
+    <string name="smartspace_capitalization_default">Standard</string>
+    <string name="smartspace_capitalization_titlecase">Stor forbokstav i ord</string>
+    <string name="smartspace_capitalization_uppercase">Store bokstaver</string>
+    <string name="smartspace_capitalization_lowercase">Små bokstaver</string>
+    <string name="smartspace_custom_date_header">Tilpasset dato</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Språk og region</string>
+    <string name="smartspace_datetime_custom_capitalization">Store og små bokstaver</string>
+    <string name="smartspace_custom_datetime_preview">Forhåndsvisning: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Faller tilbake til Gregoriansk fordi formatet er ugyldig</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatiske sikkerhetskopier</string>
+    <string name="auto_backup_folder">Sikkerhetskopimappe</string>
+    <string name="auto_backup_folder_not_set">Ikke angitt</string>
+    <string name="auto_backup_frequency">Sikkerhetskopieringsfrekvens</string>
+    <string name="auto_backup_frequency_off">Av</string>
+    <string name="auto_backup_frequency_6h">Hver 6. time</string>
+    <string name="auto_backup_frequency_12h">Hver 12. time</string>
+    <string name="auto_backup_frequency_24h">Daglig</string>
+    <string name="auto_backup_frequency_48h">Annenhver dag</string>
+    <string name="auto_backup_frequency_168h">Ukentlig</string>
+    <string name="auto_backup_max_files">Maks. antall sikkerhetskopier å beholde</string>
+    <string name="auto_backup_now">Sikkerhetskopier nå</string>
+    <string name="auto_backup_last_never">Siste sikkerhetskopi: aldri</string>
+    <string name="auto_backup_last_time">Siste sikkerhetskopi: %1$s</string>
+    <string name="auto_backup_running">Lager sikkerhetskopi…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Skjul snarveismerker</string>
+    <string name="hide_shortcut_badges_description">Fjern merket fra hovedappen på snarveisikoner</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Glassflater i sanntid krever Android 12 eller nyere. Appskuff, bakgrunn i innstillinger og hjemmeskjermbakgrunn bruker HokoBlur som reserveløsning på denne enheten.</string>
+    <string name="glass_blur_style_hoko_note">Rask statisk bakgrunnsuskarphet for appskuff, bakgrunn i innstillinger og hjemmeskjermbakgrunn</string>
+    <string name="glass_texture_label">Tekstur</string>
+    <string name="glass_surfaces_label">Overflater</string>
+    <string name="glass_surface_settings">Bakgrunn i innstillinger</string>
+    <string name="glass_surface_settings_description">Gjør bakgrunnen bak Lawnchair-innstillinger uskarp</string>
+</resources>

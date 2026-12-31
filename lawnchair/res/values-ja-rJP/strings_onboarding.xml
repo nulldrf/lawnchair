@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">始める</string>
+    <string name="onboarding_next">次へ</string>
+    <string name="onboarding_back">戻る</string>
+    <string name="onboarding_skip">スキップ</string>
+    <string name="onboarding_not_now">今はしない</string>
+    <string name="onboarding_continue">続行</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">デフォルトのホームに設定</string>
+    <string name="onboarding_default_subtitle">上にスワイプしたりホームボタンを押したりしたときに Lawnchair を使用します。</string>
+    <string name="onboarding_default_set">デフォルトに設定</string>
+    <string name="onboarding_default_ready">デフォルトのホームアプリに設定済み</string>
+    <string name="onboarding_default_tap_hint">下をタップしてシステムの選択画面を開く</string>
+    <string name="onboarding_default_footnote">Android の設定 → アプリ → デフォルトのアプリからいつでも変更できます。</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">ホームレイアウトをコピー</string>
+    <string name="onboarding_setup_subtitle">最初から始めるか、データベース、設定、アイコン、壁紙を含む完全なバックアップを復元します。</string>
+    <string name="onboarding_start_fresh">最初から始める</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair のすっきりしたデフォルトレイアウトで始めます。</string>
+    <string name="onboarding_restore_backup">バックアップを復元</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair と Nova Launcher のバックアップに対応しています。</string>
+    <string name="onboarding_choose_backup">バックアップを選択</string>
+    <string name="onboarding_restore_details_title">完全に復元される内容:</string>
+    <string name="onboarding_restore_details_body">• ホーム画面とドックのレイアウトデータベース\n• 設定、フォルダ、ドロワータブ、アイコンの上書き\n• 壁紙（バックアップに含まれている場合）</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">権限と機能</string>
+    <string name="onboarding_features_subtitle">すべて任意です。後で Lawnchair の設定からいつでもカスタマイズできます。</string>
+    <string name="onboarding_smartspace_title">At a Glance</string>
+    <string name="onboarding_smartspace_desc">上部に日付、天気、予定を表示</string>
+    <string name="onboarding_all_files_title">すべてのファイルへのアクセス</string>
+    <string name="onboarding_all_files_desc">壁紙とバックアップ用のファイル管理アクセスを許可</string>
+    <string name="onboarding_media_title">写真と動画</string>
+    <string name="onboarding_media_desc">壁紙とアイコンのバックアップ用に写真と動画へアクセス</string>
+    <string name="onboarding_storage_title">ストレージへのアクセス</string>
+    <string name="onboarding_storage_desc">壁紙とアイコンのバックアップ用にストレージへアクセス</string>
+    <string name="onboarding_notifications_title">通知へのアクセス</string>
+    <string name="onboarding_notifications_desc">通知ドットとメディア情報の表示に使用</string>
+    <string name="onboarding_accessibility_title">ユーザー補助</string>
+    <string name="onboarding_accessibility_desc">ダブルタップで画面をロックするジェスチャーに使用</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">ホーム画面を準備中…</string>
+    <string name="onboarding_loading_subtitle">しばらくお待ちください</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">準備完了！</string>
+    <string name="onboarding_all_set_subtitle">Lawnchair を使い始める準備が整いました</string>
+    <string name="onboarding_settings_link">Lawnchair の設定</string>
+    <string name="onboarding_swipe_up_home">上にスワイプしてホームへ移動</string>
+    <string name="onboarding_tap_home_button">ホームボタンをタップ</string>
+</resources>

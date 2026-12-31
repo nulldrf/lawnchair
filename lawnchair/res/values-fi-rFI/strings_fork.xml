@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Mukautettu</string>
+    <string name="smartspace_capitalization_default">Oletus</string>
+    <string name="smartspace_capitalization_titlecase">Isot alkukirjaimet</string>
+    <string name="smartspace_capitalization_uppercase">Isot kirjaimet</string>
+    <string name="smartspace_capitalization_lowercase">Pienet kirjaimet</string>
+    <string name="smartspace_custom_date_header">Mukautettu päivämäärä</string>
+    <string name="smartspace_datetime_custom_format">Muoto</string>
+    <string name="smartspace_datetime_custom_locale">Kieli ja alue</string>
+    <string name="smartspace_datetime_custom_capitalization">Kirjainkoko</string>
+    <string name="smartspace_custom_datetime_preview">Esikatselu: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Palataan gregoriaaniseen kalenteriin, koska muoto on virheellinen</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automaattiset varmuuskopiot</string>
+    <string name="auto_backup_folder">Varmuuskopiokansio</string>
+    <string name="auto_backup_folder_not_set">Ei asetettu</string>
+    <string name="auto_backup_frequency">Varmuuskopiointitiheys</string>
+    <string name="auto_backup_frequency_off">Pois päältä</string>
+    <string name="auto_backup_frequency_6h">6 tunnin välein</string>
+    <string name="auto_backup_frequency_12h">12 tunnin välein</string>
+    <string name="auto_backup_frequency_24h">Päivittäin</string>
+    <string name="auto_backup_frequency_48h">2 päivän välein</string>
+    <string name="auto_backup_frequency_168h">Viikoittain</string>
+    <string name="auto_backup_max_files">Säilytettävien varmuuskopioiden enimmäismäärä</string>
+    <string name="auto_backup_now">Varmuuskopioi nyt</string>
+    <string name="auto_backup_last_never">Viimeisin varmuuskopio: ei koskaan</string>
+    <string name="auto_backup_last_time">Viimeisin varmuuskopio: %1$s</string>
+    <string name="auto_backup_running">Luodaan varmuuskopiota…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Piilota pikakuvakkeiden merkit</string>
+    <string name="hide_shortcut_badges_description">Poista pääsovelluksen merkki pikakuvakkeiden kuvakkeista</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Reaaliaikaiset lasipinnat edellyttävät Android 12:ta tai uudempaa. Sovellusvalikko, asetusten tausta ja aloitusnäytön taustakuva käyttävät tällä laitteella HokoBlur-varatilaa.</string>
+    <string name="glass_blur_style_hoko_note">Nopea staattinen taustakuvan sumennus sovellusvalikkoon, asetusten taustaan ja aloitusnäytön taustakuvaan</string>
+    <string name="glass_texture_label">Tekstuuri</string>
+    <string name="glass_surfaces_label">Pinnat</string>
+    <string name="glass_surface_settings">Asetusten tausta</string>
+    <string name="glass_surface_settings_description">Sumentaa taustakuvan Lawnchair-asetusten takana</string>
+</resources>

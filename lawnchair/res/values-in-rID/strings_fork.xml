@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Kustom</string>
+    <string name="smartspace_capitalization_default">Default</string>
+    <string name="smartspace_capitalization_titlecase">Kapital Awal Kata</string>
+    <string name="smartspace_capitalization_uppercase">Huruf Besar</string>
+    <string name="smartspace_capitalization_lowercase">Huruf Kecil</string>
+    <string name="smartspace_custom_date_header">Tanggal kustom</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Lokal</string>
+    <string name="smartspace_datetime_custom_capitalization">Kapitalisasi</string>
+    <string name="smartspace_custom_datetime_preview">Pratinjau: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Kembali ke kalender Gregorian karena format tidak valid</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Pencadangan otomatis</string>
+    <string name="auto_backup_folder">Folder pencadangan</string>
+    <string name="auto_backup_folder_not_set">Belum diatur</string>
+    <string name="auto_backup_frequency">Frekuensi pencadangan</string>
+    <string name="auto_backup_frequency_off">Nonaktif</string>
+    <string name="auto_backup_frequency_6h">Setiap 6 jam</string>
+    <string name="auto_backup_frequency_12h">Setiap 12 jam</string>
+    <string name="auto_backup_frequency_24h">Harian</string>
+    <string name="auto_backup_frequency_48h">Setiap 2 hari</string>
+    <string name="auto_backup_frequency_168h">Mingguan</string>
+    <string name="auto_backup_max_files">Jumlah maksimum cadangan</string>
+    <string name="auto_backup_now">Cadangkan sekarang</string>
+    <string name="auto_backup_last_never">Pencadangan terakhir: belum pernah</string>
+    <string name="auto_backup_last_time">Pencadangan terakhir: %1$s</string>
+    <string name="auto_backup_running">Membuat cadangan…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Sembunyikan lencana pintasan</string>
+    <string name="hide_shortcut_badges_description">Hapus lencana aplikasi induk dari ikon pintasan</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Efek glass real-time memerlukan Android 12 atau lebih baru. Laci aplikasi, latar belakang pengaturan, dan wallpaper beranda menggunakan HokoBlur sebagai pengganti di perangkat ini.</string>
+    <string name="glass_blur_style_hoko_note">Efek buram wallpaper statis yang cepat untuk laci aplikasi, latar belakang pengaturan, dan wallpaper beranda</string>
+    <string name="glass_texture_label">Tekstur</string>
+    <string name="glass_surfaces_label">Permukaan</string>
+    <string name="glass_surface_settings">Latar belakang pengaturan</string>
+    <string name="glass_surface_settings_description">Memburamkan wallpaper di belakang pengaturan Lawnchair</string>
+</resources>

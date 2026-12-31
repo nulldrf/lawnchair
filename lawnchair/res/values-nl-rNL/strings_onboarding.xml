@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Aan de slag</string>
+    <string name="onboarding_next">Volgende</string>
+    <string name="onboarding_back">Terug</string>
+    <string name="onboarding_skip">Overslaan</string>
+    <string name="onboarding_not_now">Niet nu</string>
+    <string name="onboarding_continue">Doorgaan</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Instellen als standaard startscherm</string>
+    <string name="onboarding_default_subtitle">Gebruik Lawnchair telkens wanneer je omhoog veegt of op de startknop drukt.</string>
+    <string name="onboarding_default_set">Als standaard instellen</string>
+    <string name="onboarding_default_ready">Ingesteld als standaard start-app</string>
+    <string name="onboarding_default_tap_hint">Tik hieronder om de systeemkiezer te openen</string>
+    <string name="onboarding_default_footnote">Je kunt dit op elk moment wijzigen in Android-instellingen → Apps → Standaard-apps.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kopieer je startschermindeling</string>
+    <string name="onboarding_setup_subtitle">Begin opnieuw of herstel een volledige back-up inclusief database, instellingen, iconen en achtergrond.</string>
+    <string name="onboarding_start_fresh">Opnieuw beginnen</string>
+    <string name="onboarding_start_fresh_desc">Begin met de overzichtelijke standaardindeling van Lawnchair.</string>
+    <string name="onboarding_restore_backup">Een back-up herstellen</string>
+    <string name="onboarding_restore_backup_desc">Ondersteunt back-ups van Lawnchair en Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Back-up kiezen</string>
+    <string name="onboarding_restore_details_title">Wordt volledig hersteld:</string>
+    <string name="onboarding_restore_details_body">• Database van startscherm- en dockindeling\n• Voorkeuren, mappen, app-ladetabbladen en aangepaste iconen\n• Achtergrond (indien opgenomen in de back-up)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Machtigingen en functies</string>
+    <string name="onboarding_features_subtitle">Alles is optioneel. Je kunt later alles aanpassen in de Lawnchair-instellingen.</string>
+    <string name="onboarding_smartspace_title">In een oogopslag</string>
+    <string name="onboarding_smartspace_desc">Datum, weer en afspraken bovenaan</string>
+    <string name="onboarding_all_files_title">Toegang tot alle bestanden</string>
+    <string name="onboarding_all_files_desc">Geef toegang om bestanden te beheren voor achtergrond en back-ups</string>
+    <string name="onboarding_media_title">Foto\'s en video\'s</string>
+    <string name="onboarding_media_desc">Toegang tot foto\'s en video\'s voor achtergrond- en icoonback-ups</string>
+    <string name="onboarding_storage_title">Opslagtoegang</string>
+    <string name="onboarding_storage_desc">Toegang tot opslag voor achtergrond- en icoonback-ups</string>
+    <string name="onboarding_notifications_title">Meldingstoegang</string>
+    <string name="onboarding_notifications_desc">Voor meldingsstippen en media-info</string>
+    <string name="onboarding_accessibility_title">Toegankelijkheid</string>
+    <string name="onboarding_accessibility_desc">Voor het gebaar dubbeltikken om te vergrendelen</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Je startscherm wordt klaargemaakt…</string>
+    <string name="onboarding_loading_subtitle">Dit kan even duren</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Helemaal klaar!</string>
+    <string name="onboarding_all_set_subtitle">Je bent klaar om Lawnchair te gebruiken</string>
+    <string name="onboarding_settings_link">Lawnchair-instellingen</string>
+    <string name="onboarding_swipe_up_home">Veeg omhoog voor het startscherm</string>
+    <string name="onboarding_tap_home_button">Tik op de startknop</string>
+</resources>

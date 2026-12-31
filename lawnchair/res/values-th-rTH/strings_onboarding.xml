@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">เริ่มต้นใช้งาน</string>
+    <string name="onboarding_next">ถัดไป</string>
+    <string name="onboarding_back">ย้อนกลับ</string>
+    <string name="onboarding_skip">ข้าม</string>
+    <string name="onboarding_not_now">ไม่ใช่ตอนนี้</string>
+    <string name="onboarding_continue">ดำเนินการต่อ</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">ตั้งเป็นหน้าโฮมเริ่มต้น</string>
+    <string name="onboarding_default_subtitle">ใช้ Lawnchair ทุกครั้งที่คุณปัดขึ้นหรือกดปุ่มโฮม</string>
+    <string name="onboarding_default_set">ตั้งเป็นค่าเริ่มต้น</string>
+    <string name="onboarding_default_ready">ตั้งเป็นแอปหน้าโฮมเริ่มต้นแล้ว</string>
+    <string name="onboarding_default_tap_hint">แตะด้านล่างเพื่อเปิดตัวเลือกของระบบ</string>
+    <string name="onboarding_default_footnote">คุณสามารถเปลี่ยนได้ตลอดเวลาในการตั้งค่า Android → แอป → แอปเริ่มต้น</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">คัดลอกเลย์เอาต์หน้าโฮมของคุณ</string>
+    <string name="onboarding_setup_subtitle">เริ่มต้นใหม่หรือกู้คืนข้อมูลสำรองแบบเต็ม รวมถึงฐานข้อมูล การตั้งค่า ไอคอน และวอลเปเปอร์</string>
+    <string name="onboarding_start_fresh">เริ่มต้นใหม่</string>
+    <string name="onboarding_start_fresh_desc">เริ่มต้นด้วยเลย์เอาต์เริ่มต้นที่สะอาดตาของ Lawnchair</string>
+    <string name="onboarding_restore_backup">กู้คืนข้อมูลสำรอง</string>
+    <string name="onboarding_restore_backup_desc">รองรับไฟล์สำรองของ Lawnchair และ Nova Launcher</string>
+    <string name="onboarding_choose_backup">เลือกไฟล์สำรอง</string>
+    <string name="onboarding_restore_details_title">กู้คืนทั้งหมด:</string>
+    <string name="onboarding_restore_details_body">• ฐานข้อมูลเลย์เอาต์หน้าโฮมและแถบรายการโปรด\n• ค่ากำหนด โฟลเดอร์ แท็บรายการแอป และการแทนที่ไอคอน\n• วอลเปเปอร์ (เมื่อรวมอยู่ในไฟล์สำรอง)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">สิทธิ์และฟีเจอร์</string>
+    <string name="onboarding_features_subtitle">ทั้งหมดเป็นตัวเลือกเพิ่มเติม คุณสามารถปรับแต่งทุกอย่างได้ภายหลังในการตั้งค่า Lawnchair</string>
+    <string name="onboarding_smartspace_title">ข้อมูลโดยย่อ</string>
+    <string name="onboarding_smartspace_desc">วันที่ สภาพอากาศ และกิจกรรมที่ด้านบน</string>
+    <string name="onboarding_all_files_title">การเข้าถึงไฟล์ทั้งหมด</string>
+    <string name="onboarding_all_files_desc">อนุญาตการเข้าถึงเพื่อจัดการไฟล์สำหรับวอลเปเปอร์และการสำรองข้อมูล</string>
+    <string name="onboarding_media_title">รูปภาพและวิดีโอ</string>
+    <string name="onboarding_media_desc">เข้าถึงรูปภาพและวิดีโอสำหรับการสำรองวอลเปเปอร์และไอคอน</string>
+    <string name="onboarding_storage_title">การเข้าถึงพื้นที่เก็บข้อมูล</string>
+    <string name="onboarding_storage_desc">เข้าถึงพื้นที่เก็บข้อมูลสำหรับการสำรองวอลเปเปอร์และไอคอน</string>
+    <string name="onboarding_notifications_title">การเข้าถึงการแจ้งเตือน</string>
+    <string name="onboarding_notifications_desc">สำหรับจุดการแจ้งเตือนและข้อมูลสื่อ</string>
+    <string name="onboarding_accessibility_title">การช่วยเหลือพิเศษ</string>
+    <string name="onboarding_accessibility_desc">สำหรับท่าทางแตะสองครั้งเพื่อล็อกหน้าจอ</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">กำลังเตรียมหน้าโฮมของคุณ…</string>
+    <string name="onboarding_loading_subtitle">อาจใช้เวลาสักครู่</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">พร้อมใช้งานแล้ว!</string>
+    <string name="onboarding_all_set_subtitle">คุณพร้อมที่จะเริ่มใช้งาน Lawnchair แล้ว</string>
+    <string name="onboarding_settings_link">การตั้งค่า Lawnchair</string>
+    <string name="onboarding_swipe_up_home">ปัดขึ้นเพื่อกลับหน้าโฮม</string>
+    <string name="onboarding_tap_home_button">แตะปุ่มโฮม</string>
+</resources>

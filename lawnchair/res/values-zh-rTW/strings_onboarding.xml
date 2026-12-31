@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">開始使用</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_back">返回</string>
+    <string name="onboarding_skip">略過</string>
+    <string name="onboarding_not_now">暫時不要</string>
+    <string name="onboarding_continue">繼續</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">設為預設主畫面</string>
+    <string name="onboarding_default_subtitle">每次向上滑動或按下主畫面按鈕時使用 Lawnchair。</string>
+    <string name="onboarding_default_set">設為預設</string>
+    <string name="onboarding_default_ready">已設為預設主畫面應用程式</string>
+    <string name="onboarding_default_tap_hint">輕觸下方以開啟系統選擇器</string>
+    <string name="onboarding_default_footnote">您可以隨時在 Android 設定 → 應用程式 → 預設應用程式中變更。</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">複製您的主畫面版面配置</string>
+    <string name="onboarding_setup_subtitle">全新開始，或還原包含資料庫、設定、圖示和桌布的完整備份。</string>
+    <string name="onboarding_start_fresh">全新開始</string>
+    <string name="onboarding_start_fresh_desc">從 Lawnchair 簡潔的預設版面配置開始。</string>
+    <string name="onboarding_restore_backup">還原備份</string>
+    <string name="onboarding_restore_backup_desc">支援 Lawnchair 與 Nova Launcher 備份。</string>
+    <string name="onboarding_choose_backup">選擇備份</string>
+    <string name="onboarding_restore_details_title">完整還原項目：</string>
+    <string name="onboarding_restore_details_body">• 主畫面與底欄版面配置資料庫\n• 偏好設定、資料夾、抽屜分頁與自訂圖示\n• 桌布（若備份中包含）</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">權限與功能</string>
+    <string name="onboarding_features_subtitle">皆為選用項目。您稍後可在 Lawnchair 設定中自訂所有內容。</string>
+    <string name="onboarding_smartspace_title">資訊一覽</string>
+    <string name="onboarding_smartspace_desc">於頂端顯示日期、天氣與活動</string>
+    <string name="onboarding_all_files_title">所有檔案存取權</string>
+    <string name="onboarding_all_files_desc">允許存取以管理桌布與備份檔案</string>
+    <string name="onboarding_media_title">相片和影片</string>
+    <string name="onboarding_media_desc">存取相片與影片以備份桌布及圖示</string>
+    <string name="onboarding_storage_title">儲存空間存取權</string>
+    <string name="onboarding_storage_desc">存取儲存空間以備份桌布及圖示</string>
+    <string name="onboarding_notifications_title">通知存取權</string>
+    <string name="onboarding_notifications_desc">用於通知圓點與媒體資訊</string>
+    <string name="onboarding_accessibility_title">無障礙設定</string>
+    <string name="onboarding_accessibility_desc">用於輕觸兩下鎖定螢幕手勢</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">正在準備您的主畫面…</string>
+    <string name="onboarding_loading_subtitle">這可能需要一點時間</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">大功告成！</string>
+    <string name="onboarding_all_set_subtitle">您已準備好開始使用 Lawnchair</string>
+    <string name="onboarding_settings_link">Lawnchair 設定</string>
+    <string name="onboarding_swipe_up_home">向上滑動返回主畫面</string>
+    <string name="onboarding_tap_home_button">輕觸主畫面按鈕</string>
+</resources>

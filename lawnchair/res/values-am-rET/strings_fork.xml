@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">ብጁ</string>
+    <string name="smartspace_capitalization_default">ነባሪ</string>
+    <string name="smartspace_capitalization_titlecase">የርዕስ አጻጻፍ</string>
+    <string name="smartspace_capitalization_uppercase">አቢይ ፊደላት</string>
+    <string name="smartspace_capitalization_lowercase">ንዑስ ፊደላት</string>
+    <string name="smartspace_custom_date_header">ብጁ ቀን</string>
+    <string name="smartspace_datetime_custom_format">ቅርጸት</string>
+    <string name="smartspace_datetime_custom_locale">አካባቢ</string>
+    <string name="smartspace_datetime_custom_capitalization">የፊደል አጻጻፍ</string>
+    <string name="smartspace_custom_datetime_preview">ቅድመ-ዕይታ: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">ቅርጸቱ ልክ ስላልሆነ ወደ ግሪጎሪያን ይመለሳል</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">ራስ-ሰር ምትኬዎች</string>
+    <string name="auto_backup_folder">የምትኬ አቃፊ</string>
+    <string name="auto_backup_folder_not_set">አልተዘጋጀም</string>
+    <string name="auto_backup_frequency">የምትኬ ድግግሞሽ</string>
+    <string name="auto_backup_frequency_off">ጠፍቷል</string>
+    <string name="auto_backup_frequency_6h">በየ 6 ሰዓቱ</string>
+    <string name="auto_backup_frequency_12h">በየ 12 ሰዓቱ</string>
+    <string name="auto_backup_frequency_24h">በየቀኑ</string>
+    <string name="auto_backup_frequency_48h">በየ 2 ቀኑ</string>
+    <string name="auto_backup_frequency_168h">በየሳምንቱ</string>
+    <string name="auto_backup_max_files">የሚቀመጡ ከፍተኛ ምትኬዎች ብዛት</string>
+    <string name="auto_backup_now">አሁን ምትኬ ፍጠር</string>
+    <string name="auto_backup_last_never">የመጨረሻ ምትኬ: በጭራሽ</string>
+    <string name="auto_backup_last_time">የመጨረሻ ምትኬ: %1$s</string>
+    <string name="auto_backup_running">ምትኬ በመፍጠር ላይ…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">የአቋራጭ ባጆችን ደብቅ</string>
+    <string name="hide_shortcut_badges_description">የዋናውን መተግበሪያ ባጅ ከአቋራጭ አዶዎች አስወግድ</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">የቀጥታ መስታወት ገጽታዎች Android 12 ወይም ከዚያ በላይ ያስፈልጋቸዋል። በዚህ መሣሪያ ላይ ለመተግበሪያ መሳቢያ፣ ለቅንብሮች ዳራ እና ለመነሻ ግድግዳ ወረቀት HokoBlur እንደ አማራጭ ጥቅም ላይ ይውላል።</string>
+    <string name="glass_blur_style_hoko_note">ለመተግበሪያ መሳቢያ፣ ለቅንብሮች ዳራ እና ለመነሻ ግድግዳ ወረቀት ፈጣን ቋሚ የግድግዳ ወረቀት ማደብዘዝ</string>
+    <string name="glass_texture_label">ሸካራነት</string>
+    <string name="glass_surfaces_label">ገጽታዎች</string>
+    <string name="glass_surface_settings">የቅንብሮች ዳራ</string>
+    <string name="glass_surface_settings_description">ከLawnchair ቅንብሮች ጀርባ ያለውን የግድግዳ ወረቀት ያደበዝዛል</string>
+</resources>

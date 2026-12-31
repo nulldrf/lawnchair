@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Başlayın</string>
+    <string name="onboarding_next">İleri</string>
+    <string name="onboarding_back">Geri</string>
+    <string name="onboarding_skip">Atla</string>
+    <string name="onboarding_not_now">Şimdi değil</string>
+    <string name="onboarding_continue">Devam et</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Varsayılan ana ekran olarak ayarla</string>
+    <string name="onboarding_default_subtitle">Yukarı kaydırdığınızda veya Ana ekran düğmesine bastığınızda Lawnchair\'i kullanın.</string>
+    <string name="onboarding_default_set">Varsayılan olarak ayarla</string>
+    <string name="onboarding_default_ready">Varsayılan ana ekran uygulaması olarak ayarlandı</string>
+    <string name="onboarding_default_tap_hint">Sistem seçicisini açmak için aşağıya dokunun</string>
+    <string name="onboarding_default_footnote">Bunu istediğiniz zaman Android Ayarları → Uygulamalar → Varsayılan uygulamalar bölümünden değiştirebilirsiniz.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Ana ekran düzeninizi kopyalayın</string>
+    <string name="onboarding_setup_subtitle">Sıfırdan başlayın veya veritabanı, ayarlar, simgeler ve duvar kağıdını içeren tam bir yedeği geri yükleyin.</string>
+    <string name="onboarding_start_fresh">Sıfırdan başla</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair\'in temiz varsayılan düzeniyle başlayın.</string>
+    <string name="onboarding_restore_backup">Yedek geri yükle</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair ve Nova Launcher yedeklerini destekler.</string>
+    <string name="onboarding_choose_backup">Yedek seç</string>
+    <string name="onboarding_restore_details_title">Tamamen geri yükler:</string>
+    <string name="onboarding_restore_details_body">• Ana ekran ve alt sıra düzeni veritabanı\n• Tercihler, klasörler, çekmece sekmeleri ve özel simgeler\n• Duvar kağıdı (yedeğe dahilse)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">İzinler ve özellikler</string>
+    <string name="onboarding_features_subtitle">Tümü isteğe bağlıdır. Her şeyi daha sonra Lawnchair Ayarları\'ndan özelleştirebilirsiniz.</string>
+    <string name="onboarding_smartspace_title">Bir Bakışta</string>
+    <string name="onboarding_smartspace_desc">Üstte tarih, hava durumu ve etkinlikler</string>
+    <string name="onboarding_all_files_title">Tüm dosyalara erişim</string>
+    <string name="onboarding_all_files_desc">Duvar kağıdı ve yedekler için dosya yönetimi erişimine izin verin</string>
+    <string name="onboarding_media_title">Fotoğraflar ve videolar</string>
+    <string name="onboarding_media_desc">Duvar kağıdı ve simge yedekleri için fotoğraf ve videolara erişim</string>
+    <string name="onboarding_storage_title">Depolama erişimi</string>
+    <string name="onboarding_storage_desc">Duvar kağıdı ve simge yedekleri için depolamaya erişim</string>
+    <string name="onboarding_notifications_title">Bildirim erişimi</string>
+    <string name="onboarding_notifications_desc">Bildirim noktaları ve medya bilgileri için</string>
+    <string name="onboarding_accessibility_title">Erişilebilirlik</string>
+    <string name="onboarding_accessibility_desc">Çift dokunarak kilitleme hareketi için</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Ana ekranınız hazırlanıyor…</string>
+    <string name="onboarding_loading_subtitle">Bu biraz zaman alabilir</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Her şey hazır!</string>
+    <string name="onboarding_all_set_subtitle">Lawnchair\'i kullanmaya hazırsınız</string>
+    <string name="onboarding_settings_link">Lawnchair ayarları</string>
+    <string name="onboarding_swipe_up_home">Ana ekrana gitmek için yukarı kaydırın</string>
+    <string name="onboarding_tap_home_button">Ana ekran düğmesine dokunun</string>
+</resources>

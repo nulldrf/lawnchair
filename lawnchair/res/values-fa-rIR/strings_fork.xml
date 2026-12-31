@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">سفارشی</string>
+    <string name="smartspace_capitalization_default">پیش‌فرض</string>
+    <string name="smartspace_capitalization_titlecase">حروف اول بزرگ</string>
+    <string name="smartspace_capitalization_uppercase">حروف بزرگ</string>
+    <string name="smartspace_capitalization_lowercase">حروف کوچک</string>
+    <string name="smartspace_custom_date_header">تاریخ سفارشی</string>
+    <string name="smartspace_datetime_custom_format">قالب</string>
+    <string name="smartspace_datetime_custom_locale">زبان و منطقه</string>
+    <string name="smartspace_datetime_custom_capitalization">بزرگی و کوچکی حروف</string>
+    <string name="smartspace_custom_datetime_preview">پیش‌نمایش: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">به دلیل نامعتبر بودن قالب، به تقویم میلادی بازمی‌گردد</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">پشتیبان‌گیری خودکار</string>
+    <string name="auto_backup_folder">پوشه پشتیبان</string>
+    <string name="auto_backup_folder_not_set">تنظیم نشده</string>
+    <string name="auto_backup_frequency">بازه پشتیبان‌گیری</string>
+    <string name="auto_backup_frequency_off">خاموش</string>
+    <string name="auto_backup_frequency_6h">هر ۶ ساعت</string>
+    <string name="auto_backup_frequency_12h">هر ۱۲ ساعت</string>
+    <string name="auto_backup_frequency_24h">روزانه</string>
+    <string name="auto_backup_frequency_48h">هر ۲ روز</string>
+    <string name="auto_backup_frequency_168h">هفتگی</string>
+    <string name="auto_backup_max_files">حداکثر تعداد پشتیبان‌های نگهداری‌شده</string>
+    <string name="auto_backup_now">پشتیبان‌گیری اکنون</string>
+    <string name="auto_backup_last_never">آخرین پشتیبان: هرگز</string>
+    <string name="auto_backup_last_time">آخرین پشتیبان: %1$s</string>
+    <string name="auto_backup_running">در حال ایجاد پشتیبان…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">پنهان کردن نشان میان‌برها</string>
+    <string name="hide_shortcut_badges_description">حذف نشان برنامه اصلی از روی آیکون میان‌برها</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">سطوح شیشه‌ای زنده به Android 12 یا بالاتر نیاز دارند. کشوی برنامه‌ها، پس‌زمینه تنظیمات و تصویر زمینه صفحه اصلی در این دستگاه از HokoBlur جایگزین استفاده می‌کنند.</string>
+    <string name="glass_blur_style_hoko_note">تاری سریع و ثابت تصویر زمینه برای کشوی برنامه‌ها، پس‌زمینه تنظیمات و تصویر زمینه صفحه اصلی</string>
+    <string name="glass_texture_label">بافت</string>
+    <string name="glass_surfaces_label">سطوح</string>
+    <string name="glass_surface_settings">پس‌زمینه تنظیمات</string>
+    <string name="glass_surface_settings_description">تصویر زمینه پشت تنظیمات Lawnchair را تار می‌کند</string>
+</resources>

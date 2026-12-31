@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Începe</string>
+    <string name="onboarding_next">Înainte</string>
+    <string name="onboarding_back">Înapoi</string>
+    <string name="onboarding_skip">Omite</string>
+    <string name="onboarding_not_now">Nu acum</string>
+    <string name="onboarding_continue">Continuă</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Setează ca aplicație principală implicită</string>
+    <string name="onboarding_default_subtitle">Folosește Lawnchair ori de câte ori glisezi în sus sau apeși butonul Acasă.</string>
+    <string name="onboarding_default_set">Setează ca implicit</string>
+    <string name="onboarding_default_ready">Setat ca aplicație de pornire implicită</string>
+    <string name="onboarding_default_tap_hint">Atinge mai jos pentru a deschide selectorul sistemului</string>
+    <string name="onboarding_default_footnote">Poți schimba oricând aceasta din Setări Android → Aplicații → Aplicații implicite.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Copiază aspectul ecranului principal</string>
+    <string name="onboarding_setup_subtitle">Începe de la zero sau restaurează o copie de rezervă completă, inclusiv baza de date, setările, pictogramele și imaginea de fundal.</string>
+    <string name="onboarding_start_fresh">Începe de la zero</string>
+    <string name="onboarding_start_fresh_desc">Începe cu aspectul implicit curat al Lawnchair.</string>
+    <string name="onboarding_restore_backup">Restaurează o copie de rezervă</string>
+    <string name="onboarding_restore_backup_desc">Acceptă copii de rezervă Lawnchair și Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Alege copia de rezervă</string>
+    <string name="onboarding_restore_details_title">Restaurează complet:</string>
+    <string name="onboarding_restore_details_body">• Baza de date a aspectului paginii acasă și barei inferioare de aplicații\n• Preferințe, foldere, filele sertarului și pictograme personalizate\n• Imagine de fundal (când este inclusă în copia de rezervă)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Permisiuni și funcții</string>
+    <string name="onboarding_features_subtitle">Toate sunt opționale. Poți personaliza totul mai târziu în setările Lawnchair.</string>
+    <string name="onboarding_smartspace_title">At a Glance</string>
+    <string name="onboarding_smartspace_desc">Data, vremea și evenimentele în partea de sus</string>
+    <string name="onboarding_all_files_title">Acces la toate fișierele</string>
+    <string name="onboarding_all_files_desc">Permite gestionarea fișierelor pentru imaginea de fundal și copii de rezervă</string>
+    <string name="onboarding_media_title">Fotografii și videoclipuri</string>
+    <string name="onboarding_media_desc">Acces la fotografii și videoclipuri pentru copii de rezervă ale imaginii de fundal și pictogramelor</string>
+    <string name="onboarding_storage_title">Acces la stocare</string>
+    <string name="onboarding_storage_desc">Acces la stocare pentru copii de rezervă ale imaginii de fundal și pictogramelor</string>
+    <string name="onboarding_notifications_title">Acces la notificări</string>
+    <string name="onboarding_notifications_desc">Pentru punctele de notificare și informațiile media</string>
+    <string name="onboarding_accessibility_title">Accesibilitate</string>
+    <string name="onboarding_accessibility_desc">Pentru gestul de atingere dublă pentru blocare</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Se pregătește ecranul principal…</string>
+    <string name="onboarding_loading_subtitle">Acest lucru poate dura câteva clipe</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Totul este gata!</string>
+    <string name="onboarding_all_set_subtitle">Ești gata să începi să folosești Lawnchair</string>
+    <string name="onboarding_settings_link">Setări Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Glisează în sus pentru a merge acasă</string>
+    <string name="onboarding_tap_home_button">Atinge butonul Acasă</string>
+</resources>

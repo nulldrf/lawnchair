@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">حسب ضرورت</string>
+    <string name="smartspace_capitalization_default">طے شدہ</string>
+    <string name="smartspace_capitalization_titlecase">عنوان کے بڑے حروف</string>
+    <string name="smartspace_capitalization_uppercase">بڑے حروف</string>
+    <string name="smartspace_capitalization_lowercase">چھوٹے حروف</string>
+    <string name="smartspace_custom_date_header">حسب ضرورت تاریخ</string>
+    <string name="smartspace_datetime_custom_format">فارمیٹ</string>
+    <string name="smartspace_datetime_custom_locale">زبان اور خطہ</string>
+    <string name="smartspace_datetime_custom_capitalization">حروف کی صورت</string>
+    <string name="smartspace_custom_datetime_preview">پیش نظارہ: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">غلط فارمیٹ کی وجہ سے گریگورین تقویم پر واپس جا رہا ہے</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">خودکار بیک اپ</string>
+    <string name="auto_backup_folder">بیک اپ فولڈر</string>
+    <string name="auto_backup_folder_not_set">مقرر نہیں</string>
+    <string name="auto_backup_frequency">بیک اپ کا وقفہ</string>
+    <string name="auto_backup_frequency_off">بند</string>
+    <string name="auto_backup_frequency_6h">ہر 6 گھنٹے بعد</string>
+    <string name="auto_backup_frequency_12h">ہر 12 گھنٹے بعد</string>
+    <string name="auto_backup_frequency_24h">روزانہ</string>
+    <string name="auto_backup_frequency_48h">ہر 2 دن بعد</string>
+    <string name="auto_backup_frequency_168h">ہفتہ وار</string>
+    <string name="auto_backup_max_files">محفوظ رکھنے کے لیے زیادہ سے زیادہ بیک اپ</string>
+    <string name="auto_backup_now">ابھی بیک اپ بنائیں</string>
+    <string name="auto_backup_last_never">آخری بیک اپ: کبھی نہیں</string>
+    <string name="auto_backup_last_time">آخری بیک اپ: %1$s</string>
+    <string name="auto_backup_running">بیک اپ بنایا جا رہا ہے…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">شارٹ کٹ بیجز چھپائیں</string>
+    <string name="hide_shortcut_badges_description">شارٹ کٹ آئیکنز سے اصل ایپ کا بیج ہٹائیں</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">ریئل ٹائم گلاس سرفیسز کے لیے Android 12 یا اس سے نیا ورژن درکار ہے۔ اس ڈیوائس پر ایپ ڈراور، ترتیبات کا پس منظر اور ہوم وال پیپر متبادل کے طور پر HokoBlur استعمال کرتے ہیں۔</string>
+    <string name="glass_blur_style_hoko_note">ایپ ڈراور، ترتیبات کے پس منظر اور ہوم وال پیپر کے لیے تیز اور مستحکم وال پیپر دھندلاپن</string>
+    <string name="glass_texture_label">بناوٹ</string>
+    <string name="glass_surfaces_label">سطحیں</string>
+    <string name="glass_surface_settings">ترتیبات کا پس منظر</string>
+    <string name="glass_surface_settings_description">Lawnchair کی ترتیبات کے پیچھے وال پیپر کو دھندلا کرتا ہے</string>
+</resources>

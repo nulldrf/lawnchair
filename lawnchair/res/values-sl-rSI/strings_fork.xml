@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Po meri</string>
+    <string name="smartspace_capitalization_default">Privzeto</string>
+    <string name="smartspace_capitalization_titlecase">Začetnice z veliko</string>
+    <string name="smartspace_capitalization_uppercase">Velike črke</string>
+    <string name="smartspace_capitalization_lowercase">Male črke</string>
+    <string name="smartspace_custom_date_header">Datum po meri</string>
+    <string name="smartspace_datetime_custom_format">Oblika</string>
+    <string name="smartspace_datetime_custom_locale">Jezik in regija</string>
+    <string name="smartspace_datetime_custom_capitalization">Velikost črk</string>
+    <string name="smartspace_custom_datetime_preview">Predogled: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Preklop na gregorijanski koledar, ker oblika ni veljavna</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Samodejne varnostne kopije</string>
+    <string name="auto_backup_folder">Mapa za varnostne kopije</string>
+    <string name="auto_backup_folder_not_set">Ni nastavljeno</string>
+    <string name="auto_backup_frequency">Pogostost varnostnega kopiranja</string>
+    <string name="auto_backup_frequency_off">Izklopljeno</string>
+    <string name="auto_backup_frequency_6h">Vsakih 6 ur</string>
+    <string name="auto_backup_frequency_12h">Vsakih 12 ur</string>
+    <string name="auto_backup_frequency_24h">Dnevno</string>
+    <string name="auto_backup_frequency_48h">Vsaka 2 dni</string>
+    <string name="auto_backup_frequency_168h">Tedensko</string>
+    <string name="auto_backup_max_files">Največ shranjenih varnostnih kopij</string>
+    <string name="auto_backup_now">Ustvari varnostno kopijo zdaj</string>
+    <string name="auto_backup_last_never">Zadnja varnostna kopija: nikoli</string>
+    <string name="auto_backup_last_time">Zadnja varnostna kopija: %1$s</string>
+    <string name="auto_backup_running">Ustvarjanje varnostne kopije…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Skrij značke bližnjic</string>
+    <string name="hide_shortcut_badges_description">Odstrani značko nadrejene aplikacije z ikon bližnjic</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Steklene površine v realnem času zahtevajo Android 12 ali novejšo različico. Predal z aplikacijami, ozadje nastavitev in ozadje začetnega zaslona v tej napravi uporabljajo nadomestni HokoBlur.</string>
+    <string name="glass_blur_style_hoko_note">Hitra statična zameglitev ozadja za predal z aplikacijami, ozadje nastavitev in ozadje začetnega zaslona</string>
+    <string name="glass_texture_label">Tekstura</string>
+    <string name="glass_surfaces_label">Površine</string>
+    <string name="glass_surface_settings">Ozadje nastavitev</string>
+    <string name="glass_surface_settings_description">Zamegli ozadje za nastavitvami Lawnchair</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">მორგებული</string>
+    <string name="smartspace_capitalization_default">ნაგულისხმევი</string>
+    <string name="smartspace_capitalization_titlecase">თითოეული სიტყვა დიდი ასოთი</string>
+    <string name="smartspace_capitalization_uppercase">დიდი ასოები</string>
+    <string name="smartspace_capitalization_lowercase">პატარა ასოები</string>
+    <string name="smartspace_custom_date_header">მორგებული თარიღი</string>
+    <string name="smartspace_datetime_custom_format">ფორმატი</string>
+    <string name="smartspace_datetime_custom_locale">ენა და რეგიონი</string>
+    <string name="smartspace_datetime_custom_capitalization">ასოების რეგისტრი</string>
+    <string name="smartspace_custom_datetime_preview">წინასწარი ნახვა: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">გრიგორიანულ კალენდარზე დაბრუნება, რადგან ფორმატი არასწორია</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">ავტომატური სარეზერვო ასლები</string>
+    <string name="auto_backup_folder">სარეზერვო ასლების საქაღალდე</string>
+    <string name="auto_backup_folder_not_set">არ არის დაყენებული</string>
+    <string name="auto_backup_frequency">სარეზერვო კოპირების სიხშირე</string>
+    <string name="auto_backup_frequency_off">გამორთული</string>
+    <string name="auto_backup_frequency_6h">ყოველ 6 საათში</string>
+    <string name="auto_backup_frequency_12h">ყოველ 12 საათში</string>
+    <string name="auto_backup_frequency_24h">ყოველდღე</string>
+    <string name="auto_backup_frequency_48h">ყოველ 2 დღეში</string>
+    <string name="auto_backup_frequency_168h">ყოველკვირა</string>
+    <string name="auto_backup_max_files">შესანახი ასლების მაქსიმალური რაოდენობა</string>
+    <string name="auto_backup_now">სარეზერვო ასლის შექმნა ახლა</string>
+    <string name="auto_backup_last_never">ბოლო სარეზერვო ასლი: არასდროს</string>
+    <string name="auto_backup_last_time">ბოლო სარეზერვო ასლი: %1$s</string>
+    <string name="auto_backup_running">სარეზერვო ასლის შექმნა…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">მალსახმობების ნიშნების დამალვა</string>
+    <string name="hide_shortcut_badges_description">მშობელი აპის ნიშნის მოშორება მალსახმობის ხატულებიდან</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">რეალურ დროში მინის ზედაპირებისთვის საჭიროა Android 12 ან უფრო ახალი ვერსია. აპების უჯრა, პარამეტრების ფონი და მთავარი ეკრანის ფონი ამ მოწყობილობაზე HokoBlur-ის სარეზერვო რეჟიმს იყენებს.</string>
+    <string name="glass_blur_style_hoko_note">ფონის სწრაფი სტატიკური დაბუნდოვნება აპების უჯრისთვის, პარამეტრების ფონისა და მთავარი ეკრანის ფონისთვის</string>
+    <string name="glass_texture_label">ტექსტურა</string>
+    <string name="glass_surfaces_label">ზედაპირები</string>
+    <string name="glass_surface_settings">პარამეტრების ფონი</string>
+    <string name="glass_surface_settings_description">აბუნდოვნებს ფონს Lawnchair-ის პარამეტრების უკან</string>
+</resources>

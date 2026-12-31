@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">自定义</string>
+    <string name="smartspace_capitalization_default">默认</string>
+    <string name="smartspace_capitalization_titlecase">首字母大写</string>
+    <string name="smartspace_capitalization_uppercase">全部大写</string>
+    <string name="smartspace_capitalization_lowercase">全部小写</string>
+    <string name="smartspace_custom_date_header">自定义日期</string>
+    <string name="smartspace_datetime_custom_format">格式</string>
+    <string name="smartspace_datetime_custom_locale">区域设置</string>
+    <string name="smartspace_datetime_custom_capitalization">大小写</string>
+    <string name="smartspace_custom_datetime_preview">预览：%1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">因格式无效，已回退为公历</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">自动备份</string>
+    <string name="auto_backup_folder">备份文件夹</string>
+    <string name="auto_backup_folder_not_set">未设置</string>
+    <string name="auto_backup_frequency">备份频率</string>
+    <string name="auto_backup_frequency_off">关闭</string>
+    <string name="auto_backup_frequency_6h">每 6 小时</string>
+    <string name="auto_backup_frequency_12h">每 12 小时</string>
+    <string name="auto_backup_frequency_24h">每天</string>
+    <string name="auto_backup_frequency_48h">每 2 天</string>
+    <string name="auto_backup_frequency_168h">每周</string>
+    <string name="auto_backup_max_files">最多保留的备份数量</string>
+    <string name="auto_backup_now">立即备份</string>
+    <string name="auto_backup_last_never">上次备份：从未</string>
+    <string name="auto_backup_last_time">上次备份：%1$s</string>
+    <string name="auto_backup_running">正在创建备份…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">隐藏快捷方式角标</string>
+    <string name="hide_shortcut_badges_description">从快捷方式图标中移除所属应用角标</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">实时玻璃质感需要 Android 12 或更高版本。在此设备上，应用抽屉、设置背景和主屏幕壁纸将回退使用 HokoBlur。</string>
+    <string name="glass_blur_style_hoko_note">适用于应用抽屉、设置背景和主屏幕壁纸的快速静态壁纸模糊</string>
+    <string name="glass_texture_label">纹理</string>
+    <string name="glass_surfaces_label">应用表面</string>
+    <string name="glass_surface_settings">设置背景</string>
+    <string name="glass_surface_settings_description">模糊 Lawnchair 设置背后的壁纸</string>
+</resources>

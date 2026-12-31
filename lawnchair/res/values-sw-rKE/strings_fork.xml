@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Maalum</string>
+    <string name="smartspace_capitalization_default">Chaguo-msingi</string>
+    <string name="smartspace_capitalization_titlecase">Herufi za kichwa</string>
+    <string name="smartspace_capitalization_uppercase">Herufi kubwa</string>
+    <string name="smartspace_capitalization_lowercase">Herufi ndogo</string>
+    <string name="smartspace_custom_date_header">Tarehe maalum</string>
+    <string name="smartspace_datetime_custom_format">Muundo</string>
+    <string name="smartspace_datetime_custom_locale">Eneo la lugha</string>
+    <string name="smartspace_datetime_custom_capitalization">Uandishi wa herufi</string>
+    <string name="smartspace_custom_datetime_preview">Hakikisho: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Inarejea kwenye Gregorian kwa sababu muundo si sahihi</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Nakala rudufu za kiotomatiki</string>
+    <string name="auto_backup_folder">Folda ya nakala rudufu</string>
+    <string name="auto_backup_folder_not_set">Haijawekwa</string>
+    <string name="auto_backup_frequency">Marudio ya nakala rudufu</string>
+    <string name="auto_backup_frequency_off">Imezimwa</string>
+    <string name="auto_backup_frequency_6h">Kila baada ya saa 6</string>
+    <string name="auto_backup_frequency_12h">Kila baada ya saa 12</string>
+    <string name="auto_backup_frequency_24h">Kila siku</string>
+    <string name="auto_backup_frequency_48h">Kila baada ya siku 2</string>
+    <string name="auto_backup_frequency_168h">Kila wiki</string>
+    <string name="auto_backup_max_files">Idadi ya juu ya nakala rudufu za kuhifadhi</string>
+    <string name="auto_backup_now">Hifadhi nakala sasa</string>
+    <string name="auto_backup_last_never">Nakala rudufu ya mwisho: haijawahi</string>
+    <string name="auto_backup_last_time">Nakala rudufu ya mwisho: %1$s</string>
+    <string name="auto_backup_running">Inaunda nakala rudufu…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Ficha beji za njia za mkato</string>
+    <string name="hide_shortcut_badges_description">Ondoa beji ya programu kuu kwenye aikoni za njia za mkato</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Nyuso za kioo za moja kwa moja zinahitaji Android 12 au toleo jipya zaidi. Droo ya programu, mandharinyuma ya mipangilio na mandhari ya skrini ya nyumbani zinatumia HokoBlur kama mbadala kwenye kifaa hiki.</string>
+    <string name="glass_blur_style_hoko_note">Ukungu wa haraka na tuli wa mandhari kwa droo ya programu, mandharinyuma ya mipangilio na mandhari ya skrini ya nyumbani</string>
+    <string name="glass_texture_label">Muundo wa uso</string>
+    <string name="glass_surfaces_label">Nyuso</string>
+    <string name="glass_surface_settings">Mandharinyuma ya mipangilio</string>
+    <string name="glass_surface_settings_description">Huweka ukungu kwenye mandhari nyuma ya mipangilio ya Lawnchair</string>
+</resources>

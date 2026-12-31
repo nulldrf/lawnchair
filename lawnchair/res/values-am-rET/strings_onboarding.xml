@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">ጀምር</string>
+    <string name="onboarding_next">ቀጣይ</string>
+    <string name="onboarding_back">ተመለስ</string>
+    <string name="onboarding_skip">ዝለል</string>
+    <string name="onboarding_not_now">አሁን አይደለም</string>
+    <string name="onboarding_continue">ቀጥል</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">እንደ ነባሪ መነሻ መተግበሪያ አዘጋጅ</string>
+    <string name="onboarding_default_subtitle">ወደ ላይ ሲያንሸራትቱ ወይም የመነሻ አዝራሩን ሲጫኑ ሁልጊዜ Lawnchairን ይጠቀሙ።</string>
+    <string name="onboarding_default_set">እንደ ነባሪ አዘጋጅ</string>
+    <string name="onboarding_default_ready">እንደ ነባሪ መነሻ መተግበሪያ ተዘጋጅቷል</string>
+    <string name="onboarding_default_tap_hint">የስርዓቱን መምረጫ ለመክፈት ከታች መታ ያድርጉ</string>
+    <string name="onboarding_default_footnote">ይህንን በማንኛውም ጊዜ በAndroid ቅንብሮች → መተግበሪያዎች → ነባሪ መተግበሪያዎች ውስጥ መቀየር ይችላሉ።</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">የመነሻ አቀማመጥዎን ይቅዱ</string>
+    <string name="onboarding_setup_subtitle">ከአዲስ ይጀምሩ ወይም የውሂብ ጎታ፣ ቅንብሮች፣ አዶዎች እና የግድግዳ ወረቀትን ያካተተ ሙሉ ምትኬ ይመልሱ።</string>
+    <string name="onboarding_start_fresh">ከአዲስ ጀምር</string>
+    <string name="onboarding_start_fresh_desc">በLawnchair ንጹሕ ነባሪ አቀማመጥ ይጀምሩ።</string>
+    <string name="onboarding_restore_backup">ምትኬ መልስ</string>
+    <string name="onboarding_restore_backup_desc">የLawnchair እና Nova Launcher ምትኬዎችን ይደግፋል።</string>
+    <string name="onboarding_choose_backup">ምትኬ ይምረጡ</string>
+    <string name="onboarding_restore_details_title">ሙሉ በሙሉ ይመልሳል:</string>
+    <string name="onboarding_restore_details_body">• የመነሻ ማያ ገጽ እና የዶክ አቀማመጥ ውሂብ ጎታ\n• ምርጫዎች፣ አቃፊዎች፣ የመሳቢያ ትሮች እና ብጁ አዶዎች\n• የግድግዳ ወረቀት (በምትኬው ውስጥ ከተካተተ)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">ፈቃዶች እና ባህሪያት</string>
+    <string name="onboarding_features_subtitle">ሁሉም አማራጭ ናቸው። ሁሉንም ነገር በኋላ በLawnchair ቅንብሮች ውስጥ ማበጀት ይችላሉ።</string>
+    <string name="onboarding_smartspace_title">በጨረፍታ</string>
+    <string name="onboarding_smartspace_desc">ቀን፣ የአየር ሁኔታ እና ክስተቶች ከላይ</string>
+    <string name="onboarding_all_files_title">የሁሉም ፋይሎች መዳረሻ</string>
+    <string name="onboarding_all_files_desc">ለግድግዳ ወረቀት እና ምትኬዎች ፋይሎችን ለማስተዳደር ፈቃድ ይስጡ</string>
+    <string name="onboarding_media_title">ፎቶዎች እና ቪዲዮዎች</string>
+    <string name="onboarding_media_desc">ለግድግዳ ወረቀት እና አዶ ምትኬዎች ፎቶዎችን እና ቪዲዮዎችን ይድረሱ</string>
+    <string name="onboarding_storage_title">የማከማቻ መዳረሻ</string>
+    <string name="onboarding_storage_desc">ለግድግዳ ወረቀት እና አዶ ምትኬዎች ማከማቻን ይድረሱ</string>
+    <string name="onboarding_notifications_title">የማሳወቂያ መዳረሻ</string>
+    <string name="onboarding_notifications_desc">ለማሳወቂያ ነጥቦች እና የሚዲያ መረጃ</string>
+    <string name="onboarding_accessibility_title">ተደራሽነት</string>
+    <string name="onboarding_accessibility_desc">ለመቆለፍ ሁለቴ መታ የማድረግ ምልክት</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">መነሻ ማያ ገጽዎ በመዘጋጀት ላይ ነው…</string>
+    <string name="onboarding_loading_subtitle">ይህ ትንሽ ጊዜ ሊወስድ ይችላል</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">ሁሉም ተዘጋጅቷል!</string>
+    <string name="onboarding_all_set_subtitle">Lawnchairን መጠቀም ለመጀመር ዝግጁ ነዎት</string>
+    <string name="onboarding_settings_link">የLawnchair ቅንብሮች</string>
+    <string name="onboarding_swipe_up_home">ወደ መነሻ ለመሄድ ወደ ላይ ያንሸራትቱ</string>
+    <string name="onboarding_tap_home_button">የመነሻ አዝራሩን መታ ያድርጉ</string>
+</resources>

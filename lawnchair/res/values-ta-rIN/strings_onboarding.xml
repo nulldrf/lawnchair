@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">தொடங்கு</string>
+    <string name="onboarding_next">அடுத்து</string>
+    <string name="onboarding_back">பின்செல்</string>
+    <string name="onboarding_skip">தவிர்</string>
+    <string name="onboarding_not_now">இப்போது வேண்டாம்</string>
+    <string name="onboarding_continue">தொடர்</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">இயல்புநிலை முகப்புச் செயலியாக அமை</string>
+    <string name="onboarding_default_subtitle">நீங்கள் மேல்நோக்கி ஸ்வைப் செய்யும்போது அல்லது முகப்புப் பொத்தானை அழுத்தும்போது Lawnchair ஐப் பயன்படுத்தவும்.</string>
+    <string name="onboarding_default_set">இயல்புநிலையாக அமை</string>
+    <string name="onboarding_default_ready">இயல்புநிலை முகப்புச் செயலியாக அமைக்கப்பட்டது</string>
+    <string name="onboarding_default_tap_hint">கணினித் தேர்வாளரைத் திறக்க கீழே தட்டவும்</string>
+    <string name="onboarding_default_footnote">இதை எப்போது வேண்டுமானாலும் Android அமைப்புகள் → செயலிகள் → இயல்புநிலைச் செயலிகள் என்பதில் மாற்றலாம்.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">உங்கள் முகப்பு அமைப்பை நகலெடு</string>
+    <string name="onboarding_setup_subtitle">புதிதாகத் தொடங்கவும் அல்லது தரவுத்தளம், அமைப்புகள், ஐகான்கள் மற்றும் வால்பேப்பர் அடங்கிய முழுக் காப்புப்பிரதியை மீட்டெடுக்கவும்.</string>
+    <string name="onboarding_start_fresh">புதிதாகத் தொடங்கு</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair இன் தூய்மையான இயல்புநிலை அமைப்புடன் தொடங்கவும்.</string>
+    <string name="onboarding_restore_backup">காப்புப்பிரதியை மீட்டெடு</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair மற்றும் Nova Launcher காப்புப்பிரதிகளை ஆதரிக்கிறது.</string>
+    <string name="onboarding_choose_backup">காப்புப்பிரதியைத் தேர்ந்தெடு</string>
+    <string name="onboarding_restore_details_title">முழுமையாக மீட்டெடுக்கப்படும்:</string>
+    <string name="onboarding_restore_details_body">• முகப்புத் திரை &amp; டாக் அமைப்புத் தரவுத்தளம்\n• விருப்பத்தேர்வுகள், கோப்புறைகள், இழுப்பறைத் தாவல்கள் &amp; தனிப்பயன் ஐகான்கள்\n• வால்பேப்பர் (காப்புப்பிரதியில் இருந்தால்)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">அனுமதிகள் &amp; அம்சங்கள்</string>
+    <string name="onboarding_features_subtitle">அனைத்தும் விருப்பத்திற்குரியவை. பின்னர் Lawnchair அமைப்புகளில் அனைத்தையும் தனிப்பயனாக்கலாம்.</string>
+    <string name="onboarding_smartspace_title">ஒரே பார்வையில்</string>
+    <string name="onboarding_smartspace_desc">மேல் பகுதியில் தேதி, வானிலை மற்றும் நிகழ்வுகள்</string>
+    <string name="onboarding_all_files_title">அனைத்து கோப்புகளுக்கான அணுகல்</string>
+    <string name="onboarding_all_files_desc">வால்பேப்பர் &amp; காப்புப்பிரதிகளுக்கான கோப்புகளை நிர்வகிக்க அனுமதி வழங்கவும்</string>
+    <string name="onboarding_media_title">புகைப்படங்கள் மற்றும் வீடியோக்கள்</string>
+    <string name="onboarding_media_desc">வால்பேப்பர் &amp; ஐகான் காப்புப்பிரதிகளுக்குப் புகைப்படங்கள் மற்றும் வீடியோக்களை அணுகவும்</string>
+    <string name="onboarding_storage_title">சேமிப்பக அணுகல்</string>
+    <string name="onboarding_storage_desc">வால்பேப்பர் &amp; ஐகான் காப்புப்பிரதிகளுக்குச் சேமிப்பகத்தை அணுகவும்</string>
+    <string name="onboarding_notifications_title">அறிவிப்பு அணுகல்</string>
+    <string name="onboarding_notifications_desc">அறிவிப்புப் புள்ளிகள் மற்றும் மீடியா தகவலுக்கு</string>
+    <string name="onboarding_accessibility_title">அணுகல்தன்மை</string>
+    <string name="onboarding_accessibility_desc">இருமுறை தட்டி பூட்டும் சைகைக்கு</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">உங்கள் முகப்புத் திரை தயாராகிறது…</string>
+    <string name="onboarding_loading_subtitle">இதற்குச் சிறிது நேரம் ஆகலாம்</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">அனைத்தும் தயார்!</string>
+    <string name="onboarding_all_set_subtitle">நீங்கள் இப்போது Lawnchair ஐப் பயன்படுத்தத் தயாராக உள்ளீர்கள்</string>
+    <string name="onboarding_settings_link">Lawnchair அமைப்புகள்</string>
+    <string name="onboarding_swipe_up_home">முகப்புத் திரைக்குச் செல்ல மேல்நோக்கி ஸ்வைப் செய்க</string>
+    <string name="onboarding_tap_home_button">முகப்புப் பொத்தானைத் தட்டவும்</string>
+</resources>

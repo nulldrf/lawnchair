@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Tùy chỉnh</string>
+    <string name="smartspace_capitalization_default">Mặc định</string>
+    <string name="smartspace_capitalization_titlecase">Viết hoa đầu từ</string>
+    <string name="smartspace_capitalization_uppercase">Chữ hoa</string>
+    <string name="smartspace_capitalization_lowercase">Chữ thường</string>
+    <string name="smartspace_custom_date_header">Ngày tùy chỉnh</string>
+    <string name="smartspace_datetime_custom_format">Định dạng</string>
+    <string name="smartspace_datetime_custom_locale">Ngôn ngữ &amp; vùng</string>
+    <string name="smartspace_datetime_custom_capitalization">Viết hoa</string>
+    <string name="smartspace_custom_datetime_preview">Xem trước: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Chuyển về Lịch tây do định dạng không hợp lệ</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Sao lưu tự động</string>
+    <string name="auto_backup_folder">Thư mục sao lưu</string>
+    <string name="auto_backup_folder_not_set">Chưa đặt</string>
+    <string name="auto_backup_frequency">Tần suất sao lưu</string>
+    <string name="auto_backup_frequency_off">Tắt</string>
+    <string name="auto_backup_frequency_6h">Mỗi 6 giờ</string>
+    <string name="auto_backup_frequency_12h">Mỗi 12 giờ</string>
+    <string name="auto_backup_frequency_24h">Hằng ngày</string>
+    <string name="auto_backup_frequency_48h">Mỗi 2 ngày</string>
+    <string name="auto_backup_frequency_168h">Hằng tuần</string>
+    <string name="auto_backup_max_files">Số bản sao lưu tối đa giữ lại</string>
+    <string name="auto_backup_now">Sao lưu ngay</string>
+    <string name="auto_backup_last_never">Lần sao lưu gần nhất: chưa bao giờ</string>
+    <string name="auto_backup_last_time">Lần sao lưu gần nhất: %1$s</string>
+    <string name="auto_backup_running">Đang tạo bản sao lưu…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Ẩn huy hiệu lối tắt</string>
+    <string name="hide_shortcut_badges_description">Xóa huy hiệu ứng dụng gốc khỏi biểu tượng lối tắt</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Hiệu ứng kính thời gian thực yêu cầu Android 12 trở lên. Ngăn chứa ứng dụng, nền cài đặt và hình nền trang chủ dùng HokoBlur thay thế trên thiết bị này.</string>
+    <string name="glass_blur_style_hoko_note">Làm mờ hình nền tĩnh nhanh cho ngăn chứa ứng dụng, nền cài đặt và hình nền trang chủ</string>
+    <string name="glass_texture_label">Kết cấu</string>
+    <string name="glass_surfaces_label">Bề mặt</string>
+    <string name="glass_surface_settings">Nền cài đặt</string>
+    <string name="glass_surface_settings_description">Làm mờ hình nền phía sau cài đặt Lawnchair</string>
+</resources>

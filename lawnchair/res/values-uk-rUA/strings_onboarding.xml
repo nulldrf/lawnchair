@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Почати</string>
+    <string name="onboarding_next">Далі</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_skip">Пропустити</string>
+    <string name="onboarding_not_now">Не зараз</string>
+    <string name="onboarding_continue">Продовжити</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Зробити головним екраном за замовчуванням</string>
+    <string name="onboarding_default_subtitle">Використовуйте Lawnchair щоразу, коли проводите вгору або натискаєте кнопку «Додому».</string>
+    <string name="onboarding_default_set">Встановити за замовчуванням</string>
+    <string name="onboarding_default_ready">Встановлено головним додатком за замовчуванням</string>
+    <string name="onboarding_default_tap_hint">Торкніться нижче, щоб відкрити системний вибір</string>
+    <string name="onboarding_default_footnote">Ви можете змінити це будь-коли в розділі: Налаштування Android → Додатки → Додатки за замовчуванням.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Скопіюйте макет головного екрана</string>
+    <string name="onboarding_setup_subtitle">Почніть із чистого аркуша або відновіть повну резервну копію, включно з базою даних, налаштуваннями, значками та шпалерами.</string>
+    <string name="onboarding_start_fresh">Почати з нуля</string>
+    <string name="onboarding_start_fresh_desc">Почніть із чистого стандартного макета Lawnchair.</string>
+    <string name="onboarding_restore_backup">Відновити резервну копію</string>
+    <string name="onboarding_restore_backup_desc">Підтримує резервні копії Lawnchair і Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Вибрати резервну копію</string>
+    <string name="onboarding_restore_details_title">Відновлюється повністю:</string>
+    <string name="onboarding_restore_details_body">• База даних макета головного екрана та док-панелі\n• Налаштування, папки, вкладки панелі додатків і змінені значки\n• Шпалери (якщо включені в резервну копію)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Дозволи та функції</string>
+    <string name="onboarding_features_subtitle">Усе це необов\'язково. Ви зможете налаштувати все пізніше в налаштуваннях Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Найголовніше</string>
+    <string name="onboarding_smartspace_desc">Дата, погода та події у верхній частині екрана</string>
+    <string name="onboarding_all_files_title">Доступ до всіх файлів</string>
+    <string name="onboarding_all_files_desc">Дозволити керування файлами для шпалер і резервних копій</string>
+    <string name="onboarding_media_title">Фото та відео</string>
+    <string name="onboarding_media_desc">Доступ до фото й відео для резервного копіювання шпалер і значків</string>
+    <string name="onboarding_storage_title">Доступ до сховища</string>
+    <string name="onboarding_storage_desc">Доступ до сховища для резервного копіювання шпалер і значків</string>
+    <string name="onboarding_notifications_title">Доступ до сповіщень</string>
+    <string name="onboarding_notifications_desc">Для крапок сповіщень і даних про медіа</string>
+    <string name="onboarding_accessibility_title">Спеціальні можливості</string>
+    <string name="onboarding_accessibility_desc">Для жесту блокування подвійним торканням</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Підготовка головного екрана…</string>
+    <string name="onboarding_loading_subtitle">Це може зайняти трохи часу</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Усе готово!</string>
+    <string name="onboarding_all_set_subtitle">Можете починати користуватися Lawnchair</string>
+    <string name="onboarding_settings_link">Налаштування Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Проведіть угору, щоб перейти на головний екран</string>
+    <string name="onboarding_tap_home_button">Торкніться кнопки «Додому»</string>
+</resources>

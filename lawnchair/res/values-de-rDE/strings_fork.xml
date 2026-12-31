@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Benutzerdefiniert</string>
+    <string name="smartspace_capitalization_default">Standard</string>
+    <string name="smartspace_capitalization_titlecase">Wortanfang groß</string>
+    <string name="smartspace_capitalization_uppercase">Großbuchstaben</string>
+    <string name="smartspace_capitalization_lowercase">Kleinbuchstaben</string>
+    <string name="smartspace_custom_date_header">Benutzerdefiniertes Datum</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Sprache &amp; Region</string>
+    <string name="smartspace_datetime_custom_capitalization">Groß-/Kleinschreibung</string>
+    <string name="smartspace_custom_datetime_preview">Vorschau: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Auf Gregorianisch zurückfallen, da das Format ungültig ist</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatische Sicherungen</string>
+    <string name="auto_backup_folder">Sicherungsordner</string>
+    <string name="auto_backup_folder_not_set">Nicht festgelegt</string>
+    <string name="auto_backup_frequency">Sicherungshäufigkeit</string>
+    <string name="auto_backup_frequency_off">Aus</string>
+    <string name="auto_backup_frequency_6h">Alle 6 Stunden</string>
+    <string name="auto_backup_frequency_12h">Alle 12 Stunden</string>
+    <string name="auto_backup_frequency_24h">Täglich</string>
+    <string name="auto_backup_frequency_48h">Alle 2 Tage</string>
+    <string name="auto_backup_frequency_168h">Wöchentlich</string>
+    <string name="auto_backup_max_files">Maximal gespeicherte Sicherungen</string>
+    <string name="auto_backup_now">Jetzt sichern</string>
+    <string name="auto_backup_last_never">Letzte Sicherung: nie</string>
+    <string name="auto_backup_last_time">Letzte Sicherung: %1$s</string>
+    <string name="auto_backup_running">Sicherung wird erstellt…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Verknüpfungsabzeichen ausblenden</string>
+    <string name="hide_shortcut_badges_description">App-Abzeichen der übergeordneten App von Verknüpfungssymbolen entfernen</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Echtzeit-Glasflächen erfordern Android 12 oder neuer. App-Übersicht, Einstellungshintergrund und Startbildschirm-Hintergrund verwenden auf diesem Gerät den HokoBlur-Fallback.</string>
+    <string name="glass_blur_style_hoko_note">Schnelle statische Hintergrundunschärfe für App-Übersicht, Einstellungshintergrund und Startbildschirm-Hintergrund</string>
+    <string name="glass_texture_label">Textur</string>
+    <string name="glass_surfaces_label">Flächen</string>
+    <string name="glass_surface_settings">Einstellungshintergrund</string>
+    <string name="glass_surface_settings_description">Zeichnet den Hintergrund hinter den Lawnchair-Einstellungen weich</string>
+</resources>

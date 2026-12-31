@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Kohandatud</string>
+    <string name="smartspace_capitalization_default">Vaikimisi</string>
+    <string name="smartspace_capitalization_titlecase">Iga sõna suure tähega</string>
+    <string name="smartspace_capitalization_uppercase">Suurtähed</string>
+    <string name="smartspace_capitalization_lowercase">Väiketähed</string>
+    <string name="smartspace_custom_date_header">Kohandatud kuupäev</string>
+    <string name="smartspace_datetime_custom_format">Vorming</string>
+    <string name="smartspace_datetime_custom_locale">Lokaat</string>
+    <string name="smartspace_datetime_custom_capitalization">Täheregister</string>
+    <string name="smartspace_custom_datetime_preview">Eelvaade: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Kasutatakse Gregoriuse kalendrit, kuna vorming on vigane</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automaatsed varukoopiad</string>
+    <string name="auto_backup_folder">Varukoopiate kaust</string>
+    <string name="auto_backup_folder_not_set">Määramata</string>
+    <string name="auto_backup_frequency">Varundamise sagedus</string>
+    <string name="auto_backup_frequency_off">Väljas</string>
+    <string name="auto_backup_frequency_6h">Iga 6 tunni järel</string>
+    <string name="auto_backup_frequency_12h">Iga 12 tunni järel</string>
+    <string name="auto_backup_frequency_24h">Iga päev</string>
+    <string name="auto_backup_frequency_48h">Iga 2 päeva järel</string>
+    <string name="auto_backup_frequency_168h">Iga nädal</string>
+    <string name="auto_backup_max_files">Säilitatavate varukoopiate maksimumarv</string>
+    <string name="auto_backup_now">Varunda kohe</string>
+    <string name="auto_backup_last_never">Viimane varukoopia: mitte kunagi</string>
+    <string name="auto_backup_last_time">Viimane varukoopia: %1$s</string>
+    <string name="auto_backup_running">Varukoopia loomine…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Peida otseteede märgid</string>
+    <string name="hide_shortcut_badges_description">Eemalda otseteeikoonidelt põhirakenduse märk</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Reaalajas klaaspinnad vajavad Android 12 või uuemat versiooni. Rakendusesahtel, seadete taust ja avakuva taustapilt kasutavad selles seadmes HokoBluri varulahendust.</string>
+    <string name="glass_blur_style_hoko_note">Kiire staatiline taustapildi hägustamine rakendusesahtlile, seadete taustale ja avakuva taustapildile</string>
+    <string name="glass_texture_label">Tekstuur</string>
+    <string name="glass_surfaces_label">Pinnad</string>
+    <string name="glass_surface_settings">Seadete taust</string>
+    <string name="glass_surface_settings_description">Hägustab taustapildi Lawnchairi seadete taga</string>
+</resources>

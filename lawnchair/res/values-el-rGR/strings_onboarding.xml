@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Έναρξη</string>
+    <string name="onboarding_next">Επόμενο</string>
+    <string name="onboarding_back">Πίσω</string>
+    <string name="onboarding_skip">Παράλειψη</string>
+    <string name="onboarding_not_now">Όχι τώρα</string>
+    <string name="onboarding_continue">Συνέχεια</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Ορισμός ως προεπιλεγμένη αρχική</string>
+    <string name="onboarding_default_subtitle">Χρησιμοποιήστε το Lawnchair κάθε φορά που σύρετε προς τα πάνω ή πατάτε το κουμπί Αρχική.</string>
+    <string name="onboarding_default_set">Ορισμός ως προεπιλογή</string>
+    <string name="onboarding_default_ready">Ορίστηκε ως προεπιλεγμένη εφαρμογή αρχικής οθόνης</string>
+    <string name="onboarding_default_tap_hint">Πατήστε παρακάτω για να ανοίξετε τον επιλογέα συστήματος</string>
+    <string name="onboarding_default_footnote">Μπορείτε να το αλλάξετε ανά πάσα στιγμή στις Ρυθμίσεις Android → Εφαρμογές → Προεπιλεγμένες εφαρμογές.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Αντιγραφή της διάταξης αρχικής οθόνης</string>
+    <string name="onboarding_setup_subtitle">Ξεκινήστε από την αρχή ή επαναφέρετε ένα πλήρες αντίγραφο ασφαλείας με βάση δεδομένων, ρυθμίσεις, εικονίδια και ταπετσαρία.</string>
+    <string name="onboarding_start_fresh">Έναρξη από την αρχή</string>
+    <string name="onboarding_start_fresh_desc">Ξεκινήστε με την καθαρή προεπιλεγμένη διάταξη του Lawnchair.</string>
+    <string name="onboarding_restore_backup">Επαναφορά αντιγράφου ασφαλείας</string>
+    <string name="onboarding_restore_backup_desc">Υποστηρίζει αντίγραφα ασφαλείας του Lawnchair και του Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Επιλογή αντιγράφου</string>
+    <string name="onboarding_restore_details_title">Επαναφέρει πλήρως:</string>
+    <string name="onboarding_restore_details_body">• Βάση δεδομένων διάταξης αρχικής οθόνης και ραφιού\n• Προτιμήσεις, φακέλους, καρτέλες συρταριού και προσαρμογές εικονιδίων\n• Ταπετσαρία (όταν περιλαμβάνεται στο αντίγραφο)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Άδειες &amp; λειτουργίες</string>
+    <string name="onboarding_features_subtitle">Όλα είναι προαιρετικά. Μπορείτε να προσαρμόσετε τα πάντα αργότερα στις Ρυθμίσεις του Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Με μια Ματιά</string>
+    <string name="onboarding_smartspace_desc">Ημερομηνία, καιρός και συμβάντα στο επάνω μέρος</string>
+    <string name="onboarding_all_files_title">Πρόσβαση σε όλα τα αρχεία</string>
+    <string name="onboarding_all_files_desc">Επιτρέψτε την πρόσβαση για διαχείριση αρχείων για ταπετσαρία και αντίγραφα ασφαλείας</string>
+    <string name="onboarding_media_title">Φωτογραφίες και βίντεο</string>
+    <string name="onboarding_media_desc">Πρόσβαση σε φωτογραφίες και βίντεο για αντίγραφα ταπετσαρίας και εικονιδίων</string>
+    <string name="onboarding_storage_title">Πρόσβαση αποθηκευτικού χώρου</string>
+    <string name="onboarding_storage_desc">Πρόσβαση στον αποθηκευτικό χώρο για αντίγραφα ταπετσαρίας και εικονιδίων</string>
+    <string name="onboarding_notifications_title">Πρόσβαση ειδοποιήσεων</string>
+    <string name="onboarding_notifications_desc">Για κουκκίδες ειδοποιήσεων και πληροφορίες πολυμέσων</string>
+    <string name="onboarding_accessibility_title">Προσβασιμότητα</string>
+    <string name="onboarding_accessibility_desc">Για τη χειρονομία διπλού πατήματος για κλείδωμα</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Προετοιμασία της αρχικής σας οθόνης…</string>
+    <string name="onboarding_loading_subtitle">Αυτό μπορεί να διαρκέσει λίγο</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Όλα έτοιμα!</string>
+    <string name="onboarding_all_set_subtitle">Είστε έτοιμοι να ξεκινήσετε να χρησιμοποιείτε το Lawnchair</string>
+    <string name="onboarding_settings_link">Ρυθμίσεις Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Σύρετε προς τα πάνω για την αρχική οθόνη</string>
+    <string name="onboarding_tap_home_button">Πατήστε το κουμπί Αρχική</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Egyéni</string>
+    <string name="smartspace_capitalization_default">Alapértelmezett</string>
+    <string name="smartspace_capitalization_titlecase">Minden szó nagybetűvel</string>
+    <string name="smartspace_capitalization_uppercase">Nagybetűs</string>
+    <string name="smartspace_capitalization_lowercase">Kisbetűs</string>
+    <string name="smartspace_custom_date_header">Egyéni dátum</string>
+    <string name="smartspace_datetime_custom_format">Formátum</string>
+    <string name="smartspace_datetime_custom_locale">Területi beállítás</string>
+    <string name="smartspace_datetime_custom_capitalization">Kis- és nagybetűk</string>
+    <string name="smartspace_custom_datetime_preview">Előnézet: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Visszaállás a Gergely-naptárra, mert a formátum érvénytelen</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatikus biztonsági mentések</string>
+    <string name="auto_backup_folder">Biztonsági mentések mappája</string>
+    <string name="auto_backup_folder_not_set">Nincs beállítva</string>
+    <string name="auto_backup_frequency">Mentés gyakorisága</string>
+    <string name="auto_backup_frequency_off">Ki</string>
+    <string name="auto_backup_frequency_6h">6 óránként</string>
+    <string name="auto_backup_frequency_12h">12 óránként</string>
+    <string name="auto_backup_frequency_24h">Naponta</string>
+    <string name="auto_backup_frequency_48h">2 naponta</string>
+    <string name="auto_backup_frequency_168h">Hetente</string>
+    <string name="auto_backup_max_files">Megtartandó mentések maximális száma</string>
+    <string name="auto_backup_now">Biztonsági mentés most</string>
+    <string name="auto_backup_last_never">Utolsó mentés: soha</string>
+    <string name="auto_backup_last_time">Utolsó mentés: %1$s</string>
+    <string name="auto_backup_running">Biztonsági mentés létrehozása…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Parancsikon-jelvények elrejtése</string>
+    <string name="hide_shortcut_badges_description">A szülőalkalmazás jelvényének eltávolítása a parancsikonok ikonjáról</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">A valós idejű üvegfelületekhez Android 12 vagy újabb verzió szükséges. Az alkalmazástár, a beállítások háttere és a kezdőképernyő háttérképe ezen az eszközön HokoBlur-alapú elmosást használ.</string>
+    <string name="glass_blur_style_hoko_note">Gyors, statikus háttérkép-elmosás az alkalmazástárhoz, a beállítások hátteréhez és a kezdőképernyő háttérképéhez</string>
+    <string name="glass_texture_label">Textúra</string>
+    <string name="glass_surfaces_label">Felületek</string>
+    <string name="glass_surface_settings">Beállítások háttere</string>
+    <string name="glass_surface_settings_description">Elmosódást alkalmaz a háttérképen a Lawnchair beállításai mögött</string>
+</resources>

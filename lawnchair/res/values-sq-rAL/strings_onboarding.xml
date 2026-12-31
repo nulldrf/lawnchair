@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">Fillo</string>
+    <string name="onboarding_next">Tjetra</string>
+    <string name="onboarding_back">Prapa</string>
+    <string name="onboarding_skip">Anashkalo</string>
+    <string name="onboarding_not_now">Jo tani</string>
+    <string name="onboarding_continue">Vazhdo</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">Cakto si ekran kryesor të parazgjedhur</string>
+    <string name="onboarding_default_subtitle">Përdor Lawnchair sa herë që rrëshqit lart ose shtyp butonin Kryefaqja.</string>
+    <string name="onboarding_default_set">Cakto si të parazgjedhur</string>
+    <string name="onboarding_default_ready">Caktuar si aplikacioni i parazgjedhur i ekranit kryesor</string>
+    <string name="onboarding_default_tap_hint">Prek më poshtë për të hapur zgjedhësin e sistemit</string>
+    <string name="onboarding_default_footnote">Mund ta ndryshosh këtë në çdo kohë te Cilësimet e Android → Aplikacionet → Aplikacionet e parazgjedhura.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">Kopjo paraqitjen e ekranit kryesor</string>
+    <string name="onboarding_setup_subtitle">Fillo nga e para ose rikthe një kopje të plotë rezervë duke përfshirë bazën e të dhënave, cilësimet, ikonat dhe sfondin.</string>
+    <string name="onboarding_start_fresh">Fillo nga e para</string>
+    <string name="onboarding_start_fresh_desc">Fillo me paraqitjen e pastër të parazgjedhur të Lawnchair.</string>
+    <string name="onboarding_restore_backup">Rikthe një kopje rezervë</string>
+    <string name="onboarding_restore_backup_desc">Mbështet kopjet rezervë të Lawnchair dhe Nova Launcher.</string>
+    <string name="onboarding_choose_backup">Zgjidh kopjen rezervë</string>
+    <string name="onboarding_restore_details_title">Rikthen plotësisht:</string>
+    <string name="onboarding_restore_details_body">• Baza e të dhënave e ekranit kryesor dhe dock-ut\n• Preferencat, dosjet, skedat e dollapit dhe ikonat e ndryshuara\n• Sfondi (kur përfshihet në kopjen rezervë)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">Lejet dhe veçoritë</string>
+    <string name="onboarding_features_subtitle">Të gjitha janë opsionale. Mund të personalizosh gjithçka më vonë te Cilësimet e Lawnchair.</string>
+    <string name="onboarding_smartspace_title">Në një shikim</string>
+    <string name="onboarding_smartspace_desc">Data, moti dhe ngjarjet në krye</string>
+    <string name="onboarding_all_files_title">Qasje në të gjithë skedarët</string>
+    <string name="onboarding_all_files_desc">Lejo qasjen për të menaxhuar skedarët për sfondin dhe kopjet rezervë</string>
+    <string name="onboarding_media_title">Foto dhe video</string>
+    <string name="onboarding_media_desc">Qasje në foto dhe video për kopjet rezervë të sfondit dhe ikonave</string>
+    <string name="onboarding_storage_title">Qasje në hapësirën ruajtëse</string>
+    <string name="onboarding_storage_desc">Qasje në hapësirën ruajtëse për kopjet rezervë të sfondit dhe ikonave</string>
+    <string name="onboarding_notifications_title">Qasje në njoftime</string>
+    <string name="onboarding_notifications_desc">Për pikat e njoftimeve dhe informacionin e medias</string>
+    <string name="onboarding_accessibility_title">Qasshmëria</string>
+    <string name="onboarding_accessibility_desc">Për gjestin e prekjes së dyfishtë për kyçje</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">Duke përgatitur ekranin kryesor…</string>
+    <string name="onboarding_loading_subtitle">Kjo mund të zgjasë disa çaste</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">Gjithçka është gati!</string>
+    <string name="onboarding_all_set_subtitle">Je gati të fillosh të përdorësh Lawnchair</string>
+    <string name="onboarding_settings_link">Cilësimet e Lawnchair</string>
+    <string name="onboarding_swipe_up_home">Rrëshqit lart për të shkuar te ekrani kryesor</string>
+    <string name="onboarding_tap_home_button">Prek butonin Kryefaqja</string>
+</resources>

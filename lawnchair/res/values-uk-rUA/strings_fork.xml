@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Власний</string>
+    <string name="smartspace_capitalization_default">За замовчуванням</string>
+    <string name="smartspace_capitalization_titlecase">Кожне слово з великої</string>
+    <string name="smartspace_capitalization_uppercase">Великі літери</string>
+    <string name="smartspace_capitalization_lowercase">Малі літери</string>
+    <string name="smartspace_custom_date_header">Власна дата</string>
+    <string name="smartspace_datetime_custom_format">Формат</string>
+    <string name="smartspace_datetime_custom_locale">Мова та регіон</string>
+    <string name="smartspace_datetime_custom_capitalization">Регістр літер</string>
+    <string name="smartspace_custom_datetime_preview">Попередній перегляд: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Повернення до григоріанського календаря через недійсний формат</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Автоматичні резервні копії</string>
+    <string name="auto_backup_folder">Папка резервних копій</string>
+    <string name="auto_backup_folder_not_set">Не вибрано</string>
+    <string name="auto_backup_frequency">Частота резервного копіювання</string>
+    <string name="auto_backup_frequency_off">Вимкнено</string>
+    <string name="auto_backup_frequency_6h">Кожні 6 годин</string>
+    <string name="auto_backup_frequency_12h">Кожні 12 годин</string>
+    <string name="auto_backup_frequency_24h">Щодня</string>
+    <string name="auto_backup_frequency_48h">Кожні 2 дні</string>
+    <string name="auto_backup_frequency_168h">Щотижня</string>
+    <string name="auto_backup_max_files">Максимум збережених копій</string>
+    <string name="auto_backup_now">Створити копію зараз</string>
+    <string name="auto_backup_last_never">Остання копія: ніколи</string>
+    <string name="auto_backup_last_time">Остання копія: %1$s</string>
+    <string name="auto_backup_running">Створення резервної копії…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Приховати мітки ярликів</string>
+    <string name="hide_shortcut_badges_description">Прибрати значок батьківського додатка з іконок ярликів</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Скляні поверхні в реальному часі потребують Android 12 або новішої версії. Панель додатків, фон налаштувань і шпалери головного екрана на цьому пристрої використовують резервний режим HokoBlur.</string>
+    <string name="glass_blur_style_hoko_note">Швидке статичне розмиття шпалер для панелі додатків, фону налаштувань і шпалер головного екрана</string>
+    <string name="glass_texture_label">Текстура</string>
+    <string name="glass_surfaces_label">Поверхні</string>
+    <string name="glass_surface_settings">Фон налаштувань</string>
+    <string name="glass_surface_settings_description">Розмиває шпалери за налаштуваннями Lawnchair</string>
+</resources>

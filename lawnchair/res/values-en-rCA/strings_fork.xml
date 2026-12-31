@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Custom</string>
+    <string name="smartspace_capitalization_default">Default</string>
+    <string name="smartspace_capitalization_titlecase">Title case</string>
+    <string name="smartspace_capitalization_uppercase">Uppercase</string>
+    <string name="smartspace_capitalization_lowercase">Lowercase</string>
+    <string name="smartspace_custom_date_header">Custom date</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Locale</string>
+    <string name="smartspace_datetime_custom_capitalization">Capitalisation</string>
+    <string name="smartspace_custom_datetime_preview">Preview: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Fall back to Gregorian because the format is invalid</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatic backups</string>
+    <string name="auto_backup_folder">Backup folder</string>
+    <string name="auto_backup_folder_not_set">Not set</string>
+    <string name="auto_backup_frequency">Backup frequency</string>
+    <string name="auto_backup_frequency_off">Off</string>
+    <string name="auto_backup_frequency_6h">Every 6 hours</string>
+    <string name="auto_backup_frequency_12h">Every 12 hours</string>
+    <string name="auto_backup_frequency_24h">Daily</string>
+    <string name="auto_backup_frequency_48h">Every 2 days</string>
+    <string name="auto_backup_frequency_168h">Weekly</string>
+    <string name="auto_backup_max_files">Maximum backups to keep</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_last_never">Last backup: never</string>
+    <string name="auto_backup_last_time">Last backup: %1$s</string>
+    <string name="auto_backup_running">Creating backup…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Hide shortcut badges</string>
+    <string name="hide_shortcut_badges_description">Remove the parent app badge from shortcut icons</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Real-time glass surfaces require Android 12 or newer. App drawer, settings background, and home wallpaper use HokoBlur fallback on this device.</string>
+    <string name="glass_blur_style_hoko_note">Fast static wallpaper blur for app drawer, settings background, and home wallpaper</string>
+    <string name="glass_texture_label">Texture</string>
+    <string name="glass_surfaces_label">Surfaces</string>
+    <string name="glass_surface_settings">Settings background</string>
+    <string name="glass_surface_settings_description">Blurs the wallpaper behind Lawnchair settings</string>
+</resources>

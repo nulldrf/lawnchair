@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Prilagođeni</string>
+    <string name="smartspace_capitalization_default">Podrazumevano</string>
+    <string name="smartspace_capitalization_titlecase">Velika početna slova</string>
+    <string name="smartspace_capitalization_uppercase">Velika slova</string>
+    <string name="smartspace_capitalization_lowercase">Mala slova</string>
+    <string name="smartspace_custom_date_header">Prilagođeni datum</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Jezik i region</string>
+    <string name="smartspace_datetime_custom_capitalization">Velika i mala slova</string>
+    <string name="smartspace_custom_datetime_preview">Pregled: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Povratak na gregorijanski kalendar jer je format nevažeći</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Automatske rezervne kopije</string>
+    <string name="auto_backup_folder">Fascikla rezervnih kopija</string>
+    <string name="auto_backup_folder_not_set">Nije podešeno</string>
+    <string name="auto_backup_frequency">Učestalost rezervnog kopiranja</string>
+    <string name="auto_backup_frequency_off">Isključeno</string>
+    <string name="auto_backup_frequency_6h">Svakih 6 sati</string>
+    <string name="auto_backup_frequency_12h">Svakih 12 sati</string>
+    <string name="auto_backup_frequency_24h">Dnevno</string>
+    <string name="auto_backup_frequency_48h">Svaka 2 dana</string>
+    <string name="auto_backup_frequency_168h">Nedeljno</string>
+    <string name="auto_backup_max_files">Maksimalan broj sačuvanih kopija</string>
+    <string name="auto_backup_now">Napravi rezervnu kopiju sada</string>
+    <string name="auto_backup_last_never">Poslednja rezervna kopija: nikad</string>
+    <string name="auto_backup_last_time">Poslednja rezervna kopija: %1$s</string>
+    <string name="auto_backup_running">Pravljenje rezervne kopije…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Sakrij oznake prečica</string>
+    <string name="hide_shortcut_badges_description">Uklanja oznaku matične aplikacije sa ikona prečica</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Staklene površine u realnom vremenu zahtevaju Android 12 ili noviji. Lista aplikacija, pozadina podešavanja i pozadina početnog ekrana na ovom uređaju koriste rezervni HokoBlur.</string>
+    <string name="glass_blur_style_hoko_note">Brzo statično zamućenje pozadine za listu aplikacija, pozadinu podešavanja i početni ekran</string>
+    <string name="glass_texture_label">Tekstura</string>
+    <string name="glass_surfaces_label">Površine</string>
+    <string name="glass_surface_settings">Pozadina podešavanja</string>
+    <string name="glass_surface_settings_description">Zamućuje pozadinu iza Lawnchair podešavanja</string>
+</resources>

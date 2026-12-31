@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">కస్టమ్</string>
+    <string name="smartspace_capitalization_default">డిఫాల్ట్</string>
+    <string name="smartspace_capitalization_titlecase">టైటిల్ కేస్</string>
+    <string name="smartspace_capitalization_uppercase">అప్పర్‌కేస్</string>
+    <string name="smartspace_capitalization_lowercase">లోయర్‌కేస్</string>
+    <string name="smartspace_custom_date_header">కస్టమ్ తేదీ</string>
+    <string name="smartspace_datetime_custom_format">ఫార్మాట్</string>
+    <string name="smartspace_datetime_custom_locale">లొకేల్</string>
+    <string name="smartspace_datetime_custom_capitalization">క్యాపిటలైజేషన్</string>
+    <string name="smartspace_custom_datetime_preview">ప్రివ్యూ: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">ఫార్మాట్ చెల్లదు కాబట్టి గ్రెగోరియన్ క్యాలెండర్ ఉపయోగించబడుతుంది</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">ఆటోమేటిక్ బ్యాకప్‌లు</string>
+    <string name="auto_backup_folder">బ్యాకప్ ఫోల్డర్</string>
+    <string name="auto_backup_folder_not_set">సెట్ చేయబడలేదు</string>
+    <string name="auto_backup_frequency">బ్యాకప్ ఫ్రీక్వెన్సీ</string>
+    <string name="auto_backup_frequency_off">ఆఫ్</string>
+    <string name="auto_backup_frequency_6h">ప్రతి 6 గంటలకు</string>
+    <string name="auto_backup_frequency_12h">ప్రతి 12 గంటలకు</string>
+    <string name="auto_backup_frequency_24h">ప్రతిరోజూ</string>
+    <string name="auto_backup_frequency_48h">ప్రతి 2 రోజులకు</string>
+    <string name="auto_backup_frequency_168h">వారానికొకసారి</string>
+    <string name="auto_backup_max_files">ఉంచవలసిన గరిష్ట బ్యాకప్‌లు</string>
+    <string name="auto_backup_now">ఇప్పుడే బ్యాకప్ చేయండి</string>
+    <string name="auto_backup_last_never">చివరి బ్యాకప్: ఎప్పుడూ లేదు</string>
+    <string name="auto_backup_last_time">చివరి బ్యాకప్: %1$s</string>
+    <string name="auto_backup_running">బ్యాకప్ సృష్టించబడుతోంది…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">షార్ట్‌కట్ బ్యాడ్జ్‌లను దాచు</string>
+    <string name="hide_shortcut_badges_description">షార్ట్‌కట్ ఐకాన్‌ల నుండి మాతృ యాప్ బ్యాడ్జ్‌ను తొలగించండి</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">రియల్-టైమ్ గ్లాస్ సర్ఫేస్‌లకు Android 12 లేదా ఆ తర్వాతి వెర్షన్ అవసరం. ఈ పరికరంలో యాప్ డ్రాయర్, సెట్టింగ్స్ బ్యాక్‌గ్రౌండ్ మరియు హోమ్ వాల్‌పేపర్ కోసం HokoBlur ఫాల్‌బ్యాక్ ఉపయోగించబడుతుంది.</string>
+    <string name="glass_blur_style_hoko_note">యాప్ డ్రాయర్, సెట్టింగ్స్ బ్యాక్‌గ్రౌండ్ మరియు హోమ్ వాల్‌పేపర్ కోసం వేగవంతమైన స్టాటిక్ వాల్‌పేపర్ బ్లర్</string>
+    <string name="glass_texture_label">టెక్స్చర్</string>
+    <string name="glass_surfaces_label">సర్ఫేస్‌లు</string>
+    <string name="glass_surface_settings">సెట్టింగ్స్ బ్యాక్‌గ్రౌండ్</string>
+    <string name="glass_surface_settings_description">Lawnchair సెట్టింగ్స్ వెనుక ఉన్న వాల్‌పేపర్‌ను బ్లర్ చేస్తుంది</string>
+</resources>

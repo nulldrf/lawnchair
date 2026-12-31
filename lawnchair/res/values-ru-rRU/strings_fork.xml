@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Пользовательский</string>
+    <string name="smartspace_capitalization_default">По умолчанию</string>
+    <string name="smartspace_capitalization_titlecase">Каждое слово с заглавной</string>
+    <string name="smartspace_capitalization_uppercase">Заглавные буквы</string>
+    <string name="smartspace_capitalization_lowercase">Строчные буквы</string>
+    <string name="smartspace_custom_date_header">Пользовательская дата</string>
+    <string name="smartspace_datetime_custom_format">Формат</string>
+    <string name="smartspace_datetime_custom_locale">Язык и регион</string>
+    <string name="smartspace_datetime_custom_capitalization">Регистр букв</string>
+    <string name="smartspace_custom_datetime_preview">Предпросмотр: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Используется григорианский календарь из-за неверного формата</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Автоматические резервные копии</string>
+    <string name="auto_backup_folder">Папка резервных копий</string>
+    <string name="auto_backup_folder_not_set">Не выбрана</string>
+    <string name="auto_backup_frequency">Частота резервного копирования</string>
+    <string name="auto_backup_frequency_off">Выключено</string>
+    <string name="auto_backup_frequency_6h">Каждые 6 часов</string>
+    <string name="auto_backup_frequency_12h">Каждые 12 часов</string>
+    <string name="auto_backup_frequency_24h">Ежедневно</string>
+    <string name="auto_backup_frequency_48h">Каждые 2 дня</string>
+    <string name="auto_backup_frequency_168h">Еженедельно</string>
+    <string name="auto_backup_max_files">Максимум хранимых копий</string>
+    <string name="auto_backup_now">Создать копию сейчас</string>
+    <string name="auto_backup_last_never">Последняя копия: никогда</string>
+    <string name="auto_backup_last_time">Последняя копия: %1$s</string>
+    <string name="auto_backup_running">Создание резервной копии…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Скрыть метки ярлыков</string>
+    <string name="hide_shortcut_badges_description">Убрать значок родительского приложения с иконок ярлыков</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Стеклянные поверхности в реальном времени требуют Android 12 или выше. На этом устройстве для меню приложений, фона настроек и обоев главного экрана используется резервный режим HokoBlur.</string>
+    <string name="glass_blur_style_hoko_note">Быстрое статичное размытие обоев для меню приложений, фона настроек и обоев главного экрана</string>
+    <string name="glass_texture_label">Текстура</string>
+    <string name="glass_surfaces_label">Поверхности</string>
+    <string name="glass_surface_settings">Фон настроек</string>
+    <string name="glass_surface_settings_description">Размывает обои за экраном настроек Lawnchair</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">مخصّص</string>
+    <string name="smartspace_capitalization_default">افتراضي</string>
+    <string name="smartspace_capitalization_titlecase">أحرف استهلالية</string>
+    <string name="smartspace_capitalization_uppercase">أحرف كبيرة</string>
+    <string name="smartspace_capitalization_lowercase">أحرف صغيرة</string>
+    <string name="smartspace_custom_date_header">تاريخ مخصّص</string>
+    <string name="smartspace_datetime_custom_format">التنسيق</string>
+    <string name="smartspace_datetime_custom_locale">اللغة والمنطقة</string>
+    <string name="smartspace_datetime_custom_capitalization">حالة الأحرف</string>
+    <string name="smartspace_custom_datetime_preview">المعاينة: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">العودة إلى التقويم الميلادي لأن التنسيق غير صالح</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">النسخ الاحتياطي التلقائي</string>
+    <string name="auto_backup_folder">مجلد النسخ الاحتياطي</string>
+    <string name="auto_backup_folder_not_set">غير محدد</string>
+    <string name="auto_backup_frequency">تكرار النسخ الاحتياطي</string>
+    <string name="auto_backup_frequency_off">إيقاف</string>
+    <string name="auto_backup_frequency_6h">كل 6 ساعات</string>
+    <string name="auto_backup_frequency_12h">كل 12 ساعة</string>
+    <string name="auto_backup_frequency_24h">يوميًا</string>
+    <string name="auto_backup_frequency_48h">كل يومين</string>
+    <string name="auto_backup_frequency_168h">أسبوعيًا</string>
+    <string name="auto_backup_max_files">الحد الأقصى للنسخ المحفوظة</string>
+    <string name="auto_backup_now">النسخ الاحتياطي الآن</string>
+    <string name="auto_backup_last_never">آخر نسخة احتياطية: مطلقًا</string>
+    <string name="auto_backup_last_time">آخر نسخة احتياطية: %1$s</string>
+    <string name="auto_backup_running">جارٍ إنشاء نسخة احتياطية…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">إخفاء شارات الاختصارات</string>
+    <string name="hide_shortcut_badges_description">إزالة شارة التطبيق الأصلي من أيقونات الاختصارات</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">تتطلب الأسطح الزجاجية الفورية نظام Android 12 أو أحدث. يستخدم درج التطبيقات وخلفية الإعدادات وخلفية الشاشة الرئيسية تمويه HokoBlur الاحتياطي على هذا الجهاز.</string>
+    <string name="glass_blur_style_hoko_note">تمويه سريع وثابت للخلفية في درج التطبيقات وخلفية الإعدادات وخلفية الشاشة الرئيسية</string>
+    <string name="glass_texture_label">الملمس</string>
+    <string name="glass_surfaces_label">الأسطح</string>
+    <string name="glass_surface_settings">خلفية الإعدادات</string>
+    <string name="glass_surface_settings_description">تمويه الخلفية وراء إعدادات Lawnchair</string>
+</resources>

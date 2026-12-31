@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">Taybet</string>
+    <string name="smartspace_capitalization_default">Berdest</string>
+    <string name="smartspace_capitalization_titlecase">Tîpa yekem gir</string>
+    <string name="smartspace_capitalization_uppercase">Tîpên gir</string>
+    <string name="smartspace_capitalization_lowercase">Tîpên hûr</string>
+    <string name="smartspace_custom_date_header">Dîroka taybet</string>
+    <string name="smartspace_datetime_custom_format">Format</string>
+    <string name="smartspace_datetime_custom_locale">Ziman û herêm</string>
+    <string name="smartspace_datetime_custom_capitalization">Giriya tîpan</string>
+    <string name="smartspace_custom_datetime_preview">Pêşdîtin: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">Ji ber ku format nederbasdar e vedigere salnameya Gregorî</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">Paşekeftkirina xweber</string>
+    <string name="auto_backup_folder">Peldanka paşekeftê</string>
+    <string name="auto_backup_folder_not_set">Nehatiye diyarkirin</string>
+    <string name="auto_backup_frequency">Dema paşekeftkirinê</string>
+    <string name="auto_backup_frequency_off">Girtî</string>
+    <string name="auto_backup_frequency_6h">Her 6 saetan carekê</string>
+    <string name="auto_backup_frequency_12h">Her 12 saetan carekê</string>
+    <string name="auto_backup_frequency_24h">Rojane</string>
+    <string name="auto_backup_frequency_48h">Her 2 rojan carekê</string>
+    <string name="auto_backup_frequency_168h">Heftane</string>
+    <string name="auto_backup_max_files">Hejmara herî zêde ya paşekeftên tomarkirî</string>
+    <string name="auto_backup_now">Niha paşekeft bike</string>
+    <string name="auto_backup_last_never">Paşekefta dawî: qet</string>
+    <string name="auto_backup_last_time">Paşekefta dawî: %1$s</string>
+    <string name="auto_backup_running">Paşekeft tê afirandin…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">Nîşanên kurterêyan veşêre</string>
+    <string name="hide_shortcut_badges_description">Nîşana sepana bingehîn ji ser îkonên kurterêyan rake</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">Rûyên camî yên zindî pêwîstiya xwe bi Android 12 an nûtir heye. Kişoka sepanan, paşrûya mîhengan û kaxiza dîwarî ya ekrana sereke li ser vê cîhazê HokoBlur ya yedek bi kar tînin.</string>
+    <string name="glass_blur_style_hoko_note">Şêlûkirina bilez û sabît a kaxiza dîwarî ji bo kişoka sepanan, paşrûya mîhengan û kaxiza dîwarî ya ekrana sereke</string>
+    <string name="glass_texture_label">Tevn</string>
+    <string name="glass_surfaces_label">Rûber</string>
+    <string name="glass_surface_settings">Paşrûya mîhengan</string>
+    <string name="glass_surface_settings_description">Kaxiza dîwarî ya li pişt mîhengên Lawnchair şêlû dike</string>
+</resources>

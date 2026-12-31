@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">ప్రారంభించండి</string>
+    <string name="onboarding_next">తర్వాత</string>
+    <string name="onboarding_back">వెనుకకు</string>
+    <string name="onboarding_skip">దాటవేయండి</string>
+    <string name="onboarding_not_now">ఇప్పుడు కాదు</string>
+    <string name="onboarding_continue">కొనసాగించండి</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">డిఫాల్ట్ హోమ్ యాప్‌గా సెట్ చేయండి</string>
+    <string name="onboarding_default_subtitle">మీరు పైకి స్వైప్ చేసినప్పుడు లేదా హోమ్ బటన్ నొక్కినప్పుడు Lawnchair ను ఉపయోగించండి.</string>
+    <string name="onboarding_default_set">డిఫాల్ట్‌గా సెట్ చేయండి</string>
+    <string name="onboarding_default_ready">డిఫాల్ట్ హోమ్ యాప్‌గా సెట్ చేయబడింది</string>
+    <string name="onboarding_default_tap_hint">సిస్టమ్ చూజర్‌ను తెరవడానికి క్రింద ట్యాప్ చేయండి</string>
+    <string name="onboarding_default_footnote">మీరు దీన్ని ఎప్పుడైనా Android సెట్టింగ్స్ → యాప్‌లు → డిఫాల్ట్ యాప్‌లలో మార్చవచ్చు.</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">మీ హోమ్ లేఅవుట్‌ను కాపీ చేయండి</string>
+    <string name="onboarding_setup_subtitle">కొత్తగా ప్రారంభించండి లేదా డేటాబేస్, సెట్టింగ్స్, ఐకాన్‌లు మరియు వాల్‌పేపర్‌తో కూడిన పూర్తి బ్యాకప్‌ను రిస్టోర్ చేయండి.</string>
+    <string name="onboarding_start_fresh">కొత్తగా ప్రారంభించండి</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair యొక్క శుభ్రమైన డిఫాల్ట్ లేఅవుట్‌తో ప్రారంభించండి.</string>
+    <string name="onboarding_restore_backup">బ్యాకప్‌ను రిస్టోర్ చేయండి</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair మరియు Nova Launcher బ్యాకప్‌లకు మద్దతు ఇస్తుంది.</string>
+    <string name="onboarding_choose_backup">బ్యాకప్‌ను ఎంచుకోండి</string>
+    <string name="onboarding_restore_details_title">పూర్తిగా రిస్టోర్ అవుతుంది:</string>
+    <string name="onboarding_restore_details_body">• హోమ్ స్క్రీన్ &amp; డాక్ లేఅవుట్ డేటాబేస్\n• ప్రాధాన్యతలు, ఫోల్డర్‌లు, డ్రాయర్ ట్యాబ్‌లు &amp; కస్టమ్ ఐకాన్‌లు\n• వాల్‌పేపర్ (బ్యాకప్‌లో ఉన్నప్పుడు)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">అనుమతులు &amp; ఫీచర్లు</string>
+    <string name="onboarding_features_subtitle">అన్నీ ఐచ్ఛికం. మీరు తర్వాత Lawnchair సెట్టింగ్స్‌లో ప్రతిదీ అనుకూలీకరించవచ్చు.</string>
+    <string name="onboarding_smartspace_title">ఒక్క చూపులో</string>
+    <string name="onboarding_smartspace_desc">పైభాగంలో తేదీ, వాతావరణం మరియు ఈవెంట్‌లు</string>
+    <string name="onboarding_all_files_title">అన్ని ఫైల్‌ల యాక్సెస్</string>
+    <string name="onboarding_all_files_desc">వాల్‌పేపర్ &amp; బ్యాకప్‌ల కోసం ఫైల్‌లను నిర్వహించడానికి యాక్సెస్ అనుమతించండి</string>
+    <string name="onboarding_media_title">ఫోటోలు మరియు వీడియోలు</string>
+    <string name="onboarding_media_desc">వాల్‌పేపర్ &amp; ఐకాన్ బ్యాకప్‌ల కోసం ఫోటోలు &amp; వీడియోల యాక్సెస్</string>
+    <string name="onboarding_storage_title">స్టోరేజ్ యాక్సెస్</string>
+    <string name="onboarding_storage_desc">వాల్‌పేపర్ &amp; ఐకాన్ బ్యాకప్‌ల కోసం స్టోరేజ్ యాక్సెస్</string>
+    <string name="onboarding_notifications_title">నోటిఫికేషన్ యాక్సెస్</string>
+    <string name="onboarding_notifications_desc">నోటిఫికేషన్ డాట్‌లు మరియు మీడియా సమాచారం కోసం</string>
+    <string name="onboarding_accessibility_title">యాక్సెసిబిలిటీ</string>
+    <string name="onboarding_accessibility_desc">లాక్ చేయడానికి డబుల్-ట్యాప్ జెస్చర్ కోసం</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">మీ హోమ్ స్క్రీన్ సిద్ధమవుతోంది…</string>
+    <string name="onboarding_loading_subtitle">దీనికి కొంత సమయం పట్టవచ్చు</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">అంతా సిద్ధమైంది!</string>
+    <string name="onboarding_all_set_subtitle">మీరు ఇప్పుడు Lawnchair ను ఉపయోగించడానికి సిద్ధంగా ఉన్నారు</string>
+    <string name="onboarding_settings_link">Lawnchair సెట్టింగ్స్</string>
+    <string name="onboarding_swipe_up_home">హోమ్ స్క్రీన్‌కు వెళ్ళడానికి పైకి స్వైప్ చేయండి</string>
+    <string name="onboarding_tap_home_button">హోమ్ బటన్‌ను ట్యాప్ చేయండి</string>
+</resources>

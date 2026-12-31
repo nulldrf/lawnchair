@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Smartspace custom date -->
+    <string name="smartspace_calendar_custom">தனிப்பயன்</string>
+    <string name="smartspace_capitalization_default">இயல்புநிலை</string>
+    <string name="smartspace_capitalization_titlecase">தலைப்பு வடிவம்</string>
+    <string name="smartspace_capitalization_uppercase">பெரிய எழுத்து</string>
+    <string name="smartspace_capitalization_lowercase">சிறிய எழுத்து</string>
+    <string name="smartspace_custom_date_header">தனிப்பயன் தேதி</string>
+    <string name="smartspace_datetime_custom_format">வடிவம்</string>
+    <string name="smartspace_datetime_custom_locale">மொழிப்பகுதி</string>
+    <string name="smartspace_datetime_custom_capitalization">எழுத்து வடிவம்</string>
+    <string name="smartspace_custom_datetime_preview">முன்னோட்டம்: %1$s</string>
+    <string name="smartspace_custom_datetime_invalid_format_warning_description">வடிவம் தவறானதால் கிரிகோரியன் நாட்காட்டிக்கு மாற்றப்படும்</string>
+
+    <!-- Automatic backups -->
+    <string name="auto_backup_heading">தானியங்கி காப்புப்பிரதிகள்</string>
+    <string name="auto_backup_folder">காப்புப்பிரதி கோப்புறை</string>
+    <string name="auto_backup_folder_not_set">அமைக்கப்படவில்லை</string>
+    <string name="auto_backup_frequency">காப்புப்பிரதி இடைவெளி</string>
+    <string name="auto_backup_frequency_off">முடக்கப்பட்டது</string>
+    <string name="auto_backup_frequency_6h">ஒவ்வொரு 6 மணி நேரமும்</string>
+    <string name="auto_backup_frequency_12h">ஒவ்வொரு 12 மணி நேரமும்</string>
+    <string name="auto_backup_frequency_24h">தினமும்</string>
+    <string name="auto_backup_frequency_48h">ஒவ்வொரு 2 நாட்களும்</string>
+    <string name="auto_backup_frequency_168h">வாரந்தோறும்</string>
+    <string name="auto_backup_max_files">வைத்திருக்க வேண்டிய அதிகபட்ச காப்புப்பிரதிகள்</string>
+    <string name="auto_backup_now">இப்போது காப்புப்பிரதி எடு</string>
+    <string name="auto_backup_last_never">கடைசி காப்புப்பிரதி: எப்போதும் இல்லை</string>
+    <string name="auto_backup_last_time">கடைசி காப்புப்பிரதி: %1$s</string>
+    <string name="auto_backup_running">காப்புப்பிரதி உருவாக்கப்படுகிறது…</string>
+
+    <!-- Hide shortcut badges -->
+    <string name="hide_shortcut_badges_label">குறுக்குவழி பேட்ஜ்களை மறை</string>
+    <string name="hide_shortcut_badges_description">குறுக்குவழி ஐகான்களிலிருந்து மூலச் செயலியின் பேட்ஜை அகற்று</string>
+
+    <!-- Glass & blur additions -->
+    <string name="glass_blur_legacy_fallback_note">நிகழ்நேர கிளாஸ் மேற்பரப்புகளுக்கு Android 12 அல்லது அதற்குப் பிந்தைய பதிப்பு தேவை. இந்தச் சாதனத்தில் செயலி இழுப்பறை, அமைப்புகள் பின்புலம் மற்றும் முகப்பு வால்பேப்பருக்கு HokoBlur மாற்று முறை பயன்படுத்தப்படுகிறது.</string>
+    <string name="glass_blur_style_hoko_note">செயலி இழுப்பறை, அமைப்புகள் பின்புலம் மற்றும் முகப்பு வால்பேப்பருக்கான வேகமான நிலையான வால்பேப்பர் மங்கலாக்கம்</string>
+    <string name="glass_texture_label">இழைநயம்</string>
+    <string name="glass_surfaces_label">மேற்பரப்புகள்</string>
+    <string name="glass_surface_settings">அமைப்புகள் பின்புலம்</string>
+    <string name="glass_surface_settings_description">Lawnchair அமைப்புகளுக்குப் பின்னால் உள்ள வால்பேப்பரை மங்கலாக்குகிறது</string>
+</resources>

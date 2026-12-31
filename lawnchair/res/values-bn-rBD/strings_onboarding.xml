@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_get_started">শুরু করুন</string>
+    <string name="onboarding_next">পরবর্তী</string>
+    <string name="onboarding_back">পেছনে</string>
+    <string name="onboarding_skip">এড়িয়ে যান</string>
+    <string name="onboarding_not_now">এখন নয়</string>
+    <string name="onboarding_continue">চালিয়ে যান</string>
+
+    <!-- Step 2: Default home -->
+    <string name="onboarding_default_title">ডিফল্ট হোম অ্যাপ হিসেবে সেট করুন</string>
+    <string name="onboarding_default_subtitle">যখনই উপরে সোয়াইপ করবেন বা হোম বোতাম চাপবেন, তখন Lawnchair ব্যবহার করুন।</string>
+    <string name="onboarding_default_set">ডিফল্ট হিসেবে সেট করুন</string>
+    <string name="onboarding_default_ready">ডিফল্ট হোম অ্যাপ হিসেবে সেট করা হয়েছে</string>
+    <string name="onboarding_default_tap_hint">সিস্টেম নির্বাচক খুলতে নিচে ট্যাপ করুন</string>
+    <string name="onboarding_default_footnote">আপনি যেকোনো সময় Android সেটিংস → অ্যাপ → ডিফল্ট অ্যাপ থেকে এটি পরিবর্তন করতে পারবেন।</string>
+
+    <!-- Step 3: Copy / Restore layout -->
+    <string name="onboarding_setup_title">আপনার হোম লেআউট কপি করুন</string>
+    <string name="onboarding_setup_subtitle">নতুন করে শুরু করুন অথবা ডেটাবেস, সেটিংস, আইকন ও ওয়ালপেপারসহ সম্পূর্ণ ব্যাকআপ পুনরুদ্ধার করুন।</string>
+    <string name="onboarding_start_fresh">নতুন করে শুরু করুন</string>
+    <string name="onboarding_start_fresh_desc">Lawnchair-এর পরিচ্ছন্ন ডিফল্ট লেআউট দিয়ে শুরু করুন।</string>
+    <string name="onboarding_restore_backup">ব্যাকআপ পুনরুদ্ধার করুন</string>
+    <string name="onboarding_restore_backup_desc">Lawnchair এবং Nova Launcher ব্যাকআপ সমর্থন করে।</string>
+    <string name="onboarding_choose_backup">ব্যাকআপ বেছে নিন</string>
+    <string name="onboarding_restore_details_title">সম্পূর্ণভাবে পুনরুদ্ধার হয়:</string>
+    <string name="onboarding_restore_details_body">• হোম স্ক্রিন ও ডক লেআউট ডেটাবেস\n• পছন্দসমূহ, ফোল্ডার, ড্রয়ার ট্যাব ও কাস্টম আইকন\n• ওয়ালপেপার (ব্যাকআপে অন্তর্ভুক্ত থাকলে)</string>
+
+    <!-- Step 4: Permissions & features -->
+    <string name="onboarding_features_title">অনুমতি ও ফিচার</string>
+    <string name="onboarding_features_subtitle">সবকিছুই ঐচ্ছিক। আপনি পরে Lawnchair সেটিংস থেকে সবকিছু পছন্দমতো সাজিয়ে নিতে পারবেন।</string>
+    <string name="onboarding_smartspace_title">এক নজরে</string>
+    <string name="onboarding_smartspace_desc">উপরে তারিখ, আবহাওয়া ও ইভেন্ট</string>
+    <string name="onboarding_all_files_title">সব ফাইলের অ্যাক্সেস</string>
+    <string name="onboarding_all_files_desc">ওয়ালপেপার ও ব্যাকআপের জন্য ফাইল পরিচালনার অনুমতি দিন</string>
+    <string name="onboarding_media_title">ছবি ও ভিডিও</string>
+    <string name="onboarding_media_desc">ওয়ালপেপার ও আইকন ব্যাকআপের জন্য ছবি ও ভিডিও অ্যাক্সেস</string>
+    <string name="onboarding_storage_title">স্টোরেজ অ্যাক্সেস</string>
+    <string name="onboarding_storage_desc">ওয়ালপেপার ও আইকন ব্যাকআপের জন্য স্টোরেজ অ্যাক্সেস</string>
+    <string name="onboarding_notifications_title">নোটিফিকেশন অ্যাক্সেস</string>
+    <string name="onboarding_notifications_desc">নোটিফিকেশন ডট এবং মিডিয়া তথ্যের জন্য</string>
+    <string name="onboarding_accessibility_title">অ্যাক্সেসিবিলিটি</string>
+    <string name="onboarding_accessibility_desc">ডাবল-ট্যাপ করে লক করার জেসচারের জন্য</string>
+
+    <!-- Step 5: Loading -->
+    <string name="onboarding_loading_title">আপনার হোম স্ক্রিন প্রস্তুত হচ্ছে…</string>
+    <string name="onboarding_loading_subtitle">কিছুক্ষণ সময় লাগতে পারে</string>
+
+    <!-- Step 6: All set -->
+    <string name="onboarding_all_set_title">সব প্রস্তুত!</string>
+    <string name="onboarding_all_set_subtitle">আপনি এখন Lawnchair ব্যবহারের জন্য প্রস্তুত</string>
+    <string name="onboarding_settings_link">Lawnchair সেটিংস</string>
+    <string name="onboarding_swipe_up_home">হোম স্ক্রিনে যেতে উপরে সোয়াইপ করুন</string>
+    <string name="onboarding_tap_home_button">হোম বোতামে ট্যাপ করুন</string>
+</resources>

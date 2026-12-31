@@ -53,6 +53,9 @@ class SearchResultRightLeftIcon(context: Context, attrs: AttributeSet?) :
         message = ViewCompat.requireViewById(this, R.id.icon1)
         preview = ViewCompat.requireViewById(this, R.id.files_preview)
         FontManager.INSTANCE.get(context).setCustomFont(title, R.id.font_body)
+        findViewById<TextView>(R.id.subtitle)?.let {
+            FontManager.INSTANCE.get(context).setCustomFont(it, R.id.font_body)
+        }
 
         // Mirror avatar's exact size onto files_preview and apply CENTER_VERTICAL
         // gravity so photo thumbnails align with the Google G icon and all other

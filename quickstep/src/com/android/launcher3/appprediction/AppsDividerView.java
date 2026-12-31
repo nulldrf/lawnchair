@@ -33,6 +33,7 @@ import android.view.accessibility.AccessibilityManager;
 import androidx.annotation.ColorInt;
 import androidx.annotation.VisibleForTesting;
 
+import app.lawnchair.font.FontManager;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -93,6 +94,15 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
 
         mAccessibilityManager = AccessibilityManager.getInstance(context);
         setShowAllAppsLabel(!ALL_APPS_VISITED_COUNT.hasReachedMax(context));
+        FontManager.INSTANCE.get(context).loadTypeface(
+                context, R.id.font_body_medium, typeface -> {
+                    mPaint.setTypeface(typeface);
+                    mAllAppsLabelLayout = null;
+                    if (mDividerType == DividerType.ALL_APPS_LABEL) {
+                        invalidate();
+                        requestLayout();
+                    }
+                });
     }
 
     public void setup(FloatingHeaderView parent, FloatingHeaderRow[] rows, boolean tabsHidden) {
@@ -214,8 +224,10 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
     private Layout getAllAppsLabelLayout() {
         if (mAllAppsLabelLayout == null) {
             mPaint.setAntiAlias(true);
-            mPaint.setTypeface(Typeface.create(Flags.gsfRes() ? "variable-title-small"
-                    : "google-sans", Typeface.NORMAL));
+            if (mPaint.getTypeface() == null) {
+                mPaint.setTypeface(Typeface.create(Flags.gsfRes() ? "variable-title-small"
+                        : "google-sans", Typeface.NORMAL));
+            }
             mPaint.setTextSize(
                     getResources().getDimensionPixelSize(R.dimen.all_apps_label_text_size));
 

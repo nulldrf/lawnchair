@@ -287,7 +287,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
                 View iconView = container.getChildAt(j);
                 iconView.setVisibility(View.VISIBLE);
                 if (iconView instanceof BubbleTextView) {
-                    mViewCache.recycleView(R.layout.folder_application, iconView);
+                    int layoutId = mFolder.isInAppDrawer()
+                            ? R.layout.all_apps_folder_application
+                            : R.layout.folder_application;
+                    mViewCache.recycleView(layoutId, iconView);
                 }
             }
             page.removeAllViews();

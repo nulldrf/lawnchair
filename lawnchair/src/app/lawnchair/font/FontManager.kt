@@ -121,6 +121,24 @@ class FontManager @Inject constructor(
         applyFont(textView, spec.font.createWithWeight(style), spec.fallback)
     }
 
+    @JvmOverloads
+    fun loadTypeface(
+        context: Context,
+        @IdRes type: Int,
+        style: Int = -1,
+        onLoaded: java.util.function.Consumer<Typeface>,
+    ) {
+        val spec = specMap[type] ?: return
+        val lifecycleOwner = context.lookupLifecycleOwner() ?: return
+        val font = spec.font.createWithWeight(style)
+        lifecycleOwner.lifecycleScope.launch {
+            val typeface = fontCache.getTypeface(font) ?: spec.fallback
+            runOnMainThread {
+                onLoaded.accept(typeface)
+            }
+        }
+    }
+
     private fun applyFont(textView: TextView, font: FontCache.Font, fallback: Typeface? = null) {
         val lifecycleOwner = textView.context.lookupLifecycleOwner() ?: return
         lifecycleOwner.lifecycleScope.launch {

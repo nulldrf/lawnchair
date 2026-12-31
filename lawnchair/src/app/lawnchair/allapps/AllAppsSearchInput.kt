@@ -37,6 +37,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
+import app.lawnchair.font.FontManager
 import app.lawnchair.launcher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.asState
@@ -136,6 +137,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         hint = ViewCompat.requireViewById(this, R.id.hint)
 
         input = ViewCompat.requireViewById(this, R.id.input)
+
+        FontManager.INSTANCE.get(context).setCustomFont(hint, R.id.font_heading)
+        FontManager.INSTANCE.get(context).setCustomFont(input, R.id.font_heading)
 
         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
 

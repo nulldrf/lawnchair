@@ -4,18 +4,15 @@ import android.content.Context
 import app.lawnchair.predictions.UsageStatsRanker
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
+import app.lawnchair.search.algorithms.SearchUtils
 import app.lawnchair.search.algorithms.engine.SearchResult
 import app.lawnchair.search.algorithms.filterHiddenApps
 import app.lawnchair.search.algorithms.filterPrivateSpace
+import app.lawnchair.search.algorithms.normalizeForSearch
 import com.android.launcher3.model.AllAppsList
 import com.android.launcher3.model.data.AppInfo
-import com.android.launcher3.search.StringMatcherUtility
-import java.text.Normalizer
-import java.util.Locale
 
 object AppSearchProvider {
-
-    private val DIACRITICS_REMOVE_PATTERN = "\\p{M}+".toRegex()
 
     @Volatile
     private var usageStatsRanker: UsageStatsRanker? = null
@@ -36,7 +33,7 @@ object AppSearchProvider {
         val maxAppResults = prefs.maxAppSearchResultCount.firstCached()
         val enableFuzzySearch = prefs.enableFuzzySearch.firstCached()
 
-        val queryNormalized = stripDiacritics(query).lowercase(Locale.getDefault())
+        val queryNormalized = normalizeForSearch(query)
         val usageScores = getUsageScores(context)
         val apps = allApps.data.filterPrivateSpace(context)
 
@@ -57,17 +54,14 @@ object AppSearchProvider {
         hiddenAppsInSearch: String,
         usageScores: Map<String, Float>,
     ): List<AppInfo> {
-        // Do an intersection of the words in the query and each title, and filter out all the
-        // apps that don't match all of the words in the query.
-        val matcher = StringMatcherUtility.StringMatcher.getInstance()
-        val matched = apps.asSequence()
-            .filter { StringMatcherUtility.matches(query, stripDiacritics(it.title.toString()), matcher) }
+        val filtered = apps.asSequence()
             .filterHiddenApps(query, hiddenApps, hiddenAppsInSearch)
 
         if (usageScores.isEmpty()) {
-            return matched.take(maxResultsCount).toList()
+            return SearchUtils.matchApps(filtered, query, maxResultsCount)
         }
 
+        val matched = SearchUtils.matchApps(filtered, query, Int.MAX_VALUE)
         return matched
             .sortedWith(
                 compareBy<AppInfo>(
@@ -76,7 +70,6 @@ object AppSearchProvider {
                 ),
             )
             .take(maxResultsCount)
-            .toList()
     }
 
     private fun fuzzySearch(
@@ -92,7 +85,7 @@ object AppSearchProvider {
             .toList()
 
         val matches = filteredApps.mapNotNull { app ->
-            val matchResult = AppMatcher.match(stripDiacritics(app.title.toString()), query)
+            val matchResult = AppMatcher.match(normalizeForSearch(app.title?.toString().orEmpty()), query)
             if (matchResult.type == MatchType.NO_MATCH) null else Pair(app, matchResult)
         }
 
@@ -120,11 +113,8 @@ object AppSearchProvider {
     }
 
     private fun isExactMatch(app: AppInfo, queryNormalized: String): Boolean {
-        return stripDiacritics(app.title.toString()).lowercase(Locale.getDefault()) == queryNormalized
-    }
-
-    private fun stripDiacritics(input: String): String {
-        return Normalizer.normalize(input, Normalizer.Form.NFKD)
-            .replace(DIACRITICS_REMOVE_PATTERN, "")
+        val title = app.title?.toString().orEmpty()
+        return normalizeForSearch(title) == queryNormalized ||
+            PinyinMatcher.isExactMatch(title, queryNormalized)
     }
 }

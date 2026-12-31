@@ -1,5 +1,8 @@
 package app.lawnchair.search.algorithms.engine.provider.apps
 
+import app.lawnchair.search.algorithms.containsHangulSyllable
+import app.lawnchair.search.algorithms.extractHangulChoseong
+import app.lawnchair.search.algorithms.isHangulChoseongQuery
 import java.util.Locale
 import me.xdrop.fuzzywuzzy.FuzzySearch
 
@@ -39,7 +42,47 @@ internal object AppMatcher {
     private const val FUZZY_SCORE_CUTOFF = 65
 
     fun match(appName: String, query: String): MatchResult {
-        val app = appName.lowercase(Locale.getDefault())
+        var best = matchNative(appName, query)
+        if (best.type == MatchType.EXACT_MATCH) {
+            return best
+        }
+        if (PinyinDict.hasCjk(appName)) {
+            val pinyinResult = PinyinMatcher.match(appName, query)
+            if (isBetter(pinyinResult, best)) {
+                best = pinyinResult
+            }
+        }
+        if (appName.containsHangulSyllable() && query.isHangulChoseongQuery()) {
+            val choseongResult = matchHangulChoseong(appName, query)
+            if (isBetter(choseongResult, best)) {
+                best = choseongResult
+            }
+        }
+        return best
+    }
+
+    private fun isBetter(candidate: MatchResult, current: MatchResult): Boolean {
+        if (candidate.type == MatchType.NO_MATCH) return false
+        if (current.type == MatchType.NO_MATCH) return true
+        return candidate.type.priority < current.type.priority ||
+            (candidate.type.priority == current.type.priority && candidate.score > current.score)
+    }
+
+    private fun matchHangulChoseong(appName: String, query: String): MatchResult {
+        val compactQuery = query.filterNot { it.isWhitespace() }
+        if (compactQuery.isEmpty()) return MatchResult(0f, MatchType.NO_MATCH)
+        val choseong = extractHangulChoseong(appName)
+        val compactChoseong = choseong.filterNot { it.isWhitespace() }
+        return when {
+            compactChoseong == compactQuery -> MatchResult(0.95f, MatchType.DIRECT_PREFIX)
+            compactChoseong.startsWith(compactQuery) -> MatchResult(0.88f, MatchType.INITIALS)
+            compactChoseong.contains(compactQuery) -> MatchResult(0.72f, MatchType.SUBSTRING)
+            else -> MatchResult(0f, MatchType.NO_MATCH)
+        }
+    }
+
+    private fun matchNative(appName: String, query: String): MatchResult {
+        val app = appName.lowercase(Locale.ROOT)
 
         // Rule 0: Exact Match
         if (app == query) return MatchResult(1.0f, MatchType.EXACT_MATCH)

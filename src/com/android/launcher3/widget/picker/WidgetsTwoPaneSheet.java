@@ -189,8 +189,16 @@ public class WidgetsTwoPaneSheet extends WidgetsFullSheet {
         mRightPaneScrollView = mContent.findViewById(R.id.right_pane_scroll_view);
         mRightPaneScrollView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         mRightPaneScrollView.setBackground(
-                app.lawnchair.theme.drawable.DrawableTokens.WidgetsRecommendationBackground
-                        .resolve(getContext()));
+                DrawableTokens.WidgetsRecommendationBackground.resolve(getContext()));
+        if (BlurTokens.isGlass(getContext(), GlassSurface.WIDGETS)) {
+            // LC: The right pane is one glass card: its scroll view carries the layer, and the
+            // views inside it (also card colored in the layout) are clear, so layers don't stack
+            // into an opaque block over the sheet's blur.
+            mRightPane.setBackground(null);
+            mWidgetRecommendationsContainer.setBackground(null);
+            // LC: The left pane's search and suggestions block sits on the sheet's blur too.
+            mSearchScrollView.setBackground(null);
+        }
 
         mPrimaryWidgetListView = findViewById(R.id.primary_widgets_list_view);
         mPrimaryWidgetListView.setOutlineProvider(mViewOutlineProvider);
@@ -373,6 +381,10 @@ public class WidgetsTwoPaneSheet extends WidgetsFullSheet {
     private void setupSuggestedWidgets(LayoutInflater layoutInflater) {
         // Add suggested widgets.
         mSuggestedWidgetsContainer = mSearchScrollView.findViewById(R.id.suggestions_header);
+        if (BlurTokens.isGlass(getContext(), GlassSurface.WIDGETS)) {
+            // LC: Clear, like the search bar above it, so the sheet's blur shows through.
+            mSuggestedWidgetsContainer.setBackground(null);
+        }
 
         // Inflate the suggestions header.
         mSuggestedWidgetsHeader = (WidgetsListHeader) layoutInflater.inflate(

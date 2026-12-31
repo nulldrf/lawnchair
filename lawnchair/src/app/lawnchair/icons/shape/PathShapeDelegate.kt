@@ -150,11 +150,22 @@ data class PathShapeDelegate(val iconShape: IconShape) : ShapeDelegate {
         endRect: Rect,
         endRadius: Float,
     ): (Float, PathWrapper) -> Unit {
-        val polygon = RoundedPolygon(
+        val rawPath = iconShape.getMaskPath()
+        val rawBounds = RectF()
+        rawPath.computeBounds(rawBounds, true)
+        val centerX = if (rawBounds.isEmpty) DEFAULT_PATH_SIZE / 2f else rawBounds.centerX()
+        val centerY = if (rawBounds.isEmpty) DEFAULT_PATH_SIZE / 2f else rawBounds.centerY()
+        val parsedPolygon = RoundedPolygon(
             features = SvgPathParser.parseFeatures(iconShape.svgPathString),
-            centerX = 50f,
-            centerY = 50f,
+            centerX = centerX,
+            centerY = centerY,
         )
+        val normMatrix = computeViewportNormalizationMatrix(rawPath)
+        val polygon = if (normMatrix != null) {
+            parsedPolygon.transformed(normMatrix)
+        } else {
+            parsedPolygon
+        }
         return getPolygonBasedProvider(polygon, startRect, endRect, endRadius)
     }
 
@@ -265,10 +276,15 @@ data class PathShapeDelegate(val iconShape: IconShape) : ShapeDelegate {
             val mEndValue = if (isReversed) 0f else 1f
             pathProvider.invoke(mStartValue, path)
             target.setClipPath(path)
+            val dampingRatio = if (isReversed) {
+                SPRING_DAMPING_SHAPE_POSITION_CLOSE
+            } else {
+                SPRING_DAMPING_SHAPE_POSITION
+            }
             val animator =
                 animatorBuilder
                     .setStiffness(SPRING_STIFFNESS_SHAPE_POSITION)
-                    .setDampingRatio(SPRING_DAMPING_SHAPE_POSITION)
+                    .setDampingRatio(dampingRatio)
                     .setStartValue(mStartValue)
                     .setEndValue(mEndValue)
                     .setMinimumVisibleChange(MIN_VISIBLE_CHANGE_SCALE)
@@ -281,7 +297,35 @@ data class PathShapeDelegate(val iconShape: IconShape) : ShapeDelegate {
     companion object {
         private const val SPRING_STIFFNESS_SHAPE_POSITION = 380f
         private const val SPRING_DAMPING_SHAPE_POSITION = 0.8f
+        private const val SPRING_DAMPING_SHAPE_POSITION_CLOSE = 0.99f
         private const val VIEWPORT_TOLERANCE = 0.01f
+
+        /**
+         * Returns the uniform scale-and-center matrix needed to fit [path] within the
+         * [0, 0, DEFAULT_PATH_SIZE, DEFAULT_PATH_SIZE] viewport, or `null` if it already fits.
+         */
+        private fun computeViewportNormalizationMatrix(path: Path): Matrix? {
+            val bounds = RectF()
+            path.computeBounds(bounds, true)
+            if (bounds.isEmpty) return null
+
+            val isWithinBounds =
+                bounds.left >= -VIEWPORT_TOLERANCE &&
+                    bounds.top >= -VIEWPORT_TOLERANCE &&
+                    bounds.right <= DEFAULT_PATH_SIZE + VIEWPORT_TOLERANCE &&
+                    bounds.bottom <= DEFAULT_PATH_SIZE + VIEWPORT_TOLERANCE
+            if (isWithinBounds) return null
+
+            val maxDim = maxOf(bounds.width(), bounds.height())
+            if (maxDim <= 0f) return null
+
+            val scale = minOf(1f, DEFAULT_PATH_SIZE / maxDim)
+            return Matrix().apply {
+                postTranslate(-bounds.centerX(), -bounds.centerY())
+                postScale(scale, scale)
+                postTranslate(DEFAULT_PATH_SIZE / 2f, DEFAULT_PATH_SIZE / 2f)
+            }
+        }
 
         /**
          * Ensures [path] stays within the [0, 0, DEFAULT_PATH_SIZE, DEFAULT_PATH_SIZE] viewport
@@ -290,26 +334,7 @@ data class PathShapeDelegate(val iconShape: IconShape) : ShapeDelegate {
          * or non-standard OEM system masks) are uniformly scaled and centered to fit.
          */
         private fun normalizeToViewport(path: Path): Path {
-            val bounds = RectF()
-            path.computeBounds(bounds, true)
-            if (bounds.isEmpty) return path
-
-            val isWithinBounds =
-                bounds.left >= -VIEWPORT_TOLERANCE &&
-                    bounds.top >= -VIEWPORT_TOLERANCE &&
-                    bounds.right <= DEFAULT_PATH_SIZE + VIEWPORT_TOLERANCE &&
-                    bounds.bottom <= DEFAULT_PATH_SIZE + VIEWPORT_TOLERANCE
-            if (isWithinBounds) return path
-
-            val maxDim = maxOf(bounds.width(), bounds.height())
-            if (maxDim <= 0f) return path
-
-            val scale = minOf(1f, DEFAULT_PATH_SIZE / maxDim)
-            val matrix = Matrix().apply {
-                postTranslate(-bounds.centerX(), -bounds.centerY())
-                postScale(scale, scale)
-                postTranslate(DEFAULT_PATH_SIZE / 2f, DEFAULT_PATH_SIZE / 2f)
-            }
+            val matrix = computeViewportNormalizationMatrix(path) ?: return path
             return Path(path).apply { transform(matrix) }
         }
     }

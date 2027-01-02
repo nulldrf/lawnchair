@@ -204,15 +204,22 @@ class LawnchairLauncher : QuickstepLauncher() {
     val appTransitionController by unsafeLazy { LawnchairAppTransitionController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val shouldLaunchOnboarding =
+            savedInstanceState == null && !preferenceManager2.hasCompletedOnboarding.firstCached()
+        if (shouldLaunchOnboarding) {
+            // Fire the onboarding intent before super.onCreate() so older/slower devices show
+            // the splash icon and onboarding immediately instead of waiting for full launcher init.
+            onboardingLaunchedInCreate = true
+            redirectToOnboarding(showCover = false)
+        }
         RoundedCornerEnforcement.sRoundedCornerEnabled = preferenceManager2.roundedWidgets.firstCached()
         layoutInflater.factory2 = LawnchairLayoutFactory(this)
         super.onCreate(savedInstanceState)
 
         colorScheme = themeProvider.colorScheme
 
-        if (savedInstanceState == null && !preferenceManager2.hasCompletedOnboarding.firstCached()) {
-            onboardingLaunchedInCreate = true
-            redirectToOnboarding()
+        if (shouldLaunchOnboarding) {
+            showOnboardingCover()
         }
 
         preferenceManager2.launcherTheme.get().distinctUntilChanged().drop(1).onEach {
@@ -626,7 +633,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         if (onboardingCoverView != null) return
         val decor = window?.decorView as? ViewGroup ?: return
         val cover = View(this).apply {
-            setBackgroundColor(android.graphics.Color.BLACK)
+            setBackgroundResource(R.drawable.bg_onboarding_splash)
             isClickable = true
             elevation = Float.MAX_VALUE
         }
@@ -646,9 +653,11 @@ class LawnchairLauncher : QuickstepLauncher() {
         onboardingCoverView = null
     }
 
-    private fun redirectToOnboarding() {
+    private fun redirectToOnboarding(showCover: Boolean = true) {
         app.lawnchair.ui.onboarding.OnboardingActivity.markLaunching()
-        showOnboardingCover()
+        if (showCover) {
+            showOnboardingCover()
+        }
         startActivity(app.lawnchair.ui.onboarding.OnboardingActivity.createIntent(this))
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)

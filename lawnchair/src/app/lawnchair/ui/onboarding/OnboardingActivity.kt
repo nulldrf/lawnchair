@@ -52,7 +52,6 @@ import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.LocalPermissionRefreshTick
 import com.android.launcher3.Utilities
 import com.android.systemui.monet.SpecVersion
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class OnboardingActivity : ComponentActivity() {
@@ -229,7 +228,6 @@ private fun AppErrorTrackerSplashOverlay(
             containerSize.height / iconSizePx,
         ) * 2f
 
-        delay(60L)
         scale.animateTo(
             targetValue = 0.85f,
             animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),

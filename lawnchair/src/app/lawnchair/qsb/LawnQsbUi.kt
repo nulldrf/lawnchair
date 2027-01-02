@@ -286,7 +286,7 @@ fun rememberAllAppsQsbState(
                 ),
                 QsbIconState(
                     id = QsbIconId.MORE,
-                    resId = R.drawable.ms_more_vert,
+                    resId = R.drawable.ic_qsb_more_vert,
                     themed = true,
                     method = ThemingMethod.TINT,
                     contentDescription = moreLabel,
@@ -468,7 +468,7 @@ fun QsbIcon(
             ),
             contentDescription = icon.contentDescription,
             tint = ComposeColor.Unspecified,
-            modifier = if (icon.id == QsbIconId.CLEAR) {
+            modifier = if (icon.id == QsbIconId.CLEAR || icon.id == QsbIconId.MORE) {
                 Modifier.size(22.dp)
             } else {
                 Modifier.fillMaxSize()

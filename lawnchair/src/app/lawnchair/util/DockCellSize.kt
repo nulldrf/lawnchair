@@ -6,7 +6,7 @@ import kotlin.math.ceil
 object DockCellSize {
     @JvmStatic
     fun calculate(iconSize: Int, labelHeight: Int, showLabels: Boolean, minimumTouchSize: Int): Int {
-        val base = ceil(iconSize * 2 * ICON_OVERLAP_FACTOR).toInt() - iconSize / 2
+        val base = ceil(iconSize * ICON_OVERLAP_FACTOR).toInt()
         val height = if (showLabels) base + labelHeight else base
         return maxOf(height, minimumTouchSize)
     }

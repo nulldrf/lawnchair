@@ -1012,21 +1012,22 @@ public class DeviceProfile {
 
         // Extra height needed for additional dock rows
         int extraRowsHeight = (numHotseatRows - 1) * hotseatCellHeightPx;
+        int hotseatCellBlock = hotseatCellHeightPx * numHotseatRows;
+        int alignedBottomPadding = Math.max(0,
+                hotseatBarBottomSpacePx - (Math.max(0, hotseatCellHeightPx - hotseatIconSizePx) / 2));
 
         if (isVerticalBarLayout()) {
             hotseatBarSizePx = hotseatIconSizePx + getHotseatProfile().getBarEdgePaddingPx()
                     + getHotseatProfile().getBarWorkspaceSpacePx()
                     + space;
         } else if (isQsbInline) {
-            hotseatBarSizePx = Math.max(hotseatIconSizePx, getHotseatProfile().getQsbVisualHeight())
-                    + hotseatBarBottomSpacePx
-                    + extraRowsHeight;
+            hotseatBarSizePx = Math.max(hotseatCellBlock, getHotseatProfile().getQsbVisualHeight())
+                    + alignedBottomPadding;
         } else if (isQsbOnTop()) { // LC-Note: isQsbOnTop, this usually is a foldable device, not a tablet
-            hotseatBarSizePx = hotseatIconSizePx
+            hotseatBarSizePx = hotseatCellBlock
                     + hotseatQsbSpace
                     + getHotseatProfile().getQsbVisualHeight()
-                    + hotseatBarBottomSpacePx
-                    + extraRowsHeight;
+                    + alignedBottomPadding;
         } else {
             hotseatBarSizePx = hotseatIconSizePx
                     + hotseatQsbSpace
@@ -2504,8 +2505,8 @@ public class DeviceProfile {
         } else if (isQsbOnTop() || isQsbInline) {
             // Keep the hotseat icons in the lower section so the QSB can sit above them.
             int hotseatBarBottomPadding = getHotseatBarBottomPadding();
-            int hotseatBarTopPadding =
-                    hotseatBarSizePx - hotseatBarBottomPadding - hotseatCellHeightPx * numHotseatRows;
+            int hotseatBarTopPadding = Math.max(0,
+                    hotseatBarSizePx - hotseatBarBottomPadding - hotseatCellHeightPx * numHotseatRows);
 
             int hotseatWidth = getHotseatRequiredWidth();
             int startSpacing;
@@ -2631,7 +2632,8 @@ public class DeviceProfile {
      */
     private int getHotseatBarBottomPadding() {
         if (isQsbOnTop() || isQsbInline) { // LC-Note: isQsbOnTop
-            return hotseatBarBottomSpacePx - (Math.abs(hotseatCellHeightPx - iconSizePx) / 2);
+            return Math.max(0,
+                    hotseatBarBottomSpacePx - (Math.max(0, hotseatCellHeightPx - iconSizePx) / 2));
         } else {
             return hotseatBarSizePx - hotseatCellHeightPx * numHotseatRows;
         }

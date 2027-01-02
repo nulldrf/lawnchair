@@ -303,11 +303,17 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     // LC: Full-screen folder mode state (M3 Expressive expanded preview)
     private final Rect mFullScreenCardRect = new Rect();
+    private final android.graphics.RectF mFullScreenStartRect = new android.graphics.RectF();
+    private final android.graphics.RectF mFullScreenCurrentRect = new android.graphics.RectF();
+    private final android.graphics.Path mFullScreenClipPath = new android.graphics.Path();
     private boolean mFullScreenModeApplied = false;
-    private float mFullScreenAnimProgress = 1f;
-    private float mFullScreenCardOffsetX = 0f;
-    private float mFullScreenCardOffsetY = 0f;
-    private float mFullScreenTitleOffsetY = 0f;
+    private boolean mFullScreenAnimating = false;
+    private float mFullScreenStartRadius = 0f;
+    private float mFullScreenEndRadius = 0f;
+    private float mFullScreenCurrentRadius = 0f;
+    private float mFullScreenMorphProgress = 1f;
+    private float mFullScreenScrimProgress = 1f;
+    private float mFullScreenContentAlpha = 1f;
     private int mFullScreenBaseBgAlpha = 255;
 
     public boolean isFullScreenFolder() {
@@ -319,38 +325,112 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         return mFullScreenCardRect;
     }
 
-    public void setFullScreenAnimProgress(
-            float progress,
-            float cardOffsetX,
-            float cardOffsetY,
-            float titleOffsetY) {
-        mFullScreenAnimProgress = progress;
-        mFullScreenCardOffsetX = cardOffsetX;
-        mFullScreenCardOffsetY = cardOffsetY;
-        mFullScreenTitleOffsetY = titleOffsetY;
+    public void beginFullScreenAnimation(
+            android.graphics.RectF startRect,
+            float startRadius,
+            float endRadius) {
+        mFullScreenAnimating = true;
+        mFullScreenStartRect.set(startRect);
+        mFullScreenStartRadius = startRadius;
+        mFullScreenEndRadius = endRadius;
+    }
 
-        float cardScale = 0.88f + 0.12f * progress;
+    public void setFullScreenMorphProgress(float morph) {
+        mFullScreenMorphProgress = morph;
+        float left = mFullScreenStartRect.left
+                + (mFullScreenCardRect.left - mFullScreenStartRect.left) * morph;
+        float top = mFullScreenStartRect.top
+                + (mFullScreenCardRect.top - mFullScreenStartRect.top) * morph;
+        float right = mFullScreenStartRect.right
+                + (mFullScreenCardRect.right - mFullScreenStartRect.right) * morph;
+        float bottom = mFullScreenStartRect.bottom
+                + (mFullScreenCardRect.bottom - mFullScreenStartRect.bottom) * morph;
+        mFullScreenCurrentRect.set(left, top, right, bottom);
+        mFullScreenCurrentRadius = Math.max(
+                0f,
+                mFullScreenStartRadius + (mFullScreenEndRadius - mFullScreenStartRadius) * morph);
+
+        mFullScreenClipPath.reset();
+        mFullScreenClipPath.addRoundRect(
+                mFullScreenCurrentRect,
+                mFullScreenCurrentRadius,
+                mFullScreenCurrentRadius,
+                android.graphics.Path.Direction.CW);
+
+        float cardW = Math.max(1f, mFullScreenCardRect.width());
+        float cardH = Math.max(1f, mFullScreenCardRect.height());
+        float scaleX = Math.max(0.15f, mFullScreenCurrentRect.width() / cardW);
+        float scaleY = Math.max(0.15f, mFullScreenCurrentRect.height() / cardH);
+        float uniformScale = Math.min(scaleX, scaleY);
+        float tx = mFullScreenCurrentRect.centerX() - mFullScreenCardRect.centerX();
+        float ty = mFullScreenCurrentRect.centerY() - mFullScreenCardRect.centerY();
+
         if (mContent != null) {
             mContent.setPivotX(mContent.getWidth() / 2f);
             mContent.setPivotY(mContent.getHeight() / 2f);
-            mContent.setScaleX(cardScale);
-            mContent.setScaleY(cardScale);
-            mContent.setTranslationX(cardOffsetX);
-            mContent.setTranslationY(cardOffsetY);
-            mContent.setAlpha(progress);
+            mContent.setScaleX(uniformScale);
+            mContent.setScaleY(uniformScale);
+            mContent.setTranslationX(tx);
+            mContent.setTranslationY(ty);
         }
         if (mFooter != null) {
             mFooter.setPivotX(mFooter.getWidth() / 2f);
-            mFooter.setPivotY(0f);
-            mFooter.setScaleX(cardScale);
-            mFooter.setScaleY(cardScale);
-            mFooter.setTranslationX(cardOffsetX);
-            mFooter.setTranslationY(cardOffsetY);
-            mFooter.setAlpha(progress);
+            mFooter.setPivotY(mFooter.getHeight() / 2f);
+            mFooter.setScaleX(uniformScale);
+            mFooter.setScaleY(uniformScale);
+            mFooter.setTranslationX(tx);
+            mFooter.setTranslationY(ty);
+        }
+        invalidate();
+    }
+
+    public void setFullScreenScrimProgress(float scrim) {
+        mFullScreenScrimProgress = Math.max(0f, Math.min(1f, scrim));
+        invalidate();
+    }
+
+    public void setFullScreenContentAlpha(float alpha, float titleOffsetY) {
+        float clamped = Math.max(0f, Math.min(1f, alpha));
+        mFullScreenContentAlpha = clamped;
+        if (mContent != null) {
+            mContent.setAlpha(clamped);
+        }
+        if (mFooter != null) {
+            mFooter.setAlpha(clamped);
         }
         if (mFolderName != null) {
+            mFolderName.setAlpha(clamped);
             mFolderName.setTranslationY(titleOffsetY);
-            mFolderName.setAlpha(progress);
+        }
+        invalidate();
+    }
+
+    public void endFullScreenAnimation(boolean isOpen) {
+        mFullScreenAnimating = false;
+        mFullScreenMorphProgress = isOpen ? 1f : 0f;
+        mFullScreenScrimProgress = isOpen ? 1f : 0f;
+        mFullScreenContentAlpha = isOpen ? 1f : 0f;
+        float density = getResources().getDisplayMetrics().density;
+        mBackground.setCornerRadius(32f * density);
+        mBackground.setBounds(mFullScreenCardRect);
+        mBackground.setAlpha(isOpen ? mFullScreenBaseBgAlpha : 0);
+        if (mContent != null) {
+            mContent.setScaleX(1f);
+            mContent.setScaleY(1f);
+            mContent.setTranslationX(0f);
+            mContent.setTranslationY(0f);
+            mContent.setAlpha(isOpen ? 1f : 0f);
+        }
+        if (mFooter != null) {
+            mFooter.setScaleX(1f);
+            mFooter.setScaleY(1f);
+            mFooter.setTranslationX(0f);
+            mFooter.setTranslationY(0f);
+            mFooter.setAlpha(isOpen ? 1f : 0f);
+        }
+        if (mFolderName != null) {
+            mFolderName.setTranslationY(0f);
+            mFolderName.setAlpha(isOpen ? 1f : 0f);
         }
         invalidate();
     }
@@ -2289,23 +2369,34 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (isFullScreenFolder()) {
-            int scrimAlpha = Math.round(0xB8 * mFullScreenAnimProgress);
+            int scrimAlpha = Math.round(0xB8 * mFullScreenScrimProgress);
             if (scrimAlpha > 0) {
                 canvas.drawColor(ColorUtils.setAlphaComponent(android.graphics.Color.BLACK, scrimAlpha));
             }
-            float cardScale = 0.88f + 0.12f * mFullScreenAnimProgress;
-            int bgAlpha = Math.round(mFullScreenBaseBgAlpha * mFullScreenAnimProgress);
-            mBackground.setAlpha(bgAlpha);
-            int saveCount = canvas.save();
-            canvas.translate(mFullScreenCardOffsetX, mFullScreenCardOffsetY);
-            canvas.scale(
-                    cardScale,
-                    cardScale,
-                    mFullScreenCardRect.centerX(),
-                    mFullScreenCardRect.centerY());
-            mBackground.draw(canvas);
-            canvas.restoreToCount(saveCount);
-            super.dispatchDraw(canvas);
+            long drawingTime = getDrawingTime();
+            if (mFullScreenAnimating) {
+                int bgAlpha = Math.round(
+                        mFullScreenBaseBgAlpha * Math.max(0f, Math.min(1f, mFullScreenMorphProgress * 1.35f)));
+                mBackground.setAlpha(bgAlpha);
+                mBackground.setCornerRadius(mFullScreenCurrentRadius);
+                mBackground.setBounds(
+                        Math.round(mFullScreenCurrentRect.left),
+                        Math.round(mFullScreenCurrentRect.top),
+                        Math.round(mFullScreenCurrentRect.right),
+                        Math.round(mFullScreenCurrentRect.bottom));
+                int saveCount = canvas.save();
+                canvas.clipPath(mFullScreenClipPath);
+                mBackground.draw(canvas);
+                drawChild(canvas, mContent, drawingTime);
+                drawChild(canvas, mFooter, drawingTime);
+                canvas.restoreToCount(saveCount);
+                drawChild(canvas, mFolderName, drawingTime);
+            } else {
+                mBackground.setAlpha(mFullScreenBaseBgAlpha);
+                mBackground.setBounds(mFullScreenCardRect);
+                mBackground.draw(canvas);
+                super.dispatchDraw(canvas);
+            }
             return;
         }
         if (mClipPath != null) {

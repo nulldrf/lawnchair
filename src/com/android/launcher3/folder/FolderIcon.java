@@ -267,6 +267,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         FolderIcon icon = (FolderIcon) inflater.inflate(resId, group, false);
 
         icon.setClipToPadding(false);
+        icon.setClipChildren(false);
         icon.mFolderName = icon.findViewById(R.id.folder_icon_name);
         icon.mFolderName.setCenterVertically(false);
         icon.mFolderName.setText(folderInfo.title);
@@ -879,6 +880,100 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     /**
+     * Lawnchair: Computes the exact preview/icon bounds of this FolderIcon in DragLayer
+     * coordinates for full-screen folder morph animations, returning the scale relative to
+     * DragLayer.
+     */
+    public float getFullScreenPreviewBounds(
+            @NonNull com.android.launcher3.views.BaseDragLayer dragLayer,
+            @NonNull RectF outRect) {
+        Rect iconRect = new Rect();
+        float scale = dragLayer.getDescendantRectRelativeToSelf(this, iconRect);
+        if (!Float.isFinite(scale) || scale <= 0f) {
+            scale = 1f;
+        }
+        if (iconRect.isEmpty()) {
+            outRect.setEmpty();
+            return scale;
+        }
+        if (usesSingleIconPresentation() && !isEnlargedActive()) {
+            Rect iconBounds = new Rect();
+            mFolderName.getIconBounds(iconBounds);
+            if (!iconBounds.isEmpty()) {
+                float left = iconRect.left + (mFolderName.getLeft() + iconBounds.left) * scale;
+                float top = iconRect.top + (mFolderName.getTop() + iconBounds.top) * scale;
+                outRect.set(
+                        left,
+                        top,
+                        left + iconBounds.width() * scale,
+                        top + iconBounds.height() * scale);
+                return scale;
+            }
+        }
+        int scaledRadius = mBackground != null ? mBackground.getScaledRadius() : 0;
+        if (scaledRadius > 0) {
+            float size = (scaledRadius * 2f) * scale;
+            float left = iconRect.left + mBackground.getOffsetX() * scale;
+            float top = iconRect.top + mBackground.getOffsetY() * scale;
+            outRect.set(left, top, left + size, top + size);
+            return scale;
+        }
+        DeviceProfile dp = mActivity.getDeviceProfile();
+        float diameter = (isEnlargedActive() && getEnlargedCardSidePx() > 0f)
+                ? getEnlargedCardSidePx() * scale
+                : Math.max(1, dp.folderIconSizePx) * scale;
+        float cx = iconRect.exactCenterX();
+        float cy = isEnlargedActive()
+                ? iconRect.exactCenterY()
+                : iconRect.top + getPaddingTop() * scale + diameter / 2f;
+        float half = diameter / 2f;
+        outRect.set(cx - half, cy - half, cx + half, cy + half);
+        return scale;
+    }
+
+    /**
+     * Lawnchair: Computes the closed preview slot rect for item {@code index} on {@code page}
+     * in PreviewBackground-local coordinates (relative to the top-left of
+     * {@link #getFullScreenPreviewBounds}). Returns {@code false} for cover/hero modes.
+     */
+    public boolean getFullScreenPreviewItemSlot(
+            int index,
+            int numItemsOnPage,
+            int page,
+            @NonNull RectF outSlotInPreview) {
+        if (isEnlargedActive()) {
+            if (isEnlargedHeroMode()) {
+                return false;
+            }
+            return getEnlargedAnimationSlotRect(index, numItemsOnPage, outSlotInPreview);
+        }
+        if (usesSingleIconPresentation()) {
+            return false;
+        }
+        if (mPreviewLayoutRule.getIconSize() <= 0f) {
+            mPreviewItemManager.recomputePreviewDrawingParams();
+        }
+        float iconSize = mPreviewLayoutRule.getIconSize();
+        if (iconSize <= 0f) {
+            return false;
+        }
+        int pageLayoutCount = (numItemsOnPage < ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
+                && page > 0)
+                ? ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
+                : numItemsOnPage;
+        mPreviewLayoutRule.computeSpringAnimationItemParams(
+                index, pageLayoutCount, page, mTmpParams);
+        float radiusDiff = mBackground != null
+                ? (mBackground.getScaledRadius() - mBackground.getRadius())
+                : 0f;
+        float itemSize = iconSize * mTmpParams.scale;
+        float left = mTmpParams.transX + radiusDiff;
+        float top = mTmpParams.transY + radiusDiff;
+        outSlotInPreview.set(left, top, left + itemSize, top + itemSize);
+        return true;
+    }
+
+    /**
      * Lawnchair: Returns whether Cover Mode is enabled on this folder and a cover item is
      * available to display.
      */
@@ -1301,6 +1396,27 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             return;
+        }
+        if (usesSingleIconPresentation() && !isHorizontalFolderLayout()) {
+            int padL = getPaddingLeft();
+            int padR = getPaddingRight();
+            if (padL != 0 || padR != 0) {
+                mFolderName.setPadding(
+                        padL,
+                        mFolderName.getPaddingTop(),
+                        padR,
+                        mFolderName.getPaddingBottom());
+                setPadding(0, getPaddingTop(), 0, getPaddingBottom());
+            }
+        } else if (mFolderName.getPaddingLeft() != 0 || mFolderName.getPaddingRight() != 0) {
+            int padL = mFolderName.getPaddingLeft();
+            int padR = mFolderName.getPaddingRight();
+            mFolderName.setPadding(
+                    0,
+                    mFolderName.getPaddingTop(),
+                    0,
+                    mFolderName.getPaddingBottom());
+            setPadding(padL, getPaddingTop(), padR, getPaddingBottom());
         }
         boolean shouldCenterIcon = grid.iconCenterVertically && !isHorizontalFolderLayout();
         if (shouldCenterIcon) {

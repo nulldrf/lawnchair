@@ -35,7 +35,6 @@ import app.lawnchair.ui.preferences.navigation.AppDrawerAppListToFolder
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT
@@ -90,142 +89,101 @@ class LawnchairShortcut {
             //
             // In the future we should perhaps move this entire code to a dedicated file like
             // LawnchairFolderShortcut.kt
-            val options = mutableListOf<OptionsPopupView.OptionItem>()
-            if (!prefs2.lockHomeScreen.firstCached() && folderIcon.mInfo.getContents().isNotEmpty()) {
-                options.add(
-                    OptionsPopupView.OptionItem(
-                        launcher,
-                        R.string.action_add_to_workspace,
-                        R.drawable.ic_home_screen,
-                        StatsLogManager.LauncherEvent.IGNORE,
-                    ) {
-                        addAppDrawerFolderToHomeScreen(launcher, folderIcon.mInfo)
-                        true
-                    },
-                )
-            }
-            options.add(
-                OptionsPopupView.OptionItem(
-                    launcher,
-                    R.string.action_customize,
-                    R.drawable.ic_edit,
-                    StatsLogManager.LauncherEvent.IGNORE,
-                ) {
-                    val intent = if (customMatch != null) {
-                        val (tab, folder) = customMatch
-                        PreferenceActivity.createIntent(
-                            launcher,
-                            app.lawnchair.ui.preferences.navigation.AppDrawerAppListToTab(
-                                id = tab.id,
-                                folderId = folder.id,
-                            ),
-                            parents = listOf(
-                                app.lawnchair.ui.preferences.navigation.AppDrawer,
-                                app.lawnchair.ui.preferences.navigation.AppDrawerTabs,
-                                app.lawnchair.ui.preferences.navigation.AppDrawerTabFolders(tab.id),
-                            ),
-                        )
-                    } else {
-                        PreferenceActivity.createIntent(
-                            launcher,
-                            AppDrawerAppListToFolder(folderId),
-                            parents = listOf(
-                                app.lawnchair.ui.preferences.navigation.AppDrawer,
-                                app.lawnchair.ui.preferences.navigation.AppDrawerFolder,
-                            ),
-                        )
-                    }
-                    launcher.startActivity(intent)
-                    true
-                },
-            )
-            return OptionsPopupView.show<LawnchairLauncher>(
+            val popup = OptionsPopupView.show<LawnchairLauncher>(
                 launcher,
                 RectF(bounds),
-                options,
+                listOf(
+                    OptionsPopupView.OptionItem(
+                        launcher,
+                        R.string.action_customize,
+                        R.drawable.ic_edit,
+                        StatsLogManager.LauncherEvent.IGNORE,
+                    ) {
+                        val intent = if (customMatch != null) {
+                            val (tab, folder) = customMatch
+                            PreferenceActivity.createIntent(
+                                launcher,
+                                app.lawnchair.ui.preferences.navigation.AppDrawerAppListToTab(
+                                    id = tab.id,
+                                    folderId = folder.id,
+                                ),
+                                parents = listOf(
+                                    app.lawnchair.ui.preferences.navigation.AppDrawer,
+                                    app.lawnchair.ui.preferences.navigation.AppDrawerTabs,
+                                    app.lawnchair.ui.preferences.navigation.AppDrawerTabFolders(tab.id),
+                                ),
+                            )
+                        } else {
+                            PreferenceActivity.createIntent(
+                                launcher,
+                                AppDrawerAppListToFolder(folderId),
+                                parents = listOf(
+                                    app.lawnchair.ui.preferences.navigation.AppDrawer,
+                                    app.lawnchair.ui.preferences.navigation.AppDrawerFolder,
+                                ),
+                            )
+                        }
+                        launcher.startActivity(intent)
+                        true
+                    },
+                ),
                 true,
-            ) != null
-        }
-
-        private fun addAppDrawerFolderToHomeScreen(
-            launcher: LawnchairLauncher,
-            sourceFolder: FolderInfo,
-        ) {
-            val sourceItems = sourceFolder.getContents().toList()
-            if (sourceItems.isEmpty()) return
-
-            val workspace = launcher.workspace
-            val cellXY = IntArray(2)
-            var targetScreenId = -1
-            var targetLayout: com.android.launcher3.CellLayout? = null
-
-            // Prefer the current workspace page, then scan remaining pages left-to-right.
-            val candidatePages = buildList {
-                val current = workspace.currentPage
-                if (current in 0 until workspace.pageCount) add(current)
-                for (i in 0 until workspace.pageCount) {
-                    if (i != current) add(i)
-                }
-            }
-            for (pageIndex in candidatePages) {
-                val screenId = workspace.getScreenIdForPageIndex(pageIndex)
-                if (screenId < 0) continue
-                val layout = workspace.getScreenWithId(screenId) ?: continue
-                if (layout.findCellForSpan(cellXY, 1, 1)) {
-                    targetScreenId = screenId
-                    targetLayout = layout
-                    break
-                }
-            }
-
-            if (targetLayout == null || targetScreenId < 0) {
-                var nextScreenId = 0
-                for (i in 0 until workspace.pageCount) {
-                    val existingId = workspace.getScreenIdForPageIndex(i)
-                    if (existingId >= nextScreenId) nextScreenId = existingId + 1
-                }
-                targetScreenId = nextScreenId
-                targetLayout = workspace.insertNewWorkspaceScreen(targetScreenId, workspace.pageCount)
-                cellXY[0] = 0
-                cellXY[1] = 0
-            }
-
-            val newFolderIcon = launcher.addFolder(
-                targetLayout,
-                LauncherSettings.Favorites.CONTAINER_DESKTOP,
-                targetScreenId,
-                cellXY[0],
-                cellXY[1],
             )
-            val newFolderInfo = newFolderIcon.mInfo
-            newFolderInfo.title = sourceFolder.title
-            launcher.modelWriter.updateItemInDatabase(newFolderInfo)
 
-            val maxCols = launcher.deviceProfile.numFolderColumns.coerceAtLeast(1)
-            sourceItems.forEachIndexed { index, item ->
-                val workspaceItem = when (item) {
-                    is ModelAppInfo -> item.makeWorkspaceItem(launcher)
-                    is WorkspaceItemInfo -> item.clone()
-                    else -> null
-                } ?: return@forEachIndexed
-                workspaceItem.rank = index
-                workspaceItem.cellX = index % maxCols
-                workspaceItem.cellY = index / maxCols
-                newFolderInfo.add(workspaceItem)
-                launcher.modelWriter.addItemToDatabase(
-                    workspaceItem,
-                    newFolderInfo.id,
-                    0,
-                    workspaceItem.cellX,
-                    workspaceItem.cellY,
+            // Allow dragging the custom drawer/tab folder directly onto the home screen,
+            // matching regular apps and Caddy folders, while keeping the Customize popup if
+            // the user releases without dragging past the threshold.
+            if (
+                !prefs2.lockHomeScreen.firstCached() &&
+                com.android.launcher3.touch.ItemLongClickListener.canStartDrag(launcher) &&
+                (launcher.isInState(LauncherState.ALL_APPS) || launcher.isInState(LauncherState.OVERVIEW)) &&
+                !launcher.workspace.isSwitchingState
+            ) {
+                val startDragThreshold = launcher.resources.getDimension(
+                    R.dimen.deep_shortcuts_start_drag_threshold,
                 )
+                val dragController = launcher.dragController
+                val dragListener = object : com.android.launcher3.dragndrop.DragController.DragListener {
+                    override fun onDragStart(
+                        dragObject: com.android.launcher3.DropTarget.DragObject,
+                        options: com.android.launcher3.dragndrop.DragOptions,
+                    ) {
+                        // Keep icon visible during pre-drag until actual drag starts.
+                    }
+
+                    override fun onDragEnd() {
+                        folderIcon.visibility = View.VISIBLE
+                        dragController.removeDragListener(this)
+                    }
+                }
+                dragController.addDragListener(dragListener)
+
+                val dragOptions = com.android.launcher3.dragndrop.DragOptions().apply {
+                    preDragCondition = object : com.android.launcher3.dragndrop.DragOptions.PreDragCondition {
+                        override fun shouldStartDrag(distanceDragged: Double): Boolean = distanceDragged > startDragThreshold
+
+                        override fun onPreDragStart(dragObject: com.android.launcher3.DropTarget.DragObject) {
+                            // Keep folder icon visible while popup is shown.
+                        }
+
+                        override fun onPreDragEnd(
+                            dragObject: com.android.launcher3.DropTarget.DragObject,
+                            dragStarted: Boolean,
+                        ) {
+                            if (dragStarted) {
+                                popup?.close(true)
+                                folderIcon.visibility = View.INVISIBLE
+                            } else {
+                                folderIcon.visibility = View.VISIBLE
+                            }
+                        }
+                    }
+                }
+                launcher.workspace.beginDragShared(folderIcon, launcher.appsView, dragOptions)
+                return false
             }
 
-            launcher.stateManager.goToState(LauncherState.NORMAL)
-            val targetPageIndex = workspace.getPageIndexForScreenId(targetScreenId)
-            if (targetPageIndex >= 0) {
-                workspace.snapToPage(targetPageIndex)
-            }
+            return popup != null
         }
 
         val CUSTOMIZE =

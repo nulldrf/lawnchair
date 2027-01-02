@@ -325,6 +325,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         return mFullScreenCardRect;
     }
 
+    public int getFullScreenBaseBgAlpha() {
+        return mFullScreenBaseBgAlpha;
+    }
+
     public void beginFullScreenAnimation(
             android.graphics.RectF startRect,
             float startRadius,
@@ -333,6 +337,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFullScreenStartRect.set(startRect);
         mFullScreenStartRadius = startRadius;
         mFullScreenEndRadius = endRadius;
+        if (mBackground != null) {
+            mBackground.setAlpha(255);
+        }
+        if (mContent != null) {
+            mContent.setScaleX(1f);
+            mContent.setScaleY(1f);
+            mContent.setTranslationX(0f);
+            mContent.setTranslationY(0f);
+            mContent.setAlpha(1f);
+        }
     }
 
     public void setFullScreenMorphProgress(float morph) {
@@ -357,29 +371,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 mFullScreenCurrentRadius,
                 android.graphics.Path.Direction.CW);
 
-        float cardW = Math.max(1f, mFullScreenCardRect.width());
-        float cardH = Math.max(1f, mFullScreenCardRect.height());
-        float scaleX = Math.max(0.15f, mFullScreenCurrentRect.width() / cardW);
-        float scaleY = Math.max(0.15f, mFullScreenCurrentRect.height() / cardH);
-        float uniformScale = Math.min(scaleX, scaleY);
-        float tx = mFullScreenCurrentRect.centerX() - mFullScreenCardRect.centerX();
-        float ty = mFullScreenCurrentRect.centerY() - mFullScreenCardRect.centerY();
-
-        if (mContent != null) {
-            mContent.setPivotX(mContent.getWidth() / 2f);
-            mContent.setPivotY(mContent.getHeight() / 2f);
-            mContent.setScaleX(uniformScale);
-            mContent.setScaleY(uniformScale);
-            mContent.setTranslationX(tx);
-            mContent.setTranslationY(ty);
-        }
         if (mFooter != null) {
-            mFooter.setPivotX(mFooter.getWidth() / 2f);
-            mFooter.setPivotY(mFooter.getHeight() / 2f);
-            mFooter.setScaleX(uniformScale);
-            mFooter.setScaleY(uniformScale);
-            mFooter.setTranslationX(tx);
-            mFooter.setTranslationY(ty);
+            float footerDy = (mFullScreenCurrentRect.bottom - mFullScreenCardRect.bottom) * 0.35f;
+            mFooter.setTranslationY(footerDy);
         }
         invalidate();
     }
@@ -392,9 +386,6 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void setFullScreenContentAlpha(float alpha, float titleOffsetY) {
         float clamped = Math.max(0f, Math.min(1f, alpha));
         mFullScreenContentAlpha = clamped;
-        if (mContent != null) {
-            mContent.setAlpha(clamped);
-        }
         if (mFooter != null) {
             mFooter.setAlpha(clamped);
         }
@@ -407,6 +398,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     public void endFullScreenAnimation(boolean isOpen) {
         mFullScreenAnimating = false;
+        mClipPath = null;
         mFullScreenMorphProgress = isOpen ? 1f : 0f;
         mFullScreenScrimProgress = isOpen ? 1f : 0f;
         mFullScreenContentAlpha = isOpen ? 1f : 0f;
@@ -1175,8 +1167,14 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     private FolderAnimationCreator getFolderAnimationManager() {
         if (isFullScreenFolder()) {
+            ThemeManager themeManager = ThemeManager.INSTANCE.get(mActivityContext.asContext());
+            ShapeDelegate shapeDelegate = (mFolderIcon != null
+                    && (mFolderIcon.isEnlargedHeroMode()
+                            || mFolderIcon.usesSingleIconPresentation()))
+                    ? themeManager.getIconShape()
+                    : themeManager.getFolderShape();
             return new FullScreenFolderAnimationManager(
-                    this, mFolderIcon, mActivityContext, mLauncherDelegate);
+                    this, mFolderIcon, mActivityContext, mLauncherDelegate, shapeDelegate);
         }
         boolean shouldUseSpringMotion = Flags.enableLauncherIconShapes()
                 && Flags.enableExpressiveFolderExpansion();
@@ -2375,17 +2373,13 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             }
             long drawingTime = getDrawingTime();
             if (mFullScreenAnimating) {
-                int bgAlpha = Math.round(
-                        mFullScreenBaseBgAlpha * Math.max(0f, Math.min(1f, mFullScreenMorphProgress * 1.35f)));
-                mBackground.setAlpha(bgAlpha);
-                mBackground.setCornerRadius(mFullScreenCurrentRadius);
-                mBackground.setBounds(
-                        Math.round(mFullScreenCurrentRect.left),
-                        Math.round(mFullScreenCurrentRect.top),
-                        Math.round(mFullScreenCurrentRect.right),
-                        Math.round(mFullScreenCurrentRect.bottom));
+                android.graphics.Path clipPath = (mClipPath != null)
+                        ? mClipPath.getPath()
+                        : mFullScreenClipPath;
                 int saveCount = canvas.save();
-                canvas.clipPath(mFullScreenClipPath);
+                canvas.clipPath(clipPath);
+                mBackground.setCornerRadius(0f);
+                mBackground.setBounds(0, 0, getWidth(), getHeight());
                 mBackground.draw(canvas);
                 drawChild(canvas, mContent, drawingTime);
                 drawChild(canvas, mFooter, drawingTime);

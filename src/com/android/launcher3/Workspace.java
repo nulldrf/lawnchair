@@ -3521,6 +3521,34 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         } else {
             // This is for other drag/drop cases, like dragging from All Apps
             mLauncher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
+            // LC: When dragging a custom app-drawer / custom-tab / Caddy folder onto the
+            // workspace, clone it into a fresh FolderInfo (with id = NO_ID) and clone its
+            // AppInfo contents into WorkspaceItemInfos so it never collides with Room folder IDs
+            // and persists cleanly in the launcher database.
+            FolderInfo clonedDrawerFolder = null;
+            if (info instanceof FolderInfo sourceFolder
+                    && sourceFolder.container == ItemInfo.NO_ID) {
+                clonedDrawerFolder = new FolderInfo();
+                clonedDrawerFolder.title = sourceFolder.title;
+                int maxCols = Math.max(1, mLauncher.getDeviceProfile().numFolderColumns);
+                int idx = 0;
+                for (ItemInfo child : sourceFolder.getContents()) {
+                    WorkspaceItemInfo wsItem = null;
+                    if (child instanceof com.android.launcher3.model.data.AppInfo appInfo) {
+                        wsItem = appInfo.makeWorkspaceItem(mLauncher);
+                    } else if (child instanceof WorkspaceItemInfo existingWs) {
+                        wsItem = existingWs.clone();
+                    }
+                    if (wsItem != null) {
+                        wsItem.rank = idx;
+                        wsItem.cellX = idx % maxCols;
+                        wsItem.cellY = idx / maxCols;
+                        clonedDrawerFolder.add(wsItem);
+                        idx++;
+                    }
+                }
+                info = clonedDrawerFolder;
+            }
             // TODO(b/414409465) We could just create a new info making a copy with all the new
             //  needed values instead of choosing on each case what to modify.
             View view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
@@ -3555,6 +3583,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // values of the info is properly updated.
             mLauncher.getModelWriter().addOrMoveItemInDatabase(info, container, screenId,
                     mTargetCell[0], mTargetCell[1]);
+            if (clonedDrawerFolder != null) {
+                for (ItemInfo child : clonedDrawerFolder.getContents()) {
+                    mLauncher.getModelWriter().addItemToDatabase(
+                            child, clonedDrawerFolder.id, 0, child.cellX, child.cellY);
+                }
+            }
 
             addInScreen(view, container, screenId, mTargetCell[0], mTargetCell[1],
                     info.spanX, info.spanY);

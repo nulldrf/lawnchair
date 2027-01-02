@@ -275,6 +275,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                                 updateHint()
                             }
 
+                            QsbIconId.MORE -> {
+                                showAppDrawerSortSheet(context.launcher)
+                            }
+
                             else -> Unit
                         }
                     },

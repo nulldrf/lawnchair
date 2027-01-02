@@ -40,6 +40,7 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
     where T : Context, T : ActivityContext {
 
     private var hiddenApps: Set<String> = setOf()
+    private var sortMode: AppDrawerSortMode = AppDrawerSortMode.AZ
     private val prefs2 = PreferenceManager2.getInstance(context)
 
     private val viewModel: FolderViewModel? =
@@ -57,6 +58,12 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
                 hiddenApps = it
                 onAppsUpdated()
             }
+            prefs2.drawerSortMode.onEach(launchIn = context.lifecycleScope) {
+                if (sortMode != it) {
+                    sortMode = it
+                    onAppsUpdated()
+                }
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to initialize hidden apps", t)
         }
@@ -64,6 +71,12 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
             observeFolders()
         }
     }
+
+    override fun getAppNameComparator(): Comparator<AppInfo> = AppDrawerSortHelper.comparator(context, sortMode)
+
+    override fun getSectionName(info: AppInfo): String = AppDrawerSortHelper.getSectionName(info.title, info.sectionName)
+
+    override fun shouldReverseSections(): Boolean = sortMode == AppDrawerSortMode.ZA
 
     fun setCustomTabFolders(folders: List<DrawerTabFolder>) {
         customTabFolders.clear()

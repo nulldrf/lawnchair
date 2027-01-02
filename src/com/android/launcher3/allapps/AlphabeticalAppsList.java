@@ -257,8 +257,9 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                         .filter(mPrivateProviderManager.getItemInfoMatcher());
             }
         }
-        appSteam = appSteam.sorted(mAppNameComparator);
-        privateAppStream = privateAppStream.sorted(mAppNameComparator);
+        java.util.Comparator<AppInfo> comparator = getAppNameComparator();
+        appSteam = appSteam.sorted(comparator);
+        privateAppStream = privateAppStream.sorted(comparator);
 
         // As a special case for some languages (currently only Simplified Chinese), we may need to
         // coalesce sections
@@ -267,9 +268,14 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         if (localeRequiresSectionSorting) {
             // Compute the section headers. We use a TreeMap with the section name comparator to
             // ensure that the sections are ordered when we iterate over it later
+            java.util.Comparator<String> sectionComparator = new LabelComparator();
+            if (shouldReverseSections()) {
+                sectionComparator = sectionComparator.reversed();
+            }
+            java.util.Comparator<String> finalSectionComparator = sectionComparator;
             appSteam = appSteam.collect(Collectors.groupingBy(
-                    info -> info.sectionName,
-                    () -> new TreeMap<>(new LabelComparator()),
+                    this::getSectionName,
+                    () -> new TreeMap<>(finalSectionComparator),
                     Collectors.toCollection(ArrayList::new)))
                     .values()
                     .stream()
@@ -282,6 +288,18 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         if (mSearchResults.isEmpty()) {
             updateAdapterItems();
         }
+    }
+
+    protected java.util.Comparator<AppInfo> getAppNameComparator() {
+        return mAppNameComparator;
+    }
+
+    protected String getSectionName(AppInfo info) {
+        return info.sectionName;
+    }
+
+    protected boolean shouldReverseSections() {
+        return false;
     }
 
     /**
@@ -500,7 +518,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            String sectionName = info.sectionName;
+            String sectionName = getSectionName(info);
             // Create a new section if the section names do not match
             if (!sectionName.equals(lastSectionName)) {
                 Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName

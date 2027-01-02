@@ -122,6 +122,18 @@ fun AppDrawerPreferences(
                     },
                 )
             }
+            ScrollAnchor(ScrollKeys.DRAWER_SORT_MODE, scrollState) {
+                app.lawnchair.ui.preferences.components.controls.ListPreference(
+                    adapter = prefs2.drawerSortMode.getAdapter(),
+                    entries = app.lawnchair.allapps.AppDrawerSortMode.entries.map { mode ->
+                        app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry(
+                            value = mode,
+                            label = { stringResource(id = mode.labelResourceId) },
+                        )
+                    },
+                    label = stringResource(id = R.string.app_drawer_sort_order),
+                )
+            }
             ScrollAnchor(ScrollKeys.DRAWER_SEARCH_ENTRY, scrollState) {
                 SearchBarPreference(SearchRoute.DRAWER_SEARCH, showLabel = false)
             }

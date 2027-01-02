@@ -1571,4 +1571,11 @@
     <string name="glass_wallpaper_access_required_description">This device can\'t blur behind the launcher, so Lawnchair blurs a copy of your wallpaper itself. Glass needs this access to blur. Live wallpapers can\'t be blurred</string>
     <string name="glass_smoother_home_description">Allow wallpaper access so Lawnchair blurs your wallpaper once itself, instead of the system blurring it on every frame. Live wallpapers keep the system blur</string>
     <string name="glass_blur_system_note">The home screen surfaces blur the wallpaper through the system compositor. Where it can\'t blur, Lawnchair blurs a copy of your wallpaper itself. Battery saver turns blur off; the surfaces then use a solid tint.</string>
+
+    <!-- App drawer sorting -->
+    <string name="app_drawer_sort_order">Sort order</string>
+    <string name="app_drawer_sort_az">A–Z</string>
+    <string name="app_drawer_sort_za">Z–A</string>
+    <string name="app_drawer_sort_menu">Sort apps</string>
+    <string name="app_drawer_settings_action">App drawer settings</string>
 </resources>

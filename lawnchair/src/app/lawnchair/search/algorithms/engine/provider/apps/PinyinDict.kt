@@ -12,7 +12,7 @@ import java.util.logging.Logger
  *
  * Non-CJK labels exit early via [hasCjk] without loading the table.
  */
-internal object PinyinDict {
+object PinyinDict {
     private const val BMP_START = 0x4E00
     private const val BMP_END = 0x9FFF
     private const val BMP_SIZE = BMP_END - BMP_START + 1

@@ -63,6 +63,7 @@ enum class QsbIconId {
     MIC,
     LENS,
     CLEAR,
+    MORE,
 }
 
 /**
@@ -250,8 +251,9 @@ fun rememberAllAppsQsbState(
     val voiceSearchLabel = stringResource(R.string.label_voice_search)
     val lensLabel = stringResource(R.string.label_lens)
     val clearLabel = stringResource(R.string.search_input_action_clear_results)
+    val moreLabel = stringResource(R.string.app_drawer_sort_menu)
 
-    return remember(searchProvider, themed, shouldShowIcons, queryEmpty, showMic, showLens, searchLabel, voiceSearchLabel, lensLabel, clearLabel) {
+    return remember(searchProvider, themed, shouldShowIcons, queryEmpty, showMic, showLens, searchLabel, voiceSearchLabel, lensLabel, clearLabel, moreLabel) {
         val iconRes = if (themed && shouldShowIcons) searchProvider.themedIcon else searchProvider.icon
         val resId = if (shouldShowIcons) iconRes else R.drawable.ic_qsb_search
         val isGoogleProvider = searchProvider == Google || searchProvider == GoogleGo || searchProvider == PixelSearch
@@ -281,6 +283,14 @@ fun rememberAllAppsQsbState(
                     method = ThemingMethod.THEME_BY_LAYER_ID,
                     contentDescription = lensLabel,
                     visible = shouldShowIcons && showLens && queryEmpty,
+                ),
+                QsbIconState(
+                    id = QsbIconId.MORE,
+                    resId = R.drawable.ms_more_vert,
+                    themed = true,
+                    method = ThemingMethod.TINT,
+                    contentDescription = moreLabel,
+                    visible = !shouldShowIcons && queryEmpty,
                 ),
                 QsbIconState(
                     id = QsbIconId.CLEAR,

@@ -1864,6 +1864,13 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    val drawerSortMode = preference(
+        key = stringPreferencesKey(name = "drawer_sort_mode"),
+        defaultValue = app.lawnchair.allapps.AppDrawerSortMode.AZ,
+        parse = { app.lawnchair.allapps.AppDrawerSortMode.fromString(it) },
+        save = { it.value },
+    )
+
     val folderApps = preference(
         key = booleanPreferencesKey(name = "folder_apps"),
         defaultValue = true,

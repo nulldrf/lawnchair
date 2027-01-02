@@ -88,7 +88,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
     @Thunk final ArrayMap<View, Runnable> mPendingAnimations = new ArrayMap<>();
 
-    private final FolderGridOrganizer mOrganizer;
+    private FolderGridOrganizer mOrganizer;
     private final ViewCache mViewCache;
 
     private int mAllocatedContentSize;
@@ -138,26 +138,68 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         initParentViews(folder);
     }
 
+    private int getFullScreenInnerWidth() {
+        DeviceProfile dp = mFolder.mActivityContext.getDeviceProfile();
+        int cardWidth = mFolder.getFullScreenCardRect().width();
+        if (cardWidth <= 0) {
+            float density = getResources().getDisplayMetrics().density;
+            cardWidth = Math.min(
+                    dp.getDeviceProperties().getWidthPx() - Math.round(32f * density),
+                    Math.round(560f * density));
+        }
+        return Math.max(1, cardWidth - getPaddingLeft() - getPaddingRight());
+    }
+
+    private int getFullScreenInnerHeight() {
+        DeviceProfile dp = mFolder.mActivityContext.getDeviceProfile();
+        int cardHeight = mFolder.getFullScreenCardRect().height();
+        if (cardHeight <= 0) {
+            cardHeight = Math.round(dp.getDeviceProperties().getAvailableHeightPx() * 0.60f);
+        }
+        int footerReserve = mFolder.getFooterHeight();
+        return Math.max(1, cardHeight - footerReserve - getPaddingTop() - getPaddingBottom());
+    }
+
+    private void updateOrganizerForFullScreenIfNeeded() {
+        if (mFolder == null || !mFolder.isFullScreenFolder()) {
+            return;
+        }
+        DeviceProfile dp = mFolder.mActivityContext.getDeviceProfile();
+        int availHeight = getFullScreenInnerHeight();
+        int baseCellHeight = mFolder.isInAppDrawer()
+                ? dp.getAllAppsProfile().getCellHeightPx()
+                : dp.folderCellHeightPx;
+        baseCellHeight = Math.max(1, baseCellHeight);
+
+        int fullCols = Math.max(4, dp.numFolderColumns);
+        int fullRows = Math.max(4, availHeight / baseCellHeight);
+        mOrganizer = FolderGridOrganizer.createFullScreenGridOrganizer(fullCols, fullRows);
+        if (mFolder.getInfo() != null) {
+            mOrganizer.setFolderInfo(mFolder.getInfo());
+        }
+    }
+
     /**
      * Sets up the grid size such that {@param count} items can fit in the grid.
      */
     private void setupContentDimensions(int count) {
         mAllocatedContentSize = count;
+        updateOrganizerForFullScreenIfNeeded();
         mOrganizer.setContentSize(count);
-        if (mFolder != null && mFolder.isFullScreenFolder()) {
-            DeviceProfile dp = mFolder.mActivityContext.getDeviceProfile();
-            mGridCountX = Math.max(2, dp.numFolderColumns);
-            mGridCountY = Math.max(mOrganizer.getCountY(),
-                    (int) Math.ceil(count / (float) mGridCountX));
-            mGridCountY = Math.min(mGridCountY, Math.max(1, dp.numFolderRows));
-        } else {
-            mGridCountX = mOrganizer.getCountX();
-            mGridCountY = mOrganizer.getCountY();
-        }
+        mGridCountX = mOrganizer.getCountX();
+        mGridCountY = mOrganizer.getCountY();
+
+        boolean isFullScreen = mFolder != null && mFolder.isFullScreenFolder();
+        int cellW = isFullScreen ? getFullScreenInnerWidth() / Math.max(1, mGridCountX) : 0;
+        int cellH = isFullScreen ? getFullScreenInnerHeight() / Math.max(1, mGridCountY) : 0;
 
         // Update grid size
         for (int i = getPageCount() - 1; i >= 0; i--) {
-            getPageAt(i).setGridSize(mGridCountX, mGridCountY);
+            CellLayout page = getPageAt(i);
+            if (isFullScreen) {
+                page.setCellDimensions(cellW, cellH);
+            }
+            page.setGridSize(mGridCountX, mGridCountY);
         }
     }
 
@@ -419,18 +461,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         CellLayout page = mViewCache.getView(R.layout.folder_page, getContext(), this);
         // Lawnchair: Find the correct folder size depending on which parent owned them
         if (mFolder.isFullScreenFolder()) {
-            int cardWidth = mFolder.getFullScreenCardRect().width();
-            if (cardWidth <= 0) {
-                float density = getResources().getDisplayMetrics().density;
-                int screenW = grid.getDeviceProperties().getWidthPx();
-                cardWidth = Math.min(screenW - Math.round(32f * density), Math.round(560f * density));
-            }
-            int innerWidth = Math.max(1, cardWidth - getPaddingLeft() - getPaddingRight());
-            int cols = Math.max(1, mGridCountX);
-            int cellW = innerWidth / cols;
-            int cellH = mFolder.isInAppDrawer()
-                    ? grid.getAllAppsProfile().getCellHeightPx()
-                    : grid.folderCellHeightPx;
+            int cellW = getFullScreenInnerWidth() / Math.max(1, mGridCountX);
+            int cellH = getFullScreenInnerHeight() / Math.max(1, mGridCountY);
             page.setCellDimensions(cellW, cellH);
         } else if (mFolder.isInAppDrawer()) {
             page.setCellDimensions(grid.getAllAppsProfile().getCellWidthPx(), grid.getAllAppsProfile().getCellHeightPx());

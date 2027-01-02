@@ -37,6 +37,7 @@ public class FolderGridOrganizer {
     private final int mMaxCountX;
     private final int mMaxCountY;
     private final int mMaxItemsPerPage;
+    private final boolean mFillFullGrid;
 
     private int mNumItemsInFolder;
     private int mCountX;
@@ -49,9 +50,14 @@ public class FolderGridOrganizer {
      * Note: must call {@link #setFolderInfo(FolderInfo)} manually for verifier to work.
      */
     public FolderGridOrganizer(int maxCountX, int maxCountY) {
+        this(maxCountX, maxCountY, false);
+    }
+
+    private FolderGridOrganizer(int maxCountX, int maxCountY, boolean fillFullGrid) {
         mMaxCountX = maxCountX;
         mMaxCountY = maxCountY;
         mMaxItemsPerPage = mMaxCountX * mMaxCountY;
+        mFillFullGrid = fillFullGrid;
     }
 
     /**
@@ -59,6 +65,14 @@ public class FolderGridOrganizer {
      */
     public static FolderGridOrganizer createFolderGridOrganizer(DeviceProfile profile) {
         return new FolderGridOrganizer(profile.numFolderColumns, profile.numFolderRows);
+    }
+
+    /**
+     * Creates a FolderGridOrganizer that always uses the full [maxCountX] x [maxCountY] grid
+     * for full-screen folders so pages fill the entire card down to the bottom.
+     */
+    public static FolderGridOrganizer createFullScreenGridOrganizer(int maxCountX, int maxCountY) {
+        return new FolderGridOrganizer(maxCountX, maxCountY, true);
     }
 
     /**
@@ -72,7 +86,8 @@ public class FolderGridOrganizer {
      * Updates the organizer to reflect the content size
      */
     public FolderGridOrganizer setContentSize(int contentSize) {
-        if (contentSize != mNumItemsInFolder) {
+        if (contentSize != mNumItemsInFolder
+                || (mFillFullGrid && (mCountX != mMaxCountX || mCountY != mMaxCountY))) {
             calculateGridSize(contentSize);
 
             mDisplayingUpperLeftQuadrant = contentSize > MAX_NUM_ITEMS_IN_PREVIEW;
@@ -99,6 +114,11 @@ public class FolderGridOrganizer {
      * maintaining the restrictions of {@link #mMaxCountX} &amp; {@link #mMaxCountY}.
      */
     private void calculateGridSize(int count) {
+        if (mFillFullGrid) {
+            mCountX = mMaxCountX;
+            mCountY = mMaxCountY;
+            return;
+        }
         boolean done;
         int gridCountX = mCountX;
         int gridCountY = mCountY;

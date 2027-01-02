@@ -944,6 +944,17 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         closeOpenFolder(openFolder);
 
         applyFullScreenModeIfNeeded();
+        if (isFullScreenFolder()) {
+            BaseDragLayer parent = mActivityContext.getDragLayer();
+            DeviceProfile dp = mActivityContext.getDeviceProfile();
+            int dragWidth = parent.getWidth() > 0
+                    ? parent.getWidth()
+                    : dp.getDeviceProperties().getWidthPx();
+            int dragHeight = parent.getHeight() > 0
+                    ? parent.getHeight()
+                    : dp.getDeviceProperties().getHeightPx();
+            computeFullScreenCardRect(dragWidth, dragHeight);
+        }
         mContent.bindItems(items);
         mContent.setCanAnnouncePageDescriptionForFolder(true);
         centerAboutIcon();

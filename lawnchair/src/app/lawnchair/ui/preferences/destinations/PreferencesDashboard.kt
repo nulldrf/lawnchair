@@ -119,6 +119,7 @@ import app.lawnchair.LawnchairLauncher
 import app.lawnchair.blur.GLASS_STYLE_HOKO
 import app.lawnchair.blur.glassTexture
 import app.lawnchair.data.iconoverride.IconOverrideRepository
+import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.hotseat.DisabledHotseat
 import app.lawnchair.hotseat.LawnchairHotseat
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
@@ -899,8 +900,11 @@ fun PreferencesDashboard(
         ge(stringResource(R.string.gesture_two_finger_rotate_ccw), "two finger rotation counterclockwise twist gesture", ScrollKeys.GESTURE_2F_ROTATE_CCW)
         ge(stringResource(R.string.gesture_two_finger_rotate_cw), "two finger rotation clockwise twist gesture", ScrollKeys.GESTURE_2F_ROTATE_CW)
         if (hasAccelerometer) {
+            val shakeGestureEnabled = prefs2.shakeGestureHandler.getAdapter().state.value !is GestureHandlerConfig.NoOp
             ge(stringResource(R.string.gesture_shake), "shake device accelerometer motion gesture", ScrollKeys.GESTURE_SHAKE)
-            ge(stringResource(R.string.gesture_shake_sensitivity_label), "shake sensitivity threshold accelerometer gesture", ScrollKeys.GESTURE_SHAKE_SENSITIVITY)
+            if (shakeGestureEnabled) {
+                ge(stringResource(R.string.gesture_shake_sensitivity_label), "shake sensitivity threshold accelerometer gesture", ScrollKeys.GESTURE_SHAKE_SENSITIVITY)
+            }
         }
         ge(stringResource(R.string.gesture_home_tap), "home button tap gesture action", ScrollKeys.GESTURE_HOME)
         ge(stringResource(R.string.gesture_back_tap), "back button tap gesture action", ScrollKeys.GESTURE_BACK)
@@ -932,16 +936,17 @@ fun PreferencesDashboard(
             if (visible) add(SearchableEntry(label, kw, labelGlassBlur, R.drawable.ic_glass_blur, GlassBlur, sk, toggle))
         }
         val glassBlurEnabledAdapter = prefs2.glassBlurEnabled.getAdapter()
+        val glassBlurEnabled = glassBlurEnabledAdapter.state.value
         val isHokoBlurStyle = prefs2.glassBlurStyle.getAdapter().state.value == GLASS_STYLE_HOKO
         gb(stringResource(R.string.glass_blur_enable), "glass blur hokoblur frosted liquid translucent", ScrollKeys.GLASS_ENABLED, toggle = glassBlurEnabledAdapter.toToggle())
-        gb(stringResource(R.string.glass_blur_style_label), "glass blur style standard liquid hokoblur", ScrollKeys.GLASS_STYLE)
-        gb(stringResource(R.string.glass_blur_radius), "glass blur radius strength intensity hokoblur", ScrollKeys.GLASS_RADIUS)
-        gb(stringResource(R.string.glass_blur_max_opacity), "glass blur maximum opacity transparency", ScrollKeys.GLASS_MAX_OPACITY, visible = !isHokoBlurStyle)
-        gb(stringResource(R.string.glass_texture_enable), "glass texture grain noise", ScrollKeys.GLASS_TEXTURE, visible = !isHokoBlurStyle)
-        gb(stringResource(R.string.glass_surface_settings), "glass blur hokoblur settings background wallpaper", ScrollKeys.GLASS_SURFACE_SETTINGS)
-        gb(stringResource(R.string.glass_surface_sheets), "glass blur sheets dialogs bottom sheet", ScrollKeys.GLASS_SURFACE_SHEETS, visible = !isHokoBlurStyle)
-        gb(stringResource(R.string.glass_surface_drawer), "glass blur hokoblur app drawer background recents folders backdrop", ScrollKeys.GLASS_SURFACE_DRAWER)
-        gb(stringResource(R.string.glass_surface_wallpaper), "glass blur hokoblur home screen wallpaper", ScrollKeys.GLASS_SURFACE_WALLPAPER)
+        gb(stringResource(R.string.glass_blur_style_label), "glass blur style standard liquid hokoblur", ScrollKeys.GLASS_STYLE, visible = glassBlurEnabled)
+        gb(stringResource(R.string.glass_blur_radius), "glass blur radius strength intensity hokoblur", ScrollKeys.GLASS_RADIUS, visible = glassBlurEnabled)
+        gb(stringResource(R.string.glass_blur_max_opacity), "glass blur maximum opacity transparency", ScrollKeys.GLASS_MAX_OPACITY, visible = glassBlurEnabled && !isHokoBlurStyle)
+        gb(stringResource(R.string.glass_texture_enable), "glass texture grain noise", ScrollKeys.GLASS_TEXTURE, visible = glassBlurEnabled && !isHokoBlurStyle)
+        gb(stringResource(R.string.glass_surface_settings), "glass blur hokoblur settings background wallpaper", ScrollKeys.GLASS_SURFACE_SETTINGS, visible = glassBlurEnabled)
+        gb(stringResource(R.string.glass_surface_sheets), "glass blur sheets dialogs bottom sheet", ScrollKeys.GLASS_SURFACE_SHEETS, visible = glassBlurEnabled && !isHokoBlurStyle)
+        gb(stringResource(R.string.glass_surface_drawer), "glass blur hokoblur app drawer background recents folders backdrop", ScrollKeys.GLASS_SURFACE_DRAWER, visible = glassBlurEnabled)
+        gb(stringResource(R.string.glass_surface_wallpaper), "glass blur hokoblur home screen wallpaper", ScrollKeys.GLASS_SURFACE_WALLPAPER, visible = glassBlurEnabled)
 
         fun b(label: String, kw: String = "", sk: String? = null) = add(SearchableEntry(label, kw, labelBackup, R.drawable.backup_restore, BackupAndRestore, sk))
         b(stringResource(R.string.create_backup), "export backup save layout settings create", ScrollKeys.CREATE_BACKUP)

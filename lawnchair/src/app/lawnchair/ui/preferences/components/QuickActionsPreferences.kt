@@ -30,12 +30,16 @@ fun QuickActionsPreferences(
     adapter: PreferenceAdapter<String>,
     items: List<RecentsQuickAction>,
     modifier: Modifier = Modifier,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
 ) {
     QuickActionsPreferences(
         order = adapter.state.value,
         onOrderChange = adapter::onChange,
         items = items,
         modifier = modifier,
+        scrollKey = scrollKey,
+        scrollState = scrollState,
     )
 }
 
@@ -45,6 +49,8 @@ fun QuickActionsPreferences(
     onOrderChange: (String) -> Unit,
     items: List<RecentsQuickAction>,
     modifier: Modifier = Modifier,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
 ) {
     val orderedItems = sortListByIdOrder(items, order)
 
@@ -59,22 +65,31 @@ fun QuickActionsPreferences(
             )
         },
         modifier = modifier,
-    ) { item, _, _ ->
+    ) { item, index, _ ->
         val interactionSource = remember { MutableInteractionSource() }
         val scope = this
 
-        ReorderableSwitchPreference(
-            checked = item.adapter.state.value,
-            onCheckedChange = item.adapter::onChange,
-            label = item.label,
-            description = item.description,
-            interactionSource = interactionSource,
-            dragHandle = {
-                ReorderableDragHandle(
-                    interactionSource = interactionSource,
-                    scope = scope,
-                )
-            },
-        )
+        val row: @Composable () -> Unit = {
+            ReorderableSwitchPreference(
+                checked = item.adapter.state.value,
+                onCheckedChange = item.adapter::onChange,
+                label = item.label,
+                description = item.description,
+                interactionSource = interactionSource,
+                dragHandle = {
+                    ReorderableDragHandle(
+                        interactionSource = interactionSource,
+                        scope = scope,
+                    )
+                },
+            )
+        }
+        if (scrollKey != null && scrollState != null && index == 0) {
+            app.lawnchair.ui.preferences.components.layout.ScrollAnchor(scrollKey, scrollState) {
+                row()
+            }
+        } else {
+            row()
+        }
     }
 }

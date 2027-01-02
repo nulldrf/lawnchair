@@ -102,9 +102,10 @@ fun HomeScreenPreferences(
     ) {
         val lockHomeScreenAdapter = prefs2.lockHomeScreen.getAdapter()
 
-        ScrollAnchor(ScrollKeys.HOME_LAYOUT, scrollState) {
-            HomeLayoutSettings()
-        }
+        HomeLayoutSettings(
+            scrollKey = ScrollKeys.HOME_LAYOUT,
+            scrollState = scrollState,
+        )
 
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
             val addIconToHomeAdapter = prefs2.addIconToHome.getAdapter()

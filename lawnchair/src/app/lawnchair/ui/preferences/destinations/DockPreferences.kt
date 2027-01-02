@@ -100,8 +100,10 @@ fun DockPreferences(modifier: Modifier = Modifier) {
                 }
             }
             if (!isPhoneLandscape) {
-                ScrollAnchor(ScrollKeys.DOCK_SEARCH, scrollState) {
-                    SearchBarPreference(SearchRoute.DOCK_SEARCH)
+                PreferenceGroup(heading = stringResource(id = R.string.search_bar_label)) {
+                    ScrollAnchor(ScrollKeys.DOCK_SEARCH, scrollState) {
+                        SearchBarPreference(SearchRoute.DOCK_SEARCH, showLabel = false)
+                    }
                 }
             }
             GridSettings(prefs2, scrollState)

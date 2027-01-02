@@ -90,9 +90,11 @@ fun AppDrawerPreferences(
         val drawerListAdapter = prefs2.drawerList.getAdapter()
         val scrollState = rememberPreferenceScrollState()
         Column {
-            ScrollAnchor(ScrollKeys.DRAWER_LAYOUT, scrollState) {
-                DrawerLayoutPreference(drawerListAdapter)
-            }
+            DrawerLayoutPreference(
+                drawerListAdapter = drawerListAdapter,
+                scrollKey = ScrollKeys.DRAWER_LAYOUT,
+                scrollState = scrollState,
+            )
             ExpandAndShrink(visible = drawerListAdapter.state.value) {
                 ScrollAnchor(ScrollKeys.DRAWER_FOLDERS, scrollState) {
                     AppDrawerFolderPreferenceItem()
@@ -322,11 +324,17 @@ fun AppDrawerPreferences(
 }
 
 @Composable
-private fun DrawerLayoutPreference(drawerListAdapter: PreferenceAdapter<Boolean>) {
+private fun DrawerLayoutPreference(
+    drawerListAdapter: PreferenceAdapter<Boolean>,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
+) {
     SwitchPreferenceWithPreview(
         label = stringResource(id = R.string.layout),
         checked = !drawerListAdapter.state.value,
         onCheckedChange = { drawerListAdapter.onChange(!it) },
+        scrollKey = scrollKey,
+        scrollState = scrollState,
         disabledLabel = stringResource(id = R.string.feed_default),
         disabledContent = {
             Box(

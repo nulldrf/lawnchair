@@ -98,12 +98,12 @@ fun QuickstepPreferences(
             }
         }
 
-        ScrollAnchor(ScrollKeys.QS_RECENTS_ACTIONS, scrollState) {
-            QuickActionsPreferences(
-                items = recentActionsPreferences,
-                adapter = prefs2.recentActionOrder.getAdapter(),
-            )
-        }
+        QuickActionsPreferences(
+            items = recentActionsPreferences,
+            adapter = prefs2.recentActionOrder.getAdapter(),
+            scrollKey = ScrollKeys.QS_RECENTS_ACTIONS,
+            scrollState = scrollState,
+        )
 
         val overrideWindowCornerRadius by prefs2.overrideWindowCornerRadius.asState()
         PreferenceGroup(

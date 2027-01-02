@@ -45,6 +45,8 @@ fun MainSwitchPreference(
     modifier: Modifier = Modifier,
     description: String? = null,
     enabled: Boolean = true,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
     content: @Composable () -> Unit,
 ) {
     MainSwitchPreference(
@@ -54,6 +56,8 @@ fun MainSwitchPreference(
         modifier = modifier,
         description = description,
         enabled = enabled,
+        scrollKey = scrollKey,
+        scrollState = scrollState,
         content = content,
     )
 }
@@ -66,15 +70,29 @@ fun MainSwitchPreference(
     modifier: Modifier = Modifier,
     description: String? = null,
     enabled: Boolean = true,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
     content: @Composable () -> Unit,
 ) {
-    MainSwitchPreference(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        label = label,
-        modifier = modifier,
-        enabled = enabled,
-    )
+    if (scrollKey != null && scrollState != null) {
+        app.lawnchair.ui.preferences.components.layout.ScrollAnchor(scrollKey, scrollState) {
+            MainSwitchPreference(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                label = label,
+                modifier = modifier,
+                enabled = enabled,
+            )
+        }
+    } else {
+        MainSwitchPreference(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            label = label,
+            modifier = modifier,
+            enabled = enabled,
+        )
+    }
 
     ExpandAndShrink(description != null) {
         if (description != null) {

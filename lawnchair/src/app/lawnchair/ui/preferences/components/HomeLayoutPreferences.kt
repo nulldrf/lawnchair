@@ -49,6 +49,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeLayoutSettings(
     modifier: Modifier = Modifier,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
 ) {
     val prefs2 = preferenceManager2()
     val context = LocalContext.current
@@ -116,6 +118,8 @@ fun HomeLayoutSettings(
     SwitchPreferenceWithPreview(
         label = stringResource(R.string.layout),
         checked = deckLayout.state.value,
+        scrollKey = scrollKey,
+        scrollState = scrollState,
         onCheckedChange = { newValue ->
             isLoading = true
             loadingMessage = ""

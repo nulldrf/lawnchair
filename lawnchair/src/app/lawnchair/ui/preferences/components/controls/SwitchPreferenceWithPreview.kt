@@ -41,6 +41,8 @@ fun SwitchPreferenceWithPreview(
     enabledContent: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
 ) {
     SwitchPreferenceWithPreview(
         label = label,
@@ -52,6 +54,8 @@ fun SwitchPreferenceWithPreview(
         enabledContent = enabledContent,
         enabled = enabled,
         modifier = modifier,
+        scrollKey = scrollKey,
+        scrollState = scrollState,
     )
 }
 
@@ -66,33 +70,43 @@ fun SwitchPreferenceWithPreview(
     enabledContent: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    scrollKey: String? = null,
+    scrollState: app.lawnchair.ui.preferences.components.layout.PreferenceScrollState? = null,
 ) {
     Column(modifier) {
         PreferenceGroupHeading(label)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            SwitchPreferencePreviewCard(
-                label = disabledLabel,
-                isSelected = !checked,
-                onClick = { onCheckedChange(false) },
-                enabled = enabled,
-
+        val previewRow: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                disabledContent()
+                SwitchPreferencePreviewCard(
+                    label = disabledLabel,
+                    isSelected = !checked,
+                    onClick = { onCheckedChange(false) },
+                    enabled = enabled,
+                ) {
+                    disabledContent()
+                }
+                Spacer(Modifier.width(16.dp))
+                SwitchPreferencePreviewCard(
+                    label = enabledLabel,
+                    isSelected = checked,
+                    onClick = { onCheckedChange(true) },
+                    enabled = enabled,
+                ) {
+                    enabledContent()
+                }
             }
-            Spacer(Modifier.width(16.dp))
-            SwitchPreferencePreviewCard(
-                label = enabledLabel,
-                isSelected = checked,
-                onClick = { onCheckedChange(true) },
-                enabled = enabled,
-            ) {
-                enabledContent()
+        }
+        if (scrollKey != null && scrollState != null) {
+            app.lawnchair.ui.preferences.components.layout.ScrollAnchor(scrollKey, scrollState) {
+                previewRow()
             }
+        } else {
+            previewRow()
         }
     }
 }

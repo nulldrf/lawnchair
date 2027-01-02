@@ -106,190 +106,190 @@ fun GlassBlurPreferences(
             )
         }
 
-        ScrollAnchor(ScrollKeys.GLASS_ENABLED, scrollState) {
-            MainSwitchPreference(
-                adapter = prefs.glassBlurEnabled.getAdapter(),
-                label = stringResource(id = R.string.glass_blur_enable),
+        MainSwitchPreference(
+            adapter = prefs.glassBlurEnabled.getAdapter(),
+            label = stringResource(id = R.string.glass_blur_enable),
+            scrollKey = ScrollKeys.GLASS_ENABLED,
+            scrollState = scrollState,
+        ) {
+            val textureAdapter = prefs.glassTextureEnabled.getAdapter()
+
+            if (!isHokoStyle) {
+                GlassWallpaperGroup(prefs)
+            }
+
+            PreferenceGroup(
+                heading = stringResource(id = R.string.style),
+                description = if (isHokoStyle) {
+                    null
+                } else {
+                    stringResource(id = R.string.glass_blur_max_opacity_description)
+                },
             ) {
-                val textureAdapter = prefs.glassTextureEnabled.getAdapter()
-
-                if (!isHokoStyle) {
-                    GlassWallpaperGroup(prefs)
+                ScrollAnchor(ScrollKeys.GLASS_STYLE, scrollState) {
+                    ListPreference(
+                        adapter = styleAdapter,
+                        entries = glassStyleEntries,
+                        label = stringResource(id = R.string.glass_blur_style_label),
+                        description = when (styleAdapter.state.value) {
+                            GLASS_STYLE_LIQUID -> stringResource(id = R.string.glass_blur_style_liquid_note)
+                            GLASS_STYLE_HOKO -> stringResource(id = R.string.glass_blur_style_hoko_note)
+                            else -> null
+                        },
+                    )
                 }
-
-                PreferenceGroup(
-                    heading = stringResource(id = R.string.style),
-                    description = if (isHokoStyle) {
-                        null
-                    } else {
-                        stringResource(id = R.string.glass_blur_max_opacity_description)
-                    },
-                ) {
-                    ScrollAnchor(ScrollKeys.GLASS_STYLE, scrollState) {
-                        ListPreference(
-                            adapter = styleAdapter,
-                            entries = glassStyleEntries,
-                            label = stringResource(id = R.string.glass_blur_style_label),
-                            description = when (styleAdapter.state.value) {
-                                GLASS_STYLE_LIQUID -> stringResource(id = R.string.glass_blur_style_liquid_note)
-                                GLASS_STYLE_HOKO -> stringResource(id = R.string.glass_blur_style_hoko_note)
-                                else -> null
-                            },
-                        )
-                    }
-                    ScrollAnchor(ScrollKeys.GLASS_RADIUS, scrollState) {
+                ScrollAnchor(ScrollKeys.GLASS_RADIUS, scrollState) {
+                    SliderPreference(
+                        label = stringResource(id = R.string.glass_blur_radius),
+                        adapter = prefs.glassBlurRadius.getAdapter(),
+                        step = BLUR_RADIUS_STEP_PERCENT,
+                        valueRange = BLUR_RADIUS_MIN_PERCENT..BLUR_RADIUS_MAX_PERCENT,
+                        showUnit = "%",
+                    )
+                }
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_MAX_OPACITY, scrollState) {
                         SliderPreference(
-                            label = stringResource(id = R.string.glass_blur_radius),
-                            adapter = prefs.glassBlurRadius.getAdapter(),
-                            step = BLUR_RADIUS_STEP_PERCENT,
-                            valueRange = BLUR_RADIUS_MIN_PERCENT..BLUR_RADIUS_MAX_PERCENT,
+                            label = stringResource(id = R.string.glass_blur_max_opacity),
+                            adapter = prefs.glassMaxOpacity.getAdapter(),
+                            step = 5,
+                            valueRange = 5..100,
                             showUnit = "%",
                         )
                     }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_MAX_OPACITY, scrollState) {
+                }
+            }
+
+            ExpandAndShrink(visible = !isHokoStyle) {
+                PreferenceGroup(heading = stringResource(id = R.string.glass_texture_label)) {
+                    ScrollAnchor(ScrollKeys.GLASS_TEXTURE, scrollState) {
+                        SwitchPreference(
+                            adapter = textureAdapter,
+                            label = stringResource(id = R.string.glass_texture_enable),
+                            description = stringResource(id = R.string.glass_texture_enable_description),
+                        )
+                    }
+                    ExpandAndShrink(visible = textureAdapter.state.value) {
+                        ScrollAnchor(ScrollKeys.GLASS_TEXTURE_INTENSITY, scrollState) {
                             SliderPreference(
-                                label = stringResource(id = R.string.glass_blur_max_opacity),
-                                adapter = prefs.glassMaxOpacity.getAdapter(),
+                                label = stringResource(id = R.string.glass_texture_intensity),
+                                adapter = prefs.glassTextureIntensity.getAdapter(),
                                 step = 5,
-                                valueRange = 5..100,
+                                valueRange = 5..60,
                                 showUnit = "%",
                             )
                         }
                     }
                 }
+            }
 
-                ExpandAndShrink(visible = !isHokoStyle) {
-                    PreferenceGroup(heading = stringResource(id = R.string.glass_texture_label)) {
-                        ScrollAnchor(ScrollKeys.GLASS_TEXTURE, scrollState) {
-                            SwitchPreference(
-                                adapter = textureAdapter,
-                                label = stringResource(id = R.string.glass_texture_enable),
-                                description = stringResource(id = R.string.glass_texture_enable_description),
-                            )
-                        }
-                        ExpandAndShrink(visible = textureAdapter.state.value) {
-                            ScrollAnchor(ScrollKeys.GLASS_TEXTURE_INTENSITY, scrollState) {
-                                SliderPreference(
-                                    label = stringResource(id = R.string.glass_texture_intensity),
-                                    adapter = prefs.glassTextureIntensity.getAdapter(),
-                                    step = 5,
-                                    valueRange = 5..60,
-                                    showUnit = "%",
-                                )
+            PreferenceGroup(
+                heading = stringResource(id = R.string.glass_surfaces_label),
+                description = if (isHokoStyle) {
+                    null
+                } else {
+                    stringResource(id = R.string.glass_blur_system_note)
+                },
+            ) {
+                ScrollAnchor(ScrollKeys.GLASS_SURFACE_WALLPAPER, scrollState) {
+                    SwitchPreference(
+                        checked = wallpaperSurfaceAdapter.state.value,
+                        onCheckedChange = { checked ->
+                            if (checked && (isHokoStyle || !isLauncherGlassSupported)) {
+                                wallpaperPermissionController.requestPermissionOrRun()
+                            } else {
+                                wallpaperSurfaceAdapter.onChange(checked)
                             }
-                        }
+                        },
+                        label = stringResource(id = R.string.glass_surface_wallpaper),
+                        description = stringResource(id = R.string.glass_surface_wallpaper_description),
+                    )
+                }
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_DOCK, scrollState) {
+                        SwitchPreference(
+                            adapter = prefs.glassSurfaceDock.getAdapter(),
+                            enabled = isLauncherGlassSupported,
+                            label = stringResource(id = R.string.glass_surface_dock),
+                            description = stringResource(id = R.string.glass_surface_dock_description),
+                        )
                     }
                 }
-
-                PreferenceGroup(
-                    heading = stringResource(id = R.string.glass_surfaces_label),
-                    description = if (isHokoStyle) {
-                        null
-                    } else {
-                        stringResource(id = R.string.glass_blur_system_note)
-                    },
-                ) {
-                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_WALLPAPER, scrollState) {
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_SEARCH, scrollState) {
                         SwitchPreference(
-                            checked = wallpaperSurfaceAdapter.state.value,
-                            onCheckedChange = { checked ->
-                                if (checked && (isHokoStyle || !isLauncherGlassSupported)) {
-                                    wallpaperPermissionController.requestPermissionOrRun()
-                                } else {
-                                    wallpaperSurfaceAdapter.onChange(checked)
-                                }
-                            },
-                            label = stringResource(id = R.string.glass_surface_wallpaper),
-                            description = stringResource(id = R.string.glass_surface_wallpaper_description),
+                            adapter = prefs.glassSurfaceSearch.getAdapter(),
+                            enabled = isLauncherGlassSupported,
+                            label = stringResource(id = R.string.glass_surface_search),
                         )
                     }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_SURFACE_DOCK, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.glassSurfaceDock.getAdapter(),
-                                enabled = isLauncherGlassSupported,
-                                label = stringResource(id = R.string.glass_surface_dock),
-                                description = stringResource(id = R.string.glass_surface_dock_description),
-                            )
-                        }
-                    }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_SURFACE_SEARCH, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.glassSurfaceSearch.getAdapter(),
-                                enabled = isLauncherGlassSupported,
-                                label = stringResource(id = R.string.glass_surface_search),
-                            )
-                        }
-                    }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_SURFACE_FOLDERS, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.glassSurfaceFolders.getAdapter(),
-                                enabled = isLauncherGlassSupported,
-                                label = stringResource(id = R.string.glass_surface_folders),
-                            )
-                        }
-                    }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_SURFACE_POPUPS, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.glassSurfacePopups.getAdapter(),
-                                enabled = isLauncherGlassSupported,
-                                label = stringResource(id = R.string.glass_surface_popups),
-                            )
-                        }
-                    }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_SURFACE_WIDGETS, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.glassSurfaceWidgets.getAdapter(),
-                                enabled = isLauncherGlassSupported,
-                                label = stringResource(id = R.string.glass_surface_widgets),
-                            )
-                        }
-                    }
-                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_DRAWER, scrollState) {
+                }
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_FOLDERS, scrollState) {
                         SwitchPreference(
-                            checked = drawerSurfaceAdapter.state.value,
-                            onCheckedChange = { checked ->
-                                if (checked && (isHokoStyle || !isLauncherGlassSupported)) {
-                                    drawerPermissionController.requestPermissionOrRun()
-                                } else {
-                                    drawerSurfaceAdapter.onChange(checked)
-                                }
-                            },
-                            label = stringResource(
-                                id = if (isHokoStyle) R.string.app_drawer_label else R.string.glass_surface_drawer,
-                            ),
-                            description = stringResource(
-                                id = if (isHokoStyle) R.string.drawer_hoko_blur_description else R.string.glass_surface_drawer_description,
-                            ),
+                            adapter = prefs.glassSurfaceFolders.getAdapter(),
+                            enabled = isLauncherGlassSupported,
+                            label = stringResource(id = R.string.glass_surface_folders),
                         )
                     }
-                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_SETTINGS, scrollState) {
+                }
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_POPUPS, scrollState) {
                         SwitchPreference(
-                            checked = settingsSurfaceAdapter.state.value,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    settingsSurfacePermissionController.requestPermissionOrRun()
-                                } else {
-                                    settingsSurfaceAdapter.onChange(false)
-                                }
-                            },
-                            label = stringResource(id = R.string.glass_surface_settings),
-                            description = stringResource(id = R.string.glass_surface_settings_description),
+                            adapter = prefs.glassSurfacePopups.getAdapter(),
+                            enabled = isLauncherGlassSupported,
+                            label = stringResource(id = R.string.glass_surface_popups),
                         )
                     }
-                    ExpandAndShrink(visible = !isHokoStyle) {
-                        ScrollAnchor(ScrollKeys.GLASS_SURFACE_SHEETS, scrollState) {
-                            SwitchPreference(
-                                adapter = prefs.glassSurfaceSheets.getAdapter(),
-                                enabled = isGlassBlurSupported,
-                                label = stringResource(id = R.string.glass_surface_sheets),
-                            )
-                        }
+                }
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_WIDGETS, scrollState) {
+                        SwitchPreference(
+                            adapter = prefs.glassSurfaceWidgets.getAdapter(),
+                            enabled = isLauncherGlassSupported,
+                            label = stringResource(id = R.string.glass_surface_widgets),
+                        )
+                    }
+                }
+                ScrollAnchor(ScrollKeys.GLASS_SURFACE_DRAWER, scrollState) {
+                    SwitchPreference(
+                        checked = drawerSurfaceAdapter.state.value,
+                        onCheckedChange = { checked ->
+                            if (checked && (isHokoStyle || !isLauncherGlassSupported)) {
+                                drawerPermissionController.requestPermissionOrRun()
+                            } else {
+                                drawerSurfaceAdapter.onChange(checked)
+                            }
+                        },
+                        label = stringResource(
+                            id = if (isHokoStyle) R.string.app_drawer_label else R.string.glass_surface_drawer,
+                        ),
+                        description = stringResource(
+                            id = if (isHokoStyle) R.string.drawer_hoko_blur_description else R.string.glass_surface_drawer_description,
+                        ),
+                    )
+                }
+                ScrollAnchor(ScrollKeys.GLASS_SURFACE_SETTINGS, scrollState) {
+                    SwitchPreference(
+                        checked = settingsSurfaceAdapter.state.value,
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                settingsSurfacePermissionController.requestPermissionOrRun()
+                            } else {
+                                settingsSurfaceAdapter.onChange(false)
+                            }
+                        },
+                        label = stringResource(id = R.string.glass_surface_settings),
+                        description = stringResource(id = R.string.glass_surface_settings_description),
+                    )
+                }
+                ExpandAndShrink(visible = !isHokoStyle) {
+                    ScrollAnchor(ScrollKeys.GLASS_SURFACE_SHEETS, scrollState) {
+                        SwitchPreference(
+                            adapter = prefs.glassSurfaceSheets.getAdapter(),
+                            enabled = isGlassBlurSupported,
+                            label = stringResource(id = R.string.glass_surface_sheets),
+                        )
                     }
                 }
             }

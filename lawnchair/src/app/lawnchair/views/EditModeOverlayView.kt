@@ -158,15 +158,30 @@ class EditModeOverlayView @JvmOverloads constructor(
 
     override fun setInsets(insets: Rect) {
         topInsetPx = insets.top
+        val launcher = context as? Launcher
+        val effectiveBottomInset = if (launcher != null) {
+            EditModeState.getEditModeBottomInsetPx(launcher)
+        } else {
+            insets.bottom
+        }
         (topBar.layoutParams as? LayoutParams)?.let { lp ->
             lp.topMargin = insets.top
             topBar.layoutParams = lp
         }
         (bottomBar.layoutParams as? LayoutParams)?.let { lp ->
-            lp.bottomMargin = insets.bottom
+            lp.bottomMargin = effectiveBottomInset
             bottomBar.layoutParams = lp
         }
         positionTopBarDeterministically()
+        positionBottomBarDeterministically()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (::topBar.isInitialized && ::bottomBar.isInitialized) {
+            positionTopBarDeterministically()
+            positionBottomBarDeterministically()
+        }
     }
 
     fun showForEditMode(workspace: Workspace<*>, duration: Long) {
@@ -189,6 +204,7 @@ class EditModeOverlayView @JvmOverloads constructor(
 
         applyAdaptiveChromeColors()
         positionTopBarDeterministically()
+        val bottomRestY = getBottomBarRestTranslationY()
         updateDefaultHomeIcon()
         topBar.animate().cancel()
         bottomBar.animate().cancel()
@@ -200,7 +216,7 @@ class EditModeOverlayView @JvmOverloads constructor(
             alpha = 1f
             topBar.alpha = 1f
             bottomBar.alpha = 1f
-            bottomBar.translationY = 0f
+            bottomBar.translationY = bottomRestY
             return
         }
 
@@ -208,7 +224,7 @@ class EditModeOverlayView @JvmOverloads constructor(
         val slideOffset = resources.getDimension(R.dimen.edit_mode_bottom_bar_height) * 0.2f
         topBar.alpha = 0f
         bottomBar.alpha = 0f
-        bottomBar.translationY = slideOffset
+        bottomBar.translationY = bottomRestY + slideOffset
 
         topBar.animate()
             .alpha(1f)
@@ -217,7 +233,7 @@ class EditModeOverlayView @JvmOverloads constructor(
             .start()
         bottomBar.animate()
             .alpha(1f)
-            .translationY(0f)
+            .translationY(bottomRestY)
             .setDuration(duration)
             .setInterpolator(Interpolators.DECELERATE_2)
             .start()
@@ -244,6 +260,7 @@ class EditModeOverlayView @JvmOverloads constructor(
             return
         }
 
+        val bottomRestY = getBottomBarRestTranslationY()
         val slideOffset = resources.getDimension(R.dimen.edit_mode_bottom_bar_height) * 0.2f
         topBar.animate()
             .alpha(0f)
@@ -252,7 +269,7 @@ class EditModeOverlayView @JvmOverloads constructor(
             .start()
         bottomBar.animate()
             .alpha(0f)
-            .translationY(slideOffset)
+            .translationY(bottomRestY + slideOffset)
             .setDuration(duration)
             .setInterpolator(Interpolators.ACCELERATE)
             .withEndAction { applyHiddenState() }
@@ -264,7 +281,7 @@ class EditModeOverlayView @JvmOverloads constructor(
         alpha = 1f
         topBar.alpha = 1f
         bottomBar.alpha = 1f
-        bottomBar.translationY = 0f
+        bottomBar.translationY = getBottomBarRestTranslationY()
     }
 
     private fun resolveChromeContentColor(): Int {
@@ -301,6 +318,27 @@ class EditModeOverlayView @JvmOverloads constructor(
         val naturalBottom = (topInsetPx + topBarHeight).toFloat()
         val desiredBottom = (previewTop - homeIconPreviewGapPx).coerceAtLeast(naturalBottom)
         topBar.translationY = (desiredBottom - naturalBottom).coerceAtLeast(0f)
+    }
+
+    /**
+     * Returns the resting Y translation for [bottomBar] so it hugs the page indicator and scaled
+     * preview bottom instead of sitting flush against the bottom edge of the screen.
+     */
+    private fun getBottomBarRestTranslationY(): Float {
+        val launcher = context as? Launcher ?: return 0f
+        val effectiveBottomInset = EditModeState.getEditModeBottomInsetPx(launcher)
+        val bottomBarHeight = resources.getDimensionPixelSize(R.dimen.edit_mode_bottom_bar_height)
+        val pageIndicatorHeight = resources.getDimensionPixelSize(R.dimen.workspace_page_indicator_height)
+        val gap = resources.getDimensionPixelSize(R.dimen.edit_mode_workspace_bottom_gap)
+        val totalHeight = if (height > 0) height else launcher.deviceProfile.deviceProperties.heightPx
+        val previewBottom = EditModeState.getEditModePreviewBottomPx(launcher)
+        val naturalTop = (totalHeight - effectiveBottomInset - bottomBarHeight).toFloat()
+        val desiredTop = (previewBottom + gap + pageIndicatorHeight + gap).coerceAtMost(naturalTop)
+        return (desiredTop - naturalTop).coerceAtMost(0f)
+    }
+
+    private fun positionBottomBarDeterministically() {
+        bottomBar.translationY = getBottomBarRestTranslationY()
     }
 
     fun updateDefaultHomeIcon() {

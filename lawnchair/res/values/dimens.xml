@@ -31,6 +31,7 @@
     <!-- Edit Mode overlay -->
     <dimen name="edit_mode_top_bar_height">60dp</dimen>
     <dimen name="edit_mode_bottom_bar_height">74dp</dimen>
+    <dimen name="edit_mode_bottom_bar_min_inset">16dp</dimen>
     <dimen name="edit_mode_page_strip_height">88dp</dimen>
     <dimen name="edit_mode_workspace_bottom_gap">4dp</dimen>
     <dimen name="edit_mode_page_strip_tip_margin">8dp</dimen>

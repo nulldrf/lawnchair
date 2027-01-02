@@ -49,19 +49,30 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
         private fun getEditModeVerticalGapPx(launcher: Launcher): Int =
             launcher.resources.getDimensionPixelSize(R.dimen.edit_mode_workspace_bottom_gap)
 
+        /**
+         * Returns the effective bottom inset for edit mode chrome, guaranteeing a minimum safe
+         * margin when gesture navigation hides the navbar pill (`insets.bottom == 0`).
+         */
+        @JvmStatic
+        fun getEditModeBottomInsetPx(launcher: Launcher): Int =
+            launcher.deviceProfile.getInsets().bottom.coerceAtLeast(
+                launcher.resources.getDimensionPixelSize(R.dimen.edit_mode_bottom_bar_min_inset),
+            )
+
         private fun getEditModeWorkspaceVerticalBounds(launcher: Launcher): Pair<Float, Float> {
             val grid = launcher.deviceProfile
             val ws = launcher.workspace
             val insets = grid.getInsets()
             val topBarHeight = getEditModeTopBarHeightPx(launcher)
             val bottomBarHeight = getEditModeBottomBarHeightPx(launcher)
+            val bottomInset = getEditModeBottomInsetPx(launcher)
             val gap = getEditModeVerticalGapPx(launcher)
             val pageIndicatorHeight =
                 launcher.resources.getDimensionPixelSize(R.dimen.workspace_page_indicator_height)
 
             val top = (insets.top + topBarHeight + gap).toFloat()
             val totalHeight = if (ws.measuredHeight > 0) ws.measuredHeight else grid.deviceProperties.heightPx
-            val bottom = (totalHeight - insets.bottom - bottomBarHeight - pageIndicatorHeight - gap * 2).toFloat()
+            val bottom = (totalHeight - bottomInset - bottomBarHeight - pageIndicatorHeight - gap * 2).toFloat()
             return top to bottom.coerceAtLeast(top + 1f)
         }
 
@@ -96,6 +107,20 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
             val scale = getEditModeWorkspaceScale(launcher, top, bottom)
             val scaledCellHeight = launcher.deviceProfile.cellLayoutHeight * scale
             return top + ((bottom - top) - scaledCellHeight) / 2f
+        }
+
+        /**
+         * Returns the exact final Y coordinate (in DragLayer/window-relative coordinates) of the
+         * bottom edge of the scaled page preview, so bottom chrome (page indicator & quick actions)
+         * can sit cleanly below the preview instead of hugging the screen bottom.
+         */
+        @JvmStatic
+        fun getEditModePreviewBottomPx(launcher: Launcher): Float {
+            val (top, bottom) = getEditModeWorkspaceVerticalBounds(launcher)
+            val scale = getEditModeWorkspaceScale(launcher, top, bottom)
+            val scaledCellHeight = launcher.deviceProfile.cellLayoutHeight * scale
+            val previewTop = top + ((bottom - top) - scaledCellHeight) / 2f
+            return previewTop + scaledCellHeight
         }
 
         private fun getEditModeWorkspaceScaleAndTranslation(
@@ -143,10 +168,12 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
         val ws = launcher.workspace
         val totalHeight = if (ws.measuredHeight > 0) ws.measuredHeight else grid.deviceProperties.heightPx
         val bottomBarHeight = getEditModeBottomBarHeightPx(launcher)
+        val bottomInset = getEditModeBottomInsetPx(launcher)
         val gap = getEditModeVerticalGapPx(launcher)
-        val desiredTop =
-            totalHeight - grid.getInsets().bottom - bottomBarHeight - pageIndicator.height - gap
-        return ScaleAndTranslation(1f, 0f, (desiredTop - pageIndicator.top).toFloat())
+        val maxPageIndicatorTop =
+            (totalHeight - bottomInset - bottomBarHeight - pageIndicator.height - gap).toFloat()
+        val desiredTop = (getEditModePreviewBottomPx(launcher) + gap).coerceAtMost(maxPageIndicatorTop)
+        return ScaleAndTranslation(1f, 0f, desiredTop - pageIndicator.top)
     }
 
     override fun getWorkspaceBackgroundAlpha(launcher: Launcher): Float = EDIT_MODE_SCRIM_ALPHA

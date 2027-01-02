@@ -144,8 +144,16 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     private void setupContentDimensions(int count) {
         mAllocatedContentSize = count;
         mOrganizer.setContentSize(count);
-        mGridCountX = mOrganizer.getCountX();
-        mGridCountY = mOrganizer.getCountY();
+        if (mFolder != null && mFolder.isFullScreenFolder()) {
+            DeviceProfile dp = mFolder.mActivityContext.getDeviceProfile();
+            mGridCountX = Math.max(2, dp.numFolderColumns);
+            mGridCountY = Math.max(mOrganizer.getCountY(),
+                    (int) Math.ceil(count / (float) mGridCountX));
+            mGridCountY = Math.min(mGridCountY, Math.max(1, dp.numFolderRows));
+        } else {
+            mGridCountX = mOrganizer.getCountX();
+            mGridCountY = mOrganizer.getCountY();
+        }
 
         // Update grid size
         for (int i = getPageCount() - 1; i >= 0; i--) {
@@ -410,7 +418,21 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         DeviceProfile grid = mFolder.mActivityContext.getDeviceProfile();
         CellLayout page = mViewCache.getView(R.layout.folder_page, getContext(), this);
         // Lawnchair: Find the correct folder size depending on which parent owned them
-        if (mFolder.isInAppDrawer()) {
+        if (mFolder.isFullScreenFolder()) {
+            int cardWidth = mFolder.getFullScreenCardRect().width();
+            if (cardWidth <= 0) {
+                float density = getResources().getDisplayMetrics().density;
+                int screenW = grid.getDeviceProperties().getWidthPx();
+                cardWidth = Math.min(screenW - Math.round(32f * density), Math.round(560f * density));
+            }
+            int innerWidth = Math.max(1, cardWidth - getPaddingLeft() - getPaddingRight());
+            int cols = Math.max(1, mGridCountX);
+            int cellW = innerWidth / cols;
+            int cellH = mFolder.isInAppDrawer()
+                    ? grid.getAllAppsProfile().getCellHeightPx()
+                    : grid.folderCellHeightPx;
+            page.setCellDimensions(cellW, cellH);
+        } else if (mFolder.isInAppDrawer()) {
             page.setCellDimensions(grid.getAllAppsProfile().getCellWidthPx(), grid.getAllAppsProfile().getCellHeightPx());
         } else {
             page.setCellDimensions(grid.folderCellWidthPx, grid.folderCellHeightPx);
@@ -518,7 +540,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             mFolder.onIndicatorVisibilityChanged();
         }
         // Set the gravity as LEFT or RIGHT instead of START, as START depends on the actual text.
-        int horizontalGravity = getPageCount() > 1
+        int horizontalGravity = (getPageCount() > 1 && !mFolder.isFullScreenFolder())
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
     }

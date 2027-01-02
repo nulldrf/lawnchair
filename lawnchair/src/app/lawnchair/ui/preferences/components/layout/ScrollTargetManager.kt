@@ -204,6 +204,7 @@ object ScrollKeys {
     const val DS_UNIT_CONVERTER = "dsearch.unit_converter"
 
     // Folders
+    const val FOLDER_FULL_SCREEN = "folder.full_screen"
     const val FOLDER_SHAPE = "folder.shape"
     const val FOLDER_ICON_BG_COLOR = "folder.icon_bg_color"
     const val FOLDER_PREVIEW_OPACITY = "folder.preview_opacity"

@@ -881,6 +881,8 @@ fun PreferencesDashboard(
         fun f(label: String, kw: String = "", sk: String? = null, visible: Boolean = true, toggle: ToggleAction? = null) {
             if (visible) add(SearchableEntry(label, kw, labelFolders, R.drawable.ic_folder, Folders, sk, toggle))
         }
+        val folderFullScreenAdapter = prefs2.folderFullScreen.getAdapter()
+        f(stringResource(R.string.folder_full_screen_label), "full screen big expanded folder popup one ui", ScrollKeys.FOLDER_FULL_SCREEN, toggle = folderFullScreenAdapter.toToggle())
         f(stringResource(R.string.folder_shape_label), "folder shape icon shape style", ScrollKeys.FOLDER_SHAPE)
         f(stringResource(R.string.folder_preview_bg_color_label), "icon background color folder preview", ScrollKeys.FOLDER_ICON_BG_COLOR)
         f(stringResource(R.string.folder_preview_bg_opacity_label), "folder icon preview background opacity", ScrollKeys.FOLDER_PREVIEW_OPACITY)

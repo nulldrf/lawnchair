@@ -138,6 +138,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
+import app.lawnchair.folder.FullScreenFolderAnimationManager;
+import app.lawnchair.font.FontManager;
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -298,6 +301,60 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     PreferenceManager2 preferenceManager2;
 
+    // LC: Full-screen folder mode state (M3 Expressive expanded preview)
+    private final Rect mFullScreenCardRect = new Rect();
+    private boolean mFullScreenModeApplied = false;
+    private float mFullScreenAnimProgress = 1f;
+    private float mFullScreenCardOffsetX = 0f;
+    private float mFullScreenCardOffsetY = 0f;
+    private float mFullScreenTitleOffsetY = 0f;
+    private int mFullScreenBaseBgAlpha = 255;
+
+    public boolean isFullScreenFolder() {
+        return preferenceManager2 != null
+                && PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getFolderFullScreen());
+    }
+
+    public Rect getFullScreenCardRect() {
+        return mFullScreenCardRect;
+    }
+
+    public void setFullScreenAnimProgress(
+            float progress,
+            float cardOffsetX,
+            float cardOffsetY,
+            float titleOffsetY) {
+        mFullScreenAnimProgress = progress;
+        mFullScreenCardOffsetX = cardOffsetX;
+        mFullScreenCardOffsetY = cardOffsetY;
+        mFullScreenTitleOffsetY = titleOffsetY;
+
+        float cardScale = 0.88f + 0.12f * progress;
+        if (mContent != null) {
+            mContent.setPivotX(mContent.getWidth() / 2f);
+            mContent.setPivotY(mContent.getHeight() / 2f);
+            mContent.setScaleX(cardScale);
+            mContent.setScaleY(cardScale);
+            mContent.setTranslationX(cardOffsetX);
+            mContent.setTranslationY(cardOffsetY);
+            mContent.setAlpha(progress);
+        }
+        if (mFooter != null) {
+            mFooter.setPivotX(mFooter.getWidth() / 2f);
+            mFooter.setPivotY(0f);
+            mFooter.setScaleX(cardScale);
+            mFooter.setScaleY(cardScale);
+            mFooter.setTranslationX(cardOffsetX);
+            mFooter.setTranslationY(cardOffsetY);
+            mFooter.setAlpha(progress);
+        }
+        if (mFolderName != null) {
+            mFolderName.setTranslationY(titleOffsetY);
+            mFolderName.setAlpha(progress);
+        }
+        invalidate();
+    }
+
     /**
      * Used to inflate the Workspace from XML.
      *
@@ -392,6 +449,35 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                         mContent.getCurrentPage() - 1));
             }
         }
+        mFullScreenBaseBgAlpha = alpha;
+        applyFullScreenModeIfNeeded();
+    }
+
+    private void applyFullScreenModeIfNeeded() {
+        if (!isFullScreenFolder() || mFullScreenModeApplied) {
+            return;
+        }
+        mFullScreenModeApplied = true;
+        float density = getResources().getDisplayMetrics().density;
+
+        if (mFolderName.getParent() == mFooter) {
+            mFooter.removeView(mFolderName);
+            addView(mFolderName, 0);
+        }
+        mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f);
+        mFolderName.setGravity(Gravity.CENTER);
+        mFolderName.setTextColor(android.graphics.Color.WHITE);
+        mFolderName.setHintTextColor(0x99FFFFFF);
+        FontManager.INSTANCE.get(getContext()).setCustomFont(mFolderName, R.id.font_heading);
+
+        mFooter.setGravity(Gravity.CENTER);
+        mBackground.mutate();
+        mBackground.setCornerRadius(32f * density);
+
+        int contentHorizPad = Math.round(16f * density);
+        int contentTopPad = Math.round(20f * density);
+        int contentBottomPad = Math.round(8f * density);
+        mContent.setPadding(contentHorizPad, contentTopPad, contentHorizPad, contentBottomPad);
     }
 
     /**
@@ -400,8 +486,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      */
     public void onIndicatorVisibilityChanged() {
         if (mPageIndicator.getVisibility() == View.VISIBLE) {
-            ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(
-                    getResources().getDimensionPixelSize(R.dimen.folder_footer_horiz_padding));
+            if (!isFullScreenFolder()) {
+                ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(
+                        getResources().getDimensionPixelSize(R.dimen.folder_footer_horiz_padding));
+            }
             Context ctx = getContext(); // done here to avoid getting context on bg thread
             Executors.UI_HELPER_EXECUTOR.execute(() -> {
                 // Only show arrows if a mouse or touchpad is connected to the device
@@ -855,6 +943,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         Folder openFolder = getOpen(mActivityContext);
         closeOpenFolder(openFolder);
 
+        applyFullScreenModeIfNeeded();
         mContent.bindItems(items);
         mContent.setCanAnnouncePageDescriptionForFolder(true);
         centerAboutIcon();
@@ -918,7 +1007,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         });
 
         // Footer animation
-        if (mContent.getPageCount() > 1 && !mInfo.hasOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION)) {
+        if (!isFullScreenFolder() && mContent.getPageCount() > 1
+                && !mInfo.hasOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION)) {
             int footerWidth = mContent.getDesiredWidth()
                     - mFooter.getPaddingLeft() - mFooter.getPaddingRight();
 
@@ -993,6 +1083,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     private FolderAnimationCreator getFolderAnimationManager() {
+        if (isFullScreenFolder()) {
+            return new FullScreenFolderAnimationManager(
+                    this, mFolderIcon, mActivityContext, mLauncherDelegate);
+        }
         boolean shouldUseSpringMotion = Flags.enableLauncherIconShapes()
                 && Flags.enableExpressiveFolderExpansion();
         if (shouldUseSpringMotion) {
@@ -1208,8 +1302,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     private int getTargetRank(DragObject d, float[] recycle) {
         recycle = d.getVisualCenter(recycle);
+        int offsetX = isFullScreenFolder() ? mContent.getLeft() : getPaddingLeft();
+        int offsetY = isFullScreenFolder() ? mContent.getTop() : getPaddingTop();
         return mContent.findNearestArea(
-                (int) recycle[0] - getPaddingLeft(), (int) recycle[1] - getPaddingTop());
+                (int) recycle[0] - offsetX, (int) recycle[1] - offsetY);
     }
 
     @Override
@@ -1422,9 +1518,47 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         return mState != STATE_ANIMATING && !isInAppDrawer();
     }
 
+    private void computeFullScreenCardRect(int dragWidth, int dragHeight) {
+        Rect insets = mActivityContext.getDeviceProfile().getInsets();
+        float density = getResources().getDisplayMetrics().density;
+        int sideMargin = Math.round(16f * density);
+        int maxCardWidth = Math.round(560f * density);
+        int cardWidth = Math.max(MIN_CONTENT_DIMEN, Math.min(dragWidth - sideMargin * 2, maxCardWidth));
+        int cardLeft = (dragWidth - cardWidth) / 2;
+
+        int topSafe = insets.top;
+        int bottomSafe = Math.max(insets.bottom, Math.round(16f * density)) + Math.round(20f * density);
+        int usableHeight = Math.max(MIN_CONTENT_DIMEN, dragHeight - topSafe - bottomSafe);
+        int minTitleSpace = Math.round(92f * density);
+        int headerSpace = Math.max(minTitleSpace, Math.round(usableHeight * 0.28f));
+
+        int cardTop = topSafe + headerSpace;
+        int cardBottom = Math.max(cardTop + MIN_CONTENT_DIMEN, dragHeight - bottomSafe);
+
+        mFullScreenCardRect.set(cardLeft, cardTop, cardLeft + cardWidth, cardBottom);
+        mBackground.setBounds(mFullScreenCardRect);
+    }
+
     private void centerAboutIcon() {
         BaseDragLayer.LayoutParams lp = (BaseDragLayer.LayoutParams) getLayoutParams();
         BaseDragLayer parent = mActivityContext.getDragLayer();
+        if (isFullScreenFolder()) {
+            DeviceProfile dp = mActivityContext.getDeviceProfile();
+            int dragWidth = parent.getWidth() > 0
+                    ? parent.getWidth()
+                    : dp.getDeviceProperties().getWidthPx();
+            int dragHeight = parent.getHeight() > 0
+                    ? parent.getHeight()
+                    : dp.getDeviceProperties().getHeightPx();
+            computeFullScreenCardRect(dragWidth, dragHeight);
+            lp.width = dragWidth;
+            lp.height = dragHeight;
+            lp.x = 0;
+            lp.y = 0;
+            setPivotX(mFullScreenCardRect.centerX());
+            setPivotY(mFullScreenCardRect.centerY());
+            return;
+        }
         int width = getFolderWidth();
         int height = getFolderHeight();
 
@@ -1494,6 +1628,38 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (isFullScreenFolder()) {
+            DeviceProfile dp = mActivityContext.getDeviceProfile();
+            int fullW = MeasureSpec.getSize(widthMeasureSpec);
+            int fullH = MeasureSpec.getSize(heightMeasureSpec);
+            if (fullW <= 0) fullW = dp.getDeviceProperties().getWidthPx();
+            if (fullH <= 0) fullH = dp.getDeviceProperties().getHeightPx();
+            computeFullScreenCardRect(fullW, fullH);
+
+            int cardWidth = mFullScreenCardRect.width();
+            int cardHeight = mFullScreenCardRect.height();
+            float density = getResources().getDisplayMetrics().density;
+            int footerReserve = (mPageIndicator != null && mPageIndicator.getVisibility() == View.VISIBLE)
+                    ? mFooterHeight
+                    : Math.round(12f * density);
+            int contentHeight = Math.max(MIN_CONTENT_DIMEN, cardHeight - footerReserve);
+
+            int titleWidthSpec = MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.AT_MOST);
+            int titleHeightSpec = MeasureSpec.makeMeasureSpec(
+                    Math.max(1, mFullScreenCardRect.top - dp.getInsets().top), MeasureSpec.AT_MOST);
+            mFolderName.measure(titleWidthSpec, titleHeightSpec);
+
+            int contentAreaWidthSpec = MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY);
+            int contentAreaHeightSpec = MeasureSpec.makeMeasureSpec(contentHeight, MeasureSpec.EXACTLY);
+            mContent.setFixedSize(cardWidth, contentHeight);
+            mContent.measure(contentAreaWidthSpec, contentAreaHeightSpec);
+
+            mFooter.measure(contentAreaWidthSpec,
+                    MeasureSpec.makeMeasureSpec(mFooterHeight, MeasureSpec.EXACTLY));
+
+            setMeasuredDimension(fullW, fullH);
+            return;
+        }
         int contentWidth = getContentAreaWidth();
         int contentHeight = getContentAreaHeight();
 
@@ -1511,6 +1677,37 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         setMeasuredDimension(folderWidth, folderHeight);
     }
 
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        if (!isFullScreenFolder()) {
+            super.onLayout(changed, l, t, r, b);
+            return;
+        }
+        int w = r - l;
+        int topSafe = mActivityContext.getDeviceProfile().getInsets().top;
+
+        int titleW = mFolderName.getMeasuredWidth();
+        int titleH = mFolderName.getMeasuredHeight();
+        int titleLeft = (w - titleW) / 2;
+        int titleAreaTop = topSafe;
+        int titleAreaBottom = mFullScreenCardRect.top;
+        int titleTop = titleAreaTop + Math.max(0, (titleAreaBottom - titleAreaTop - titleH) / 2);
+        mFolderName.layout(titleLeft, titleTop, titleLeft + titleW, titleTop + titleH);
+
+        int contentH = mContent.getMeasuredHeight();
+        mContent.layout(
+                mFullScreenCardRect.left,
+                mFullScreenCardRect.top,
+                mFullScreenCardRect.right,
+                mFullScreenCardRect.top + contentH);
+
+        mFooter.layout(
+                mFullScreenCardRect.left,
+                mFullScreenCardRect.bottom - mFooterHeight,
+                mFullScreenCardRect.right,
+                mFullScreenCardRect.bottom);
+    }
+
     /**
      * If the Folder Title has less than 100dp of available width, we hide it. The reason we do this
      * calculation in onSizeChange is because this callback is called 1x when the folder is opened.
@@ -1522,6 +1719,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        if (isFullScreenFolder()) {
+            return;
+        }
         int minTitleWidth = getResources().getDimensionPixelSize(R.dimen.folder_title_min_width);
         if (enableLauncherVisualRefresh() && mFolderName.getMeasuredWidth() < minTitleWidth) {
             ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(0);
@@ -1872,7 +2072,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     public void getHitRectRelativeToDragLayer(Rect outRect) {
-        getHitRect(outRect);
+        if (isFullScreenFolder()) {
+            outRect.set(mFullScreenCardRect);
+        } else {
+            getHitRect(outRect);
+        }
         outRect.left -= mScrollAreaOffset;
         outRect.right += mScrollAreaOffset;
     }
@@ -1972,6 +2176,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
     }
 
+    private boolean isEventOverFolderInteractiveArea(BaseDragLayer dl, MotionEvent ev) {
+        if (!isFullScreenFolder()) {
+            return dl.isEventOverView(this, ev);
+        }
+        if (dl.isEventOverView(mFolderName, ev)) {
+            return true;
+        }
+        return mFullScreenCardRect.contains(Math.round(ev.getX()), Math.round(ev.getY()));
+    }
+
     @Override
     public boolean onControllerInterceptTouchEvent(MotionEvent ev) {
         if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -1990,7 +2204,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     return true;
                 }
                 return false;
-            } else if (!dl.isEventOverView(this, ev)) {
+            } else if (!isEventOverFolderInteractiveArea(dl, ev)) {
                 // Defer folder close to ACTION_UP so multi-finger gestures
                 // (e.g. 3-finger screenshot, palm swipe) don't dismiss the
                 // folder before they're recognized by the system. See issue
@@ -2029,7 +2243,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                             && !dl.isEventOverView(mFolderName, ev)) {
                         mFolderName.dispatchBackKey();
                     } else if (mPendingOutsideClose
-                            && !dl.isEventOverView(this, ev)) {
+                            && !isEventOverFolderInteractiveArea(dl, ev)) {
                         mLauncherDelegate.interceptOutsideTouch(ev, dl, this);
                     }
                 }
@@ -2063,6 +2277,26 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (isFullScreenFolder()) {
+            int scrimAlpha = Math.round(0xB8 * mFullScreenAnimProgress);
+            if (scrimAlpha > 0) {
+                canvas.drawColor(ColorUtils.setAlphaComponent(android.graphics.Color.BLACK, scrimAlpha));
+            }
+            float cardScale = 0.88f + 0.12f * mFullScreenAnimProgress;
+            int bgAlpha = Math.round(mFullScreenBaseBgAlpha * mFullScreenAnimProgress);
+            mBackground.setAlpha(bgAlpha);
+            int saveCount = canvas.save();
+            canvas.translate(mFullScreenCardOffsetX, mFullScreenCardOffsetY);
+            canvas.scale(
+                    cardScale,
+                    cardScale,
+                    mFullScreenCardRect.centerX(),
+                    mFullScreenCardRect.centerY());
+            mBackground.draw(canvas);
+            canvas.restoreToCount(saveCount);
+            super.dispatchDraw(canvas);
+            return;
+        }
         if (mClipPath != null) {
             // clipPath is non-null while clip reveal animation is playing
             boolean clipContent = !mIsAnimatingClosed

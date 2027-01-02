@@ -1578,4 +1578,8 @@
     <string name="app_drawer_sort_za">Z–A</string>
     <string name="app_drawer_sort_menu">Sort apps</string>
     <string name="app_drawer_settings_action">App drawer settings</string>
+
+    <!-- Full-screen folders -->
+    <string name="folder_full_screen_label">Full-screen folders</string>
+    <string name="folder_full_screen_description">Open folders in an expanded full-screen view on the home screen and app drawer</string>
 </resources>

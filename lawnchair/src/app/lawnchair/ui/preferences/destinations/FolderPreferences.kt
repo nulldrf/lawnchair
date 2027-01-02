@@ -54,6 +54,13 @@ fun FolderPreferences(
             ?.label?.invoke()
             ?: stringResource(id = R.string.custom)
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
+            ScrollAnchor(ScrollKeys.FOLDER_FULL_SCREEN, scrollState) {
+                SwitchPreference(
+                    adapter = prefs2.folderFullScreen.getAdapter(),
+                    label = stringResource(id = R.string.folder_full_screen_label),
+                    description = stringResource(id = R.string.folder_full_screen_description),
+                )
+            }
             ScrollAnchor(ScrollKeys.FOLDER_SHAPE, scrollState) {
                 NavigationActionPreference(
                     label = stringResource(id = R.string.folder_shape_label),
